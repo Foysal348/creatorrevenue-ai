@@ -177,7 +177,7 @@ export default function DashboardPage() {
       <HeaderStatusBar
         health={health}
         sessionId={sessionId || "initializing"}
-        creatorHandle={demoState?.creator_profile.handle || "@aria_builds"}
+        creatorHandle={demoState?.creator_profile.handle || "LearnLab"}
         cycleCount={demoState?.creator_profile.cycle_count || 0}
         runningCycle={runningCycle}
         resetting={resetting}

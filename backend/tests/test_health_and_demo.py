@@ -26,7 +26,13 @@ def test_isolated_demo_sessions_and_reset(test_client):
     assert d1["is_simulated"] is True
     assert d1["session_id"] == "judge_alpha"
     assert d2["session_id"] == "judge_beta"
-    assert len(d1["products"]) == 4
+    assert d1["creator_profile"]["handle"] == "LearnLab"
+    assert len(d1["products"]) == 3
+    assert {p["name"] for p in d1["products"]} == {
+        "Python Starter Kit",
+        "ML Notebook Bundle",
+        "Interview Guide",
+    }
     assert d1["kpis"]["bot_clicks_filtered"] > 0
     assert abs(d1["kpis"]["creator_net_payout"] - round(d1["kpis"]["gross_revenue"] * 0.90, 2)) < 0.05
 

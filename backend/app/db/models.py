@@ -23,8 +23,8 @@ class DemoSession(Base):
     __tablename__ = "demo_sessions"
 
     session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    creator_handle: Mapped[str] = mapped_column(String(64), default="@aria_builds")
-    superlink_url: Mapped[str] = mapped_column(String(255), default="https://zyrelyx.com/aria_builds")
+    creator_handle: Mapped[str] = mapped_column(String(64), default="LearnLab")
+    superlink_url: Mapped[str] = mapped_column(String(255), default="https://zyrelyx.com/learnlab")
     seed: Mapped[int] = mapped_column(Integer, default=42)
     cycle_count: Mapped[int] = mapped_column(Integer, default=0)
     gross_revenue: Mapped[float] = mapped_column(Float, default=0.0)
