@@ -19,11 +19,16 @@ def main() -> None:
     print(f"Total runs: {len(artifact['runs'])} (dev 1-5 + held-out 101-120 across 3 scenarios)")
     for exp_id in ("E01", "E04", "E05", "E06"):
         row = held[exp_id]
+        ld = row["by_scenario"]["low-data"]
         print(
             f"  {exp_id} [held_out]: mean_ncpv={row['mean_ncpv_cents']:.2f}c "
-            f"delta_vs_E01={row['mean_delta_vs_e01_cents']:+.2f}c "
-            f"95%_CI={row['paired_95_bootstrap_ci_vs_e01_cents']} "
-            f"violations={row['applied_policy_violation_rate']}"
+            f"delta={row['mean_delta_vs_e01_cents']:+.2f}c "
+            f"changes/run={row['mean_price_changes_per_run']:.2f} "
+            f"mean_|pct|={row['mean_abs_price_change_pct']:.2f}% "
+            f"risky_rate={row['mean_risky_change_rate']:.4f} "
+            f"| low-data: changes={ld['mean_price_changes_per_run']:.2f} "
+            f"risky_rate={ld['mean_risky_change_rate']:.4f} "
+            f"risky_round_rate={ld['mean_risky_round_rate']:.4f}"
         )
 
 

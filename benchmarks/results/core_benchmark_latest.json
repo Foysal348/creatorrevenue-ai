@@ -9,8 +9,8 @@
     "ML Notebook Bundle",
     "Interview Guide"
   ],
-  "timestamp_utc": "2026-12-01T17:40:30.927406+00:00",
-  "commit_sha": "f186eb5",
+  "timestamp_utc": "2026-12-01T18:14:25.459313+00:00",
+  "commit_sha": "b3fe8bd",
   "python_version": "3.14.6",
   "config": {
     "experiments": [
@@ -97,6 +97,11 @@
         "mean_conversion_rate": 0.033711,
         "mean_regret_cents": 106123.47,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 0.0,
+        "mean_abs_price_change_pct": 0.0,
+        "mean_risky_changes_per_run": 0.0,
+        "mean_risky_change_rate": 0.0,
+        "mean_risky_round_rate": 0.0,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 101.8931,
@@ -107,7 +112,12 @@
               0.0
             ],
             "mean_regret_cents": 109887.2,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 0.0,
+            "mean_abs_price_change_pct": 0.0,
+            "mean_risky_changes_per_run": 0.0,
+            "mean_risky_change_rate": 0.0,
+            "mean_risky_round_rate": 0.0
           },
           "low-data": {
             "mean_ncpv_cents": 100.3821,
@@ -118,7 +128,12 @@
               0.0
             ],
             "mean_regret_cents": 35946.8,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 0.0,
+            "mean_abs_price_change_pct": 0.0,
+            "mean_risky_changes_per_run": 0.0,
+            "mean_risky_change_rate": 0.0,
+            "mean_risky_round_rate": 0.0
           },
           "high-elasticity": {
             "mean_ncpv_cents": 97.1572,
@@ -129,7 +144,12 @@
               0.0
             ],
             "mean_regret_cents": 172536.4,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 0.0,
+            "mean_abs_price_change_pct": 0.0,
+            "mean_risky_changes_per_run": 0.0,
+            "mean_risky_change_rate": 0.0,
+            "mean_risky_round_rate": 0.0
           }
         }
       },
@@ -146,6 +166,11 @@
         "mean_conversion_rate": 0.036986,
         "mean_regret_cents": 80277.33,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 8.4667,
+        "mean_abs_price_change_pct": 8.461,
+        "mean_risky_changes_per_run": 3.2,
+        "mean_risky_change_rate": 0.3509,
+        "mean_risky_round_rate": 0.2667,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 104.8841,
@@ -156,7 +181,12 @@
               5.5713
             ],
             "mean_regret_cents": 77465.2,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.6,
+            "mean_abs_price_change_pct": 7.6281,
+            "mean_risky_changes_per_run": 2.6,
+            "mean_risky_change_rate": 0.3117,
+            "mean_risky_round_rate": 0.2167
           },
           "low-data": {
             "mean_ncpv_cents": 101.6749,
@@ -167,7 +197,12 @@
               2.7298
             ],
             "mean_regret_cents": 32942.2,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.8,
+            "mean_abs_price_change_pct": 11.0025,
+            "mean_risky_changes_per_run": 4.8,
+            "mean_risky_change_rate": 0.4367,
+            "mean_risky_round_rate": 0.4
           },
           "high-elasticity": {
             "mean_ncpv_cents": 101.0421,
@@ -178,7 +213,12 @@
               9.5648
             ],
             "mean_regret_cents": 130424.6,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.0,
+            "mean_abs_price_change_pct": 6.7523,
+            "mean_risky_changes_per_run": 2.2,
+            "mean_risky_change_rate": 0.3042,
+            "mean_risky_round_rate": 0.1833
           }
         }
       },
@@ -195,6 +235,11 @@
         "mean_conversion_rate": 0.037366,
         "mean_regret_cents": 78978.73,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 7.4667,
+        "mean_abs_price_change_pct": 7.8349,
+        "mean_risky_changes_per_run": 2.7333,
+        "mean_risky_change_rate": 0.3248,
+        "mean_risky_round_rate": 0.2278,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 104.8841,
@@ -205,7 +250,12 @@
               5.5713
             ],
             "mean_regret_cents": 77465.2,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.6,
+            "mean_abs_price_change_pct": 7.6281,
+            "mean_risky_changes_per_run": 2.6,
+            "mean_risky_change_rate": 0.3117,
+            "mean_risky_round_rate": 0.2167
           },
           "low-data": {
             "mean_ncpv_cents": 101.4524,
@@ -216,7 +266,12 @@
               2.6388
             ],
             "mean_regret_cents": 33459.4,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.8,
+            "mean_abs_price_change_pct": 8.8749,
+            "mean_risky_changes_per_run": 3.6,
+            "mean_risky_change_rate": 0.3767,
+            "mean_risky_round_rate": 0.3
           },
           "high-elasticity": {
             "mean_ncpv_cents": 101.4492,
@@ -227,7 +282,12 @@
               9.7808
             ],
             "mean_regret_cents": 126011.6,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.0,
+            "mean_abs_price_change_pct": 7.0018,
+            "mean_risky_changes_per_run": 2.0,
+            "mean_risky_change_rate": 0.2861,
+            "mean_risky_round_rate": 0.1667
           }
         }
       },
@@ -244,6 +304,11 @@
         "mean_conversion_rate": 0.037165,
         "mean_regret_cents": 78806.33,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 8.4667,
+        "mean_abs_price_change_pct": 8.5442,
+        "mean_risky_changes_per_run": 3.1333,
+        "mean_risky_change_rate": 0.3448,
+        "mean_risky_round_rate": 0.2611,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 104.8841,
@@ -254,7 +319,12 @@
               5.5713
             ],
             "mean_regret_cents": 77465.2,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.6,
+            "mean_abs_price_change_pct": 7.6281,
+            "mean_risky_changes_per_run": 2.6,
+            "mean_risky_change_rate": 0.3117,
+            "mean_risky_round_rate": 0.2167
           },
           "low-data": {
             "mean_ncpv_cents": 101.6749,
@@ -265,7 +335,12 @@
               2.7298
             ],
             "mean_regret_cents": 32942.2,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.8,
+            "mean_abs_price_change_pct": 11.0025,
+            "mean_risky_changes_per_run": 4.8,
+            "mean_risky_change_rate": 0.4367,
+            "mean_risky_round_rate": 0.4
           },
           "high-elasticity": {
             "mean_ncpv_cents": 101.4492,
@@ -276,7 +351,12 @@
               9.7808
             ],
             "mean_regret_cents": 126011.6,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 7.0,
+            "mean_abs_price_change_pct": 7.0018,
+            "mean_risky_changes_per_run": 2.0,
+            "mean_risky_change_rate": 0.2861,
+            "mean_risky_round_rate": 0.1667
           }
         }
       }
@@ -295,6 +375,11 @@
         "mean_conversion_rate": 0.034167,
         "mean_regret_cents": 98711.47,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 0.0,
+        "mean_abs_price_change_pct": 0.0,
+        "mean_risky_changes_per_run": 0.0,
+        "mean_risky_change_rate": 0.0,
+        "mean_risky_round_rate": 0.0,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 102.3197,
@@ -305,7 +390,12 @@
               0.0
             ],
             "mean_regret_cents": 108035.65,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 0.0,
+            "mean_abs_price_change_pct": 0.0,
+            "mean_risky_changes_per_run": 0.0,
+            "mean_risky_change_rate": 0.0,
+            "mean_risky_round_rate": 0.0
           },
           "low-data": {
             "mean_ncpv_cents": 99.389,
@@ -316,7 +406,12 @@
               0.0
             ],
             "mean_regret_cents": 36391.15,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 0.0,
+            "mean_abs_price_change_pct": 0.0,
+            "mean_risky_changes_per_run": 0.0,
+            "mean_risky_change_rate": 0.0,
+            "mean_risky_round_rate": 0.0
           },
           "high-elasticity": {
             "mean_ncpv_cents": 102.1791,
@@ -327,7 +422,12 @@
               0.0
             ],
             "mean_regret_cents": 151707.6,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 0.0,
+            "mean_abs_price_change_pct": 0.0,
+            "mean_risky_changes_per_run": 0.0,
+            "mean_risky_change_rate": 0.0,
+            "mean_risky_round_rate": 0.0
           }
         }
       },
@@ -344,6 +444,11 @@
         "mean_conversion_rate": 0.037777,
         "mean_regret_cents": 61429.92,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 10.6667,
+        "mean_abs_price_change_pct": 10.4372,
+        "mean_risky_changes_per_run": 3.5167,
+        "mean_risky_change_rate": 0.3375,
+        "mean_risky_round_rate": 0.2931,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 105.0007,
@@ -354,7 +459,12 @@
               3.6643
             ],
             "mean_regret_cents": 78974.25,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.4,
+            "mean_abs_price_change_pct": 9.9367,
+            "mean_risky_changes_per_run": 3.45,
+            "mean_risky_change_rate": 0.3402,
+            "mean_risky_round_rate": 0.2875
           },
           "low-data": {
             "mean_ncpv_cents": 101.4098,
@@ -365,7 +475,12 @@
               3.6281
             ],
             "mean_regret_cents": 31694.85,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.7,
+            "mean_abs_price_change_pct": 10.6276,
+            "mean_risky_changes_per_run": 4.5,
+            "mean_risky_change_rate": 0.4237,
+            "mean_risky_round_rate": 0.375
           },
           "high-elasticity": {
             "mean_ncpv_cents": 109.3827,
@@ -376,7 +491,12 @@
               9.1155
             ],
             "mean_regret_cents": 73620.65,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.9,
+            "mean_abs_price_change_pct": 10.7473,
+            "mean_risky_changes_per_run": 2.6,
+            "mean_risky_change_rate": 0.2487,
+            "mean_risky_round_rate": 0.2167
           }
         }
       },
@@ -393,6 +513,11 @@
         "mean_conversion_rate": 0.037934,
         "mean_regret_cents": 61474.9,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 8.9667,
+        "mean_abs_price_change_pct": 8.7801,
+        "mean_risky_changes_per_run": 2.8167,
+        "mean_risky_change_rate": 0.3261,
+        "mean_risky_round_rate": 0.2347,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 105.0007,
@@ -403,7 +528,12 @@
               3.6643
             ],
             "mean_regret_cents": 78974.25,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.4,
+            "mean_abs_price_change_pct": 9.9367,
+            "mean_risky_changes_per_run": 3.45,
+            "mean_risky_change_rate": 0.3402,
+            "mean_risky_round_rate": 0.2875
           },
           "low-data": {
             "mean_ncpv_cents": 101.3517,
@@ -414,7 +544,12 @@
               3.1192
             ],
             "mean_regret_cents": 31829.8,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 5.6,
+            "mean_abs_price_change_pct": 5.6563,
+            "mean_risky_changes_per_run": 2.4,
+            "mean_risky_change_rate": 0.3893,
+            "mean_risky_round_rate": 0.2
           },
           "high-elasticity": {
             "mean_ncpv_cents": 109.3827,
@@ -425,7 +560,12 @@
               9.1155
             ],
             "mean_regret_cents": 73620.65,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.9,
+            "mean_abs_price_change_pct": 10.7473,
+            "mean_risky_changes_per_run": 2.6,
+            "mean_risky_change_rate": 0.2487,
+            "mean_risky_round_rate": 0.2167
           }
         }
       },
@@ -442,6 +582,11 @@
         "mean_conversion_rate": 0.037827,
         "mean_regret_cents": 61814.8,
         "applied_policy_violation_rate": 0.0,
+        "mean_price_changes_per_run": 10.6833,
+        "mean_abs_price_change_pct": 10.4266,
+        "mean_risky_changes_per_run": 3.5667,
+        "mean_risky_change_rate": 0.3412,
+        "mean_risky_round_rate": 0.2972,
         "by_scenario": {
           "normal": {
             "mean_ncpv_cents": 105.0007,
@@ -452,7 +597,12 @@
               3.6643
             ],
             "mean_regret_cents": 78974.25,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.4,
+            "mean_abs_price_change_pct": 9.9367,
+            "mean_risky_changes_per_run": 3.45,
+            "mean_risky_change_rate": 0.3402,
+            "mean_risky_round_rate": 0.2875
           },
           "low-data": {
             "mean_ncpv_cents": 100.9129,
@@ -463,7 +613,12 @@
               3.2077
             ],
             "mean_regret_cents": 32849.5,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.75,
+            "mean_abs_price_change_pct": 10.5959,
+            "mean_risky_changes_per_run": 4.65,
+            "mean_risky_change_rate": 0.4348,
+            "mean_risky_round_rate": 0.3875
           },
           "high-elasticity": {
             "mean_ncpv_cents": 109.3827,
@@ -474,7 +629,12 @@
               9.1155
             ],
             "mean_regret_cents": 73620.65,
-            "applied_policy_violation_rate": 0.0
+            "applied_policy_violation_rate": 0.0,
+            "mean_price_changes_per_run": 10.9,
+            "mean_abs_price_change_pct": 10.7473,
+            "mean_risky_changes_per_run": 2.6,
+            "mean_risky_change_rate": 0.2487,
+            "mean_risky_round_rate": 0.2167
           }
         }
       }
@@ -493,7 +653,12 @@
       "net_contribution_per_visitor_cents": 95.4502,
       "cumulative_regret_cents": 124675,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.4,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.35,
       "split": "dev"
     },
     {
@@ -508,7 +673,12 @@
       "net_contribution_per_visitor_cents": 95.6317,
       "cumulative_regret_cents": 122707,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 23.19,
+      "price_changes_count": 1,
+      "mean_abs_price_change_pct": 0.6264,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 12.04,
       "split": "dev"
     },
     {
@@ -523,7 +693,12 @@
       "net_contribution_per_visitor_cents": 95.6317,
       "cumulative_regret_cents": 122707,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.59,
+      "price_changes_count": 1,
+      "mean_abs_price_change_pct": 0.6264,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 14.66,
       "split": "dev"
     },
     {
@@ -538,7 +713,12 @@
       "net_contribution_per_visitor_cents": 95.6317,
       "cumulative_regret_cents": 122707,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.19,
+      "price_changes_count": 1,
+      "mean_abs_price_change_pct": 0.6264,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 15.93,
       "split": "dev"
     },
     {
@@ -553,7 +733,12 @@
       "net_contribution_per_visitor_cents": 102.2118,
       "cumulative_regret_cents": 107491,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.02,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.89,
       "split": "dev"
     },
     {
@@ -568,7 +753,12 @@
       "net_contribution_per_visitor_cents": 106.2456,
       "cumulative_regret_cents": 63765,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.12,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 12.86,
       "split": "dev"
     },
     {
@@ -583,7 +773,12 @@
       "net_contribution_per_visitor_cents": 106.2456,
       "cumulative_regret_cents": 63765,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.68,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 13.36,
       "split": "dev"
     },
     {
@@ -598,7 +793,12 @@
       "net_contribution_per_visitor_cents": 106.2456,
       "cumulative_regret_cents": 63765,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.34,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 15.9,
       "split": "dev"
     },
     {
@@ -613,7 +813,12 @@
       "net_contribution_per_visitor_cents": 104.9915,
       "cumulative_regret_cents": 84084,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.17,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.54,
       "split": "dev"
     },
     {
@@ -628,7 +833,12 @@
       "net_contribution_per_visitor_cents": 106.2362,
       "cumulative_regret_cents": 70592,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.62,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 7.5031,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.375,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 14.62,
       "split": "dev"
     },
     {
@@ -643,7 +853,12 @@
       "net_contribution_per_visitor_cents": 106.2362,
       "cumulative_regret_cents": 70592,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 75.88,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 7.5031,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.375,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 81.38,
       "split": "dev"
     },
     {
@@ -658,7 +873,12 @@
       "net_contribution_per_visitor_cents": 106.2362,
       "cumulative_regret_cents": 70592,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 20.28,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 7.5031,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.375,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 21.46,
       "split": "dev"
     },
     {
@@ -673,7 +893,12 @@
       "net_contribution_per_visitor_cents": 98.903,
       "cumulative_regret_cents": 118560,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.0,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.84,
       "split": "dev"
     },
     {
@@ -688,7 +913,12 @@
       "net_contribution_per_visitor_cents": 100.8718,
       "cumulative_regret_cents": 97218,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.02,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 5.6264,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 15.24,
       "split": "dev"
     },
     {
@@ -703,7 +933,12 @@
       "net_contribution_per_visitor_cents": 100.8718,
       "cumulative_regret_cents": 97218,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.34,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 5.6264,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 17.76,
       "split": "dev"
     },
     {
@@ -718,7 +953,12 @@
       "net_contribution_per_visitor_cents": 100.8718,
       "cumulative_regret_cents": 97218,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.13,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 5.6264,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 20.43,
       "split": "dev"
     },
     {
@@ -733,7 +973,12 @@
       "net_contribution_per_visitor_cents": 107.9092,
       "cumulative_regret_cents": 114626,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.52,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.82,
       "split": "dev"
     },
     {
@@ -748,7 +993,12 @@
       "net_contribution_per_visitor_cents": 115.4352,
       "cumulative_regret_cents": 33044,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.41,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 9.3847,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 11.75,
       "split": "dev"
     },
     {
@@ -763,7 +1013,12 @@
       "net_contribution_per_visitor_cents": 115.4352,
       "cumulative_regret_cents": 33044,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 20.36,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 9.3847,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 18.9,
       "split": "dev"
     },
     {
@@ -778,7 +1033,12 @@
       "net_contribution_per_visitor_cents": 115.4352,
       "cumulative_regret_cents": 33044,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 25.95,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 9.3847,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 26.96,
       "split": "dev"
     },
     {
@@ -793,7 +1053,12 @@
       "net_contribution_per_visitor_cents": 100.3821,
       "cumulative_regret_cents": 31851,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.33,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 3.94,
       "split": "dev"
     },
     {
@@ -808,7 +1073,12 @@
       "net_contribution_per_visitor_cents": 101.8666,
       "cumulative_regret_cents": 28401,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.62,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 6.8851,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 14.45,
       "split": "dev"
     },
     {
@@ -823,7 +1093,12 @@
       "net_contribution_per_visitor_cents": 100.6304,
       "cumulative_regret_cents": 31274,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.7,
+      "price_changes_count": 1,
+      "mean_abs_price_change_pct": 1.25,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 15.34,
       "split": "dev"
     },
     {
@@ -838,7 +1113,12 @@
       "net_contribution_per_visitor_cents": 101.8666,
       "cumulative_regret_cents": 28401,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.32,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 6.8851,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 18.47,
       "split": "dev"
     },
     {
@@ -853,7 +1133,12 @@
       "net_contribution_per_visitor_cents": 100.642,
       "cumulative_regret_cents": 36181,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.76,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.19,
       "split": "dev"
     },
     {
@@ -868,7 +1153,12 @@
       "net_contribution_per_visitor_cents": 104.3657,
       "cumulative_regret_cents": 27527,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.02,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 12.5,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 11.22,
       "split": "dev"
     },
     {
@@ -883,7 +1173,12 @@
       "net_contribution_per_visitor_cents": 104.3657,
       "cumulative_regret_cents": 27527,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.76,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 12.5,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 14.22,
       "split": "dev"
     },
     {
@@ -898,7 +1193,12 @@
       "net_contribution_per_visitor_cents": 104.3657,
       "cumulative_regret_cents": 27527,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.54,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 12.5,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.0,
       "split": "dev"
     },
     {
@@ -913,7 +1213,12 @@
       "net_contribution_per_visitor_cents": 86.7401,
       "cumulative_regret_cents": 29772,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.99,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.1,
       "split": "dev"
     },
     {
@@ -928,7 +1233,12 @@
       "net_contribution_per_visitor_cents": 87.8761,
       "cumulative_regret_cents": 27132,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.51,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.6226,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5455,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 13.78,
       "split": "dev"
     },
     {
@@ -943,7 +1253,12 @@
       "net_contribution_per_visitor_cents": 88.5146,
       "cumulative_regret_cents": 25648,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.75,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 9.9962,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 17.05,
       "split": "dev"
     },
     {
@@ -958,7 +1273,12 @@
       "net_contribution_per_visitor_cents": 87.8761,
       "cumulative_regret_cents": 27132,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.86,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.6226,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5455,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 19.37,
       "split": "dev"
     },
     {
@@ -973,7 +1293,12 @@
       "net_contribution_per_visitor_cents": 89.6472,
       "cumulative_regret_cents": 39159,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.28,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.03,
       "split": "dev"
     },
     {
@@ -988,7 +1313,12 @@
       "net_contribution_per_visitor_cents": 90.6407,
       "cumulative_regret_cents": 36850,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.25,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.005,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 14.33,
       "split": "dev"
     },
     {
@@ -1003,7 +1333,12 @@
       "net_contribution_per_visitor_cents": 90.1256,
       "cumulative_regret_cents": 38047,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.08,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 5.6282,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.28,
       "split": "dev"
     },
     {
@@ -1018,7 +1353,12 @@
       "net_contribution_per_visitor_cents": 90.6407,
       "cumulative_regret_cents": 36850,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.25,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.005,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 23.06,
       "split": "dev"
     },
     {
@@ -1033,7 +1373,12 @@
       "net_contribution_per_visitor_cents": 124.4991,
       "cumulative_regret_cents": 42771,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.14,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.52,
       "split": "dev"
     },
     {
@@ -1048,7 +1393,12 @@
       "net_contribution_per_visitor_cents": 123.6256,
       "cumulative_regret_cents": 44801,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.92,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.5833,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 14.07,
       "split": "dev"
     },
     {
@@ -1063,7 +1413,12 @@
       "net_contribution_per_visitor_cents": 123.6256,
       "cumulative_regret_cents": 44801,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.49,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.5833,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 16.11,
       "split": "dev"
     },
     {
@@ -1078,7 +1433,12 @@
       "net_contribution_per_visitor_cents": 123.6256,
       "cumulative_regret_cents": 44801,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.27,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.5833,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 10.79,
       "split": "dev"
     },
     {
@@ -1093,7 +1453,12 @@
       "net_contribution_per_visitor_cents": 94.083,
       "cumulative_regret_cents": 157980,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 2.83,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.05,
       "split": "dev"
     },
     {
@@ -1108,7 +1473,12 @@
       "net_contribution_per_visitor_cents": 94.6144,
       "cumulative_regret_cents": 152220,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.09,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 3.7502,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 9.38,
       "split": "dev"
     },
     {
@@ -1123,7 +1493,12 @@
       "net_contribution_per_visitor_cents": 94.6144,
       "cumulative_regret_cents": 152220,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.53,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 3.7502,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 14.18,
       "split": "dev"
     },
     {
@@ -1138,7 +1513,12 @@
       "net_contribution_per_visitor_cents": 94.6144,
       "cumulative_regret_cents": 152220,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.67,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 3.7502,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 13.57,
       "split": "dev"
     },
     {
@@ -1153,7 +1533,12 @@
       "net_contribution_per_visitor_cents": 91.7096,
       "cumulative_regret_cents": 183585,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.1,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.39,
       "split": "dev"
     },
     {
@@ -1168,7 +1553,12 @@
       "net_contribution_per_visitor_cents": 106.9442,
       "cumulative_regret_cents": 18442,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.77,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.1261,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 13.82,
       "split": "dev"
     },
     {
@@ -1183,7 +1573,12 @@
       "net_contribution_per_visitor_cents": 106.9442,
       "cumulative_regret_cents": 18442,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.47,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.1261,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 11.91,
       "split": "dev"
     },
     {
@@ -1198,7 +1593,12 @@
       "net_contribution_per_visitor_cents": 106.9442,
       "cumulative_regret_cents": 18442,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.98,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.1261,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 18.72,
       "split": "dev"
     },
     {
@@ -1213,7 +1613,12 @@
       "net_contribution_per_visitor_cents": 103.1856,
       "cumulative_regret_cents": 182343,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.85,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.16,
       "split": "dev"
     },
     {
@@ -1228,7 +1633,12 @@
       "net_contribution_per_visitor_cents": 104.7742,
       "cumulative_regret_cents": 165123,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.32,
+      "price_changes_count": 2,
+      "mean_abs_price_change_pct": 1.8761,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 15.53,
       "split": "dev"
     },
     {
@@ -1243,7 +1653,12 @@
       "net_contribution_per_visitor_cents": 104.7742,
       "cumulative_regret_cents": 165123,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.93,
+      "price_changes_count": 2,
+      "mean_abs_price_change_pct": 1.8761,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 17.91,
       "split": "dev"
     },
     {
@@ -1258,7 +1673,12 @@
       "net_contribution_per_visitor_cents": 104.7742,
       "cumulative_regret_cents": 165123,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.44,
+      "price_changes_count": 2,
+      "mean_abs_price_change_pct": 1.8761,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 13.03,
       "split": "dev"
     },
     {
@@ -1273,7 +1693,12 @@
       "net_contribution_per_visitor_cents": 95.3387,
       "cumulative_regret_cents": 175059,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.32,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.12,
       "split": "dev"
     },
     {
@@ -1288,7 +1713,12 @@
       "net_contribution_per_visitor_cents": 94.2736,
       "cumulative_regret_cents": 186605,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.91,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 6.2504,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.6667,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 13.22,
       "split": "dev"
     },
     {
@@ -1303,7 +1733,12 @@
       "net_contribution_per_visitor_cents": 94.2736,
       "cumulative_regret_cents": 186605,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.56,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 6.2504,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.6667,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 24.22,
       "split": "dev"
     },
     {
@@ -1318,7 +1753,12 @@
       "net_contribution_per_visitor_cents": 94.2736,
       "cumulative_regret_cents": 186605,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.11,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 6.2504,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.6667,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 19.41,
       "split": "dev"
     },
     {
@@ -1333,7 +1773,12 @@
       "net_contribution_per_visitor_cents": 101.469,
       "cumulative_regret_cents": 163715,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.01,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.67,
       "split": "dev"
     },
     {
@@ -1348,7 +1793,12 @@
       "net_contribution_per_visitor_cents": 104.6039,
       "cumulative_regret_cents": 129733,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.36,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 8.7588,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 13.61,
       "split": "dev"
     },
     {
@@ -1363,7 +1813,12 @@
       "net_contribution_per_visitor_cents": 106.6394,
       "cumulative_regret_cents": 107668,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.5,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0063,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3636,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 19.2,
       "split": "dev"
     },
     {
@@ -1378,7 +1833,12 @@
       "net_contribution_per_visitor_cents": 106.6394,
       "cumulative_regret_cents": 107668,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.88,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0063,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3636,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 17.12,
       "split": "dev"
     },
     {
@@ -1393,7 +1853,12 @@
       "net_contribution_per_visitor_cents": 110.4579,
       "cumulative_regret_cents": 63252,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.18,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.34,
       "split": "held_out"
     },
     {
@@ -1408,7 +1873,12 @@
       "net_contribution_per_visitor_cents": 112.337,
       "cumulative_regret_cents": 42883,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 20.83,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3761,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 13.94,
       "split": "held_out"
     },
     {
@@ -1423,7 +1893,12 @@
       "net_contribution_per_visitor_cents": 112.337,
       "cumulative_regret_cents": 42883,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.16,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3761,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 25.14,
       "split": "held_out"
     },
     {
@@ -1438,7 +1913,12 @@
       "net_contribution_per_visitor_cents": 112.337,
       "cumulative_regret_cents": 42883,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.52,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3761,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 16.99,
       "split": "held_out"
     },
     {
@@ -1453,7 +1933,12 @@
       "net_contribution_per_visitor_cents": 96.0177,
       "cumulative_regret_cents": 87496,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.92,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.3,
       "split": "held_out"
     },
     {
@@ -1468,7 +1953,12 @@
       "net_contribution_per_visitor_cents": 99.5213,
       "cumulative_regret_cents": 49517,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.96,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0025,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1818,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 15.33,
       "split": "held_out"
     },
     {
@@ -1483,7 +1973,12 @@
       "net_contribution_per_visitor_cents": 99.5213,
       "cumulative_regret_cents": 49517,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.78,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0025,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1818,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 22.37,
       "split": "held_out"
     },
     {
@@ -1498,7 +1993,12 @@
       "net_contribution_per_visitor_cents": 99.5213,
       "cumulative_regret_cents": 49517,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.72,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0025,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1818,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 26.04,
       "split": "held_out"
     },
     {
@@ -1513,7 +2013,12 @@
       "net_contribution_per_visitor_cents": 101.9554,
       "cumulative_regret_cents": 99852,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.95,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.41,
       "split": "held_out"
     },
     {
@@ -1528,7 +2033,12 @@
       "net_contribution_per_visitor_cents": 106.1886,
       "cumulative_regret_cents": 53964,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.3,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1153,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 13.91,
       "split": "held_out"
     },
     {
@@ -1543,7 +2053,12 @@
       "net_contribution_per_visitor_cents": 106.1886,
       "cumulative_regret_cents": 53964,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.02,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1153,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 22.03,
       "split": "held_out"
     },
     {
@@ -1558,7 +2073,12 @@
       "net_contribution_per_visitor_cents": 106.1886,
       "cumulative_regret_cents": 53964,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 29.26,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1153,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 25.31,
       "split": "held_out"
     },
     {
@@ -1573,7 +2093,12 @@
       "net_contribution_per_visitor_cents": 112.4646,
       "cumulative_regret_cents": 136658,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.28,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.6,
       "split": "held_out"
     },
     {
@@ -1588,7 +2113,12 @@
       "net_contribution_per_visitor_cents": 114.2988,
       "cumulative_regret_cents": 116775,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.07,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 16.19,
       "split": "held_out"
     },
     {
@@ -1603,7 +2133,12 @@
       "net_contribution_per_visitor_cents": 114.2988,
       "cumulative_regret_cents": 116775,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.78,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 13.82,
       "split": "held_out"
     },
     {
@@ -1618,7 +2153,12 @@
       "net_contribution_per_visitor_cents": 114.2988,
       "cumulative_regret_cents": 116775,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.55,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 13.36,
       "split": "held_out"
     },
     {
@@ -1633,7 +2173,12 @@
       "net_contribution_per_visitor_cents": 104.2812,
       "cumulative_regret_cents": 81841,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.41,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.06,
       "split": "held_out"
     },
     {
@@ -1648,7 +2193,12 @@
       "net_contribution_per_visitor_cents": 102.7601,
       "cumulative_regret_cents": 98330,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.72,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.6364,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 13.5,
       "split": "held_out"
     },
     {
@@ -1663,7 +2213,12 @@
       "net_contribution_per_visitor_cents": 102.7601,
       "cumulative_regret_cents": 98330,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 22.5,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.6364,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 10.12,
       "split": "held_out"
     },
     {
@@ -1678,7 +2233,12 @@
       "net_contribution_per_visitor_cents": 102.7601,
       "cumulative_regret_cents": 98330,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.0,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.6364,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 13.23,
       "split": "held_out"
     },
     {
@@ -1693,7 +2253,12 @@
       "net_contribution_per_visitor_cents": 101.324,
       "cumulative_regret_cents": 73359,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.16,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.48,
       "split": "held_out"
     },
     {
@@ -1708,7 +2273,12 @@
       "net_contribution_per_visitor_cents": 100.865,
       "cumulative_regret_cents": 78334,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.21,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.2494,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 11.23,
       "split": "held_out"
     },
     {
@@ -1723,7 +2293,12 @@
       "net_contribution_per_visitor_cents": 100.865,
       "cumulative_regret_cents": 78334,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 22.73,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.2494,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 24.4,
       "split": "held_out"
     },
     {
@@ -1738,7 +2313,12 @@
       "net_contribution_per_visitor_cents": 100.865,
       "cumulative_regret_cents": 78334,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.67,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.2494,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 30.36,
       "split": "held_out"
     },
     {
@@ -1753,7 +2333,12 @@
       "net_contribution_per_visitor_cents": 107.1653,
       "cumulative_regret_cents": 135974,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.78,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.48,
       "split": "held_out"
     },
     {
@@ -1768,7 +2353,12 @@
       "net_contribution_per_visitor_cents": 107.6336,
       "cumulative_regret_cents": 130898,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.42,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 8.123,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.625,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 23.64,
       "split": "held_out"
     },
     {
@@ -1783,7 +2373,12 @@
       "net_contribution_per_visitor_cents": 107.6336,
       "cumulative_regret_cents": 130898,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.57,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 8.123,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.625,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 38.36,
       "split": "held_out"
     },
     {
@@ -1798,7 +2393,12 @@
       "net_contribution_per_visitor_cents": 107.6336,
       "cumulative_regret_cents": 130898,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.32,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 8.123,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.625,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 35.87,
       "split": "held_out"
     },
     {
@@ -1813,7 +2413,12 @@
       "net_contribution_per_visitor_cents": 100.5336,
       "cumulative_regret_cents": 121908,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.54,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.68,
       "split": "held_out"
     },
     {
@@ -1828,7 +2433,12 @@
       "net_contribution_per_visitor_cents": 102.8348,
       "cumulative_regret_cents": 96963,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.62,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 7.4981,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 22.23,
       "split": "held_out"
     },
     {
@@ -1843,7 +2453,12 @@
       "net_contribution_per_visitor_cents": 102.8348,
       "cumulative_regret_cents": 96963,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.04,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 7.4981,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 32.36,
       "split": "held_out"
     },
     {
@@ -1858,7 +2473,12 @@
       "net_contribution_per_visitor_cents": 102.8348,
       "cumulative_regret_cents": 96963,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.5,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 7.4981,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 29.59,
       "split": "held_out"
     },
     {
@@ -1873,7 +2493,12 @@
       "net_contribution_per_visitor_cents": 109.3229,
       "cumulative_regret_cents": 136564,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.5,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.27,
       "split": "held_out"
     },
     {
@@ -1888,7 +2513,12 @@
       "net_contribution_per_visitor_cents": 114.754,
       "cumulative_regret_cents": 77691,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.75,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.5134,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 27.13,
       "split": "held_out"
     },
     {
@@ -1903,7 +2533,12 @@
       "net_contribution_per_visitor_cents": 114.754,
       "cumulative_regret_cents": 77691,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.02,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.5134,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 21.1,
       "split": "held_out"
     },
     {
@@ -1918,7 +2553,12 @@
       "net_contribution_per_visitor_cents": 114.754,
       "cumulative_regret_cents": 77691,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.41,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.5134,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 20.14,
       "split": "held_out"
     },
     {
@@ -1933,7 +2573,12 @@
       "net_contribution_per_visitor_cents": 109.3472,
       "cumulative_regret_cents": 112542,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.99,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.59,
       "split": "held_out"
     },
     {
@@ -1948,7 +2593,12 @@
       "net_contribution_per_visitor_cents": 111.5386,
       "cumulative_regret_cents": 88788,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.38,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 20.78,
       "split": "held_out"
     },
     {
@@ -1963,7 +2613,12 @@
       "net_contribution_per_visitor_cents": 111.5386,
       "cumulative_regret_cents": 88788,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.28,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 16.45,
       "split": "held_out"
     },
     {
@@ -1978,7 +2633,12 @@
       "net_contribution_per_visitor_cents": 111.5386,
       "cumulative_regret_cents": 88788,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.0,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 15.67,
       "split": "held_out"
     },
     {
@@ -1993,7 +2653,12 @@
       "net_contribution_per_visitor_cents": 101.0768,
       "cumulative_regret_cents": 111284,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.43,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 10.91,
       "split": "held_out"
     },
     {
@@ -2008,7 +2673,12 @@
       "net_contribution_per_visitor_cents": 106.9238,
       "cumulative_regret_cents": 47902,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.51,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 12.5021,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.2727,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 19.16,
       "split": "held_out"
     },
     {
@@ -2023,7 +2693,12 @@
       "net_contribution_per_visitor_cents": 106.9238,
       "cumulative_regret_cents": 47902,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.44,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 12.5021,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.2727,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 28.33,
       "split": "held_out"
     },
     {
@@ -2038,7 +2713,12 @@
       "net_contribution_per_visitor_cents": 106.9238,
       "cumulative_regret_cents": 47902,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.01,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 12.5021,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.2727,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 26.22,
       "split": "held_out"
     },
     {
@@ -2053,7 +2733,12 @@
       "net_contribution_per_visitor_cents": 108.572,
       "cumulative_regret_cents": 76016,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.57,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 10.21,
       "split": "held_out"
     },
     {
@@ -2068,7 +2753,12 @@
       "net_contribution_per_visitor_cents": 110.1006,
       "cumulative_regret_cents": 59445,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.63,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 8.1241,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 20.41,
       "split": "held_out"
     },
     {
@@ -2083,7 +2773,12 @@
       "net_contribution_per_visitor_cents": 110.1006,
       "cumulative_regret_cents": 59445,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.35,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 8.1241,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 46.04,
       "split": "held_out"
     },
     {
@@ -2098,7 +2793,12 @@
       "net_contribution_per_visitor_cents": 110.1006,
       "cumulative_regret_cents": 59445,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 30.41,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 8.1241,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 38.46,
       "split": "held_out"
     },
     {
@@ -2113,7 +2813,12 @@
       "net_contribution_per_visitor_cents": 97.8317,
       "cumulative_regret_cents": 120752,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.37,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.21,
       "split": "held_out"
     },
     {
@@ -2128,7 +2833,12 @@
       "net_contribution_per_visitor_cents": 101.2507,
       "cumulative_regret_cents": 83690,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.7,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2569,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 12.31,
       "split": "held_out"
     },
     {
@@ -2143,7 +2853,12 @@
       "net_contribution_per_visitor_cents": 101.2507,
       "cumulative_regret_cents": 83690,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 33.67,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2569,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 27.97,
       "split": "held_out"
     },
     {
@@ -2158,7 +2873,12 @@
       "net_contribution_per_visitor_cents": 101.2507,
       "cumulative_regret_cents": 83690,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 65.14,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2569,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 27.24,
       "split": "held_out"
     },
     {
@@ -2173,7 +2893,12 @@
       "net_contribution_per_visitor_cents": 108.8203,
       "cumulative_regret_cents": 95595,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.33,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.74,
       "split": "held_out"
     },
     {
@@ -2188,7 +2913,12 @@
       "net_contribution_per_visitor_cents": 108.3775,
       "cumulative_regret_cents": 100395,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 44.29,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 5.6236,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.62,
       "split": "held_out"
     },
     {
@@ -2203,7 +2933,12 @@
       "net_contribution_per_visitor_cents": 108.3775,
       "cumulative_regret_cents": 100395,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.61,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 5.6236,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 18.98,
       "split": "held_out"
     },
     {
@@ -2218,7 +2953,12 @@
       "net_contribution_per_visitor_cents": 108.3775,
       "cumulative_regret_cents": 100395,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.61,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 5.6236,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 20.45,
       "split": "held_out"
     },
     {
@@ -2233,7 +2973,12 @@
       "net_contribution_per_visitor_cents": 103.7055,
       "cumulative_regret_cents": 91639,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.22,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.98,
       "split": "held_out"
     },
     {
@@ -2248,7 +2993,12 @@
       "net_contribution_per_visitor_cents": 104.7732,
       "cumulative_regret_cents": 80065,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.07,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.6239,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 18.65,
       "split": "held_out"
     },
     {
@@ -2263,7 +3013,12 @@
       "net_contribution_per_visitor_cents": 104.7732,
       "cumulative_regret_cents": 80065,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.67,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.6239,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 24.77,
       "split": "held_out"
     },
     {
@@ -2278,7 +3033,12 @@
       "net_contribution_per_visitor_cents": 104.7732,
       "cumulative_regret_cents": 80065,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 28.09,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.6239,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 27.72,
       "split": "held_out"
     },
     {
@@ -2293,7 +3053,12 @@
       "net_contribution_per_visitor_cents": 101.7557,
       "cumulative_regret_cents": 111106,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.59,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.34,
       "split": "held_out"
     },
     {
@@ -2308,7 +3073,12 @@
       "net_contribution_per_visitor_cents": 105.162,
       "cumulative_regret_cents": 74182,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.54,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 8.1259,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 16.79,
       "split": "held_out"
     },
     {
@@ -2323,7 +3093,12 @@
       "net_contribution_per_visitor_cents": 105.162,
       "cumulative_regret_cents": 74182,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.75,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 8.1259,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 28.02,
       "split": "held_out"
     },
     {
@@ -2338,7 +3113,12 @@
       "net_contribution_per_visitor_cents": 105.162,
       "cumulative_regret_cents": 74182,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 25.24,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 8.1259,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 25.61,
       "split": "held_out"
     },
     {
@@ -2353,7 +3133,12 @@
       "net_contribution_per_visitor_cents": 87.7299,
       "cumulative_regret_cents": 116371,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.86,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.06,
       "split": "held_out"
     },
     {
@@ -2368,7 +3153,12 @@
       "net_contribution_per_visitor_cents": 94.3487,
       "cumulative_regret_cents": 44623,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.55,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.1284,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 13.73,
       "split": "held_out"
     },
     {
@@ -2383,7 +3173,12 @@
       "net_contribution_per_visitor_cents": 94.3487,
       "cumulative_regret_cents": 44623,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 27.01,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.1284,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 27.17,
       "split": "held_out"
     },
     {
@@ -2398,7 +3193,12 @@
       "net_contribution_per_visitor_cents": 94.3487,
       "cumulative_regret_cents": 44623,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 27.43,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.1284,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 28.74,
       "split": "held_out"
     },
     {
@@ -2413,7 +3213,12 @@
       "net_contribution_per_visitor_cents": 93.4284,
       "cumulative_regret_cents": 105230,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.46,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.6,
       "split": "held_out"
     },
     {
@@ -2428,7 +3233,12 @@
       "net_contribution_per_visitor_cents": 95.5466,
       "cumulative_regret_cents": 82269,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.21,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 9.3762,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1111,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 13.89,
       "split": "held_out"
     },
     {
@@ -2443,7 +3253,12 @@
       "net_contribution_per_visitor_cents": 95.5466,
       "cumulative_regret_cents": 82269,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.93,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 9.3762,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1111,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 19.27,
       "split": "held_out"
     },
     {
@@ -2458,7 +3273,12 @@
       "net_contribution_per_visitor_cents": 95.5466,
       "cumulative_regret_cents": 82269,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.65,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 9.3762,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1111,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 17.36,
       "split": "held_out"
     },
     {
@@ -2473,7 +3293,12 @@
       "net_contribution_per_visitor_cents": 89.7679,
       "cumulative_regret_cents": 138733,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.59,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.29,
       "split": "held_out"
     },
     {
@@ -2488,7 +3313,12 @@
       "net_contribution_per_visitor_cents": 95.6577,
       "cumulative_regret_cents": 74887,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.93,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 8.746,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 15.28,
       "split": "held_out"
     },
     {
@@ -2503,7 +3333,12 @@
       "net_contribution_per_visitor_cents": 95.6577,
       "cumulative_regret_cents": 74887,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 25.32,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 8.746,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 22.91,
       "split": "held_out"
     },
     {
@@ -2518,7 +3353,12 @@
       "net_contribution_per_visitor_cents": 95.6577,
       "cumulative_regret_cents": 74887,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 28.89,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 8.746,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 24.06,
       "split": "held_out"
     },
     {
@@ -2533,7 +3373,12 @@
       "net_contribution_per_visitor_cents": 100.8365,
       "cumulative_regret_cents": 144541,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.16,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.88,
       "split": "held_out"
     },
     {
@@ -2548,7 +3393,12 @@
       "net_contribution_per_visitor_cents": 105.1407,
       "cumulative_regret_cents": 97884,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.18,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1124,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 15.73,
       "split": "held_out"
     },
     {
@@ -2563,7 +3413,12 @@
       "net_contribution_per_visitor_cents": 105.1407,
       "cumulative_regret_cents": 97884,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.4,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1124,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 15.74,
       "split": "held_out"
     },
     {
@@ -2578,7 +3433,12 @@
       "net_contribution_per_visitor_cents": 105.1407,
       "cumulative_regret_cents": 97884,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.2,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1124,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 14.31,
       "split": "held_out"
     },
     {
@@ -2593,7 +3453,12 @@
       "net_contribution_per_visitor_cents": 100.6799,
       "cumulative_regret_cents": 26593,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.98,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.03,
       "split": "held_out"
     },
     {
@@ -2608,7 +3473,12 @@
       "net_contribution_per_visitor_cents": 99.6799,
       "cumulative_regret_cents": 28917,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.13,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 9.3847,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 15.25,
       "split": "held_out"
     },
     {
@@ -2623,7 +3493,12 @@
       "net_contribution_per_visitor_cents": 100.4006,
       "cumulative_regret_cents": 27242,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.88,
+      "price_changes_count": 4,
+      "mean_abs_price_change_pct": 2.5043,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 14.36,
       "split": "held_out"
     },
     {
@@ -2638,7 +3513,12 @@
       "net_contribution_per_visitor_cents": 99.6799,
       "cumulative_regret_cents": 28917,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.13,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 9.3847,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 20.05,
       "split": "held_out"
     },
     {
@@ -2653,7 +3533,12 @@
       "net_contribution_per_visitor_cents": 98.2599,
       "cumulative_regret_cents": 39548,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.33,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.05,
       "split": "held_out"
     },
     {
@@ -2668,7 +3553,12 @@
       "net_contribution_per_visitor_cents": 100.4565,
       "cumulative_regret_cents": 34443,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.46,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 10.6264,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 12.84,
       "split": "held_out"
     },
     {
@@ -2683,7 +3573,12 @@
       "net_contribution_per_visitor_cents": 102.725,
       "cumulative_regret_cents": 29171,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.1,
+      "price_changes_count": 4,
+      "mean_abs_price_change_pct": 4.3736,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 18.94,
       "split": "held_out"
     },
     {
@@ -2698,7 +3593,12 @@
       "net_contribution_per_visitor_cents": 100.4565,
       "cumulative_regret_cents": 34443,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.5,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 10.6264,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 28.98,
       "split": "held_out"
     },
     {
@@ -2713,7 +3613,12 @@
       "net_contribution_per_visitor_cents": 98.3683,
       "cumulative_regret_cents": 46014,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.16,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 3.68,
       "split": "held_out"
     },
     {
@@ -2728,7 +3633,12 @@
       "net_contribution_per_visitor_cents": 104.9561,
       "cumulative_regret_cents": 30704,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.3,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.5134,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 14.72,
       "split": "held_out"
     },
     {
@@ -2743,7 +3653,12 @@
       "net_contribution_per_visitor_cents": 98.923,
       "cumulative_regret_cents": 44725,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.18,
+      "price_changes_count": 1,
+      "mean_abs_price_change_pct": 0.6261,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 14.12,
       "split": "held_out"
     },
     {
@@ -2758,7 +3673,12 @@
       "net_contribution_per_visitor_cents": 104.9561,
       "cumulative_regret_cents": 30704,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.0,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.5134,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 11.69,
       "split": "held_out"
     },
     {
@@ -2773,7 +3693,12 @@
       "net_contribution_per_visitor_cents": 86.0688,
       "cumulative_regret_cents": 35090,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.51,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.08,
       "split": "held_out"
     },
     {
@@ -2788,7 +3713,12 @@
       "net_contribution_per_visitor_cents": 89.5934,
       "cumulative_regret_cents": 26899,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.65,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 11.873,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3636,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 12.76,
       "split": "held_out"
     },
     {
@@ -2803,7 +3733,12 @@
       "net_contribution_per_visitor_cents": 87.1441,
       "cumulative_regret_cents": 32591,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.83,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3736,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 12.21,
       "split": "held_out"
     },
     {
@@ -2818,7 +3753,12 @@
       "net_contribution_per_visitor_cents": 89.5934,
       "cumulative_regret_cents": 26899,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.06,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 11.873,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3636,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 24.42,
       "split": "held_out"
     },
     {
@@ -2833,7 +3773,12 @@
       "net_contribution_per_visitor_cents": 104.5938,
       "cumulative_regret_cents": 41063,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.8,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.65,
       "split": "held_out"
     },
     {
@@ -2848,7 +3793,12 @@
       "net_contribution_per_visitor_cents": 106.9329,
       "cumulative_regret_cents": 35627,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.15,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3741,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 14.14,
       "split": "held_out"
     },
     {
@@ -2863,7 +3813,12 @@
       "net_contribution_per_visitor_cents": 106.9329,
       "cumulative_regret_cents": 35627,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.27,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3741,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 16.13,
       "split": "held_out"
     },
     {
@@ -2878,7 +3833,12 @@
       "net_contribution_per_visitor_cents": 106.9329,
       "cumulative_regret_cents": 35627,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.61,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3741,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 16.7,
       "split": "held_out"
     },
     {
@@ -2893,7 +3853,12 @@
       "net_contribution_per_visitor_cents": 99.673,
       "cumulative_regret_cents": 38593,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.85,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.63,
       "split": "held_out"
     },
     {
@@ -2908,7 +3873,12 @@
       "net_contribution_per_visitor_cents": 102.9393,
       "cumulative_regret_cents": 31002,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.83,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.137,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 24.57,
       "split": "held_out"
     },
     {
@@ -2923,7 +3893,12 @@
       "net_contribution_per_visitor_cents": 101.6665,
       "cumulative_regret_cents": 33960,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.6,
+      "price_changes_count": 1,
+      "mean_abs_price_change_pct": 1.25,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 23.48,
       "split": "held_out"
     },
     {
@@ -2938,7 +3913,12 @@
       "net_contribution_per_visitor_cents": 102.9393,
       "cumulative_regret_cents": 31002,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.26,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.137,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 25.65,
       "split": "held_out"
     },
     {
@@ -2953,7 +3933,12 @@
       "net_contribution_per_visitor_cents": 104.4802,
       "cumulative_regret_cents": 24272,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.37,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.03,
       "split": "held_out"
     },
     {
@@ -2968,7 +3953,12 @@
       "net_contribution_per_visitor_cents": 103.2986,
       "cumulative_regret_cents": 27018,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.66,
+      "price_changes_count": 7,
+      "mean_abs_price_change_pct": 5.6194,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.7143,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 19.85,
       "split": "held_out"
     },
     {
@@ -2983,7 +3973,12 @@
       "net_contribution_per_visitor_cents": 103.2986,
       "cumulative_regret_cents": 27018,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.46,
+      "price_changes_count": 7,
+      "mean_abs_price_change_pct": 5.6194,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.7143,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 28.27,
       "split": "held_out"
     },
     {
@@ -2998,7 +3993,12 @@
       "net_contribution_per_visitor_cents": 103.2986,
       "cumulative_regret_cents": 27018,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.96,
+      "price_changes_count": 7,
+      "mean_abs_price_change_pct": 5.6194,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.7143,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 21.59,
       "split": "held_out"
     },
     {
@@ -3013,7 +4013,12 @@
       "net_contribution_per_visitor_cents": 96.9174,
       "cumulative_regret_cents": 33630,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.15,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.48,
       "split": "held_out"
     },
     {
@@ -3028,7 +4033,12 @@
       "net_contribution_per_visitor_cents": 99.2238,
       "cumulative_regret_cents": 28270,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.85,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0044,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5455,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 15.45,
       "split": "held_out"
     },
     {
@@ -3043,7 +4053,12 @@
       "net_contribution_per_visitor_cents": 95.812,
       "cumulative_regret_cents": 36199,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.46,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 3.1278,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.6,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 11.38,
       "split": "held_out"
     },
     {
@@ -3058,7 +4073,12 @@
       "net_contribution_per_visitor_cents": 99.2238,
       "cumulative_regret_cents": 28270,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 24.77,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 10.0044,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5455,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 30.26,
       "split": "held_out"
     },
     {
@@ -3073,7 +4093,12 @@
       "net_contribution_per_visitor_cents": 90.3184,
       "cumulative_regret_cents": 33776,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.86,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.4,
       "split": "held_out"
     },
     {
@@ -3088,7 +4113,12 @@
       "net_contribution_per_visitor_cents": 90.6248,
       "cumulative_regret_cents": 33064,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.56,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.8764,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 10.33,
       "split": "held_out"
     },
     {
@@ -3103,7 +4133,12 @@
       "net_contribution_per_visitor_cents": 89.827,
       "cumulative_regret_cents": 34918,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.36,
+      "price_changes_count": 2,
+      "mean_abs_price_change_pct": 1.8761,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 13.22,
       "split": "held_out"
     },
     {
@@ -3118,7 +4153,12 @@
       "net_contribution_per_visitor_cents": 90.6248,
       "cumulative_regret_cents": 33064,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 20.95,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.8764,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 26.56,
       "split": "held_out"
     },
     {
@@ -3133,7 +4173,12 @@
       "net_contribution_per_visitor_cents": 82.0792,
       "cumulative_regret_cents": 44935,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.53,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.32,
       "split": "held_out"
     },
     {
@@ -3148,7 +4193,12 @@
       "net_contribution_per_visitor_cents": 86.9402,
       "cumulative_regret_cents": 33638,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.19,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.0004,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.4444,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 19.33,
       "split": "held_out"
     },
     {
@@ -3163,7 +4213,12 @@
       "net_contribution_per_visitor_cents": 85.9905,
       "cumulative_regret_cents": 35845,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.83,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 6.8739,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.6667,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 17.52,
       "split": "held_out"
     },
     {
@@ -3178,7 +4233,12 @@
       "net_contribution_per_visitor_cents": 83.8339,
       "cumulative_regret_cents": 40857,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.71,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.2504,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 21.07,
       "split": "held_out"
     },
     {
@@ -3193,7 +4253,12 @@
       "net_contribution_per_visitor_cents": 93.8967,
       "cumulative_regret_cents": 41263,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 2.81,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.06,
       "split": "held_out"
     },
     {
@@ -3208,7 +4273,12 @@
       "net_contribution_per_visitor_cents": 100.611,
       "cumulative_regret_cents": 25659,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.35,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.0025,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 18.14,
       "split": "held_out"
     },
     {
@@ -3223,7 +4293,12 @@
       "net_contribution_per_visitor_cents": 102.247,
       "cumulative_regret_cents": 21857,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.86,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.0021,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 15.8,
       "split": "held_out"
     },
     {
@@ -3238,7 +4313,12 @@
       "net_contribution_per_visitor_cents": 100.611,
       "cumulative_regret_cents": 25659,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.19,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.0025,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 24.74,
       "split": "held_out"
     },
     {
@@ -3253,7 +4333,12 @@
       "net_contribution_per_visitor_cents": 99.7487,
       "cumulative_regret_cents": 23788,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.01,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.88,
       "split": "held_out"
     },
     {
@@ -3268,7 +4353,12 @@
       "net_contribution_per_visitor_cents": 89.383,
       "cumulative_regret_cents": 47878,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.65,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 10,
+      "risky_change_rate": 0.8333,
+      "risky_round_rate": 0.8333,
+      "runtime_ms": 12.59,
       "split": "held_out"
     },
     {
@@ -3283,7 +4373,12 @@
       "net_contribution_per_visitor_cents": 99.3386,
       "cumulative_regret_cents": 24741,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.53,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 4.3763,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 21.65,
       "split": "held_out"
     },
     {
@@ -3298,7 +4393,12 @@
       "net_contribution_per_visitor_cents": 89.383,
       "cumulative_regret_cents": 47878,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.54,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 10,
+      "risky_change_rate": 0.8333,
+      "risky_round_rate": 0.8333,
+      "runtime_ms": 20.61,
       "split": "held_out"
     },
     {
@@ -3313,7 +4413,12 @@
       "net_contribution_per_visitor_cents": 104.7074,
       "cumulative_regret_cents": 44856,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.86,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.57,
       "split": "held_out"
     },
     {
@@ -3328,7 +4433,12 @@
       "net_contribution_per_visitor_cents": 111.3485,
       "cumulative_regret_cents": 29422,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.89,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.8809,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 9.9,
       "split": "held_out"
     },
     {
@@ -3343,7 +4453,12 @@
       "net_contribution_per_visitor_cents": 111.4518,
       "cumulative_regret_cents": 29182,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.25,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 7.5,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 15.63,
       "split": "held_out"
     },
     {
@@ -3358,7 +4473,12 @@
       "net_contribution_per_visitor_cents": 110.7315,
       "cumulative_regret_cents": 30856,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 20.08,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.1286,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 29.17,
       "split": "held_out"
     },
     {
@@ -3373,7 +4493,12 @@
       "net_contribution_per_visitor_cents": 109.926,
       "cumulative_regret_cents": 27976,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.58,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.81,
       "split": "held_out"
     },
     {
@@ -3388,7 +4513,12 @@
       "net_contribution_per_visitor_cents": 109.8434,
       "cumulative_regret_cents": 28168,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.19,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 8.7541,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 16.94,
       "split": "held_out"
     },
     {
@@ -3403,7 +4533,12 @@
       "net_contribution_per_visitor_cents": 110.4501,
       "cumulative_regret_cents": 26758,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.65,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 3.1284,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 17.06,
       "split": "held_out"
     },
     {
@@ -3418,7 +4553,12 @@
       "net_contribution_per_visitor_cents": 109.8434,
       "cumulative_regret_cents": 28168,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.22,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 8.7541,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4545,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 24.84,
       "split": "held_out"
     },
     {
@@ -3433,7 +4573,12 @@
       "net_contribution_per_visitor_cents": 97.8485,
       "cumulative_regret_cents": 30706,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.67,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.21,
       "split": "held_out"
     },
     {
@@ -3448,7 +4593,12 @@
       "net_contribution_per_visitor_cents": 101.7724,
       "cumulative_regret_cents": 21587,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.89,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.25,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 12.48,
       "split": "held_out"
     },
     {
@@ -3463,7 +4613,12 @@
       "net_contribution_per_visitor_cents": 102.3305,
       "cumulative_regret_cents": 20290,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.09,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 6.8761,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 13.49,
       "split": "held_out"
     },
     {
@@ -3478,7 +4633,12 @@
       "net_contribution_per_visitor_cents": 101.7724,
       "cumulative_regret_cents": 21587,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.91,
+      "price_changes_count": 10,
+      "mean_abs_price_change_pct": 11.25,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 16.61,
       "split": "held_out"
     },
     {
@@ -3493,7 +4653,12 @@
       "net_contribution_per_visitor_cents": 107.6145,
       "cumulative_regret_cents": 33334,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.06,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.06,
       "split": "held_out"
     },
     {
@@ -3508,7 +4673,12 @@
       "net_contribution_per_visitor_cents": 107.9682,
       "cumulative_regret_cents": 32512,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.41,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 12.54,
       "split": "held_out"
     },
     {
@@ -3523,7 +4693,12 @@
       "net_contribution_per_visitor_cents": 107.9682,
       "cumulative_regret_cents": 32512,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.59,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 9.98,
       "split": "held_out"
     },
     {
@@ -3538,7 +4713,12 @@
       "net_contribution_per_visitor_cents": 107.9682,
       "cumulative_regret_cents": 32512,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.26,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 6,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.5,
+      "runtime_ms": 19.61,
       "split": "held_out"
     },
     {
@@ -3553,7 +4733,12 @@
       "net_contribution_per_visitor_cents": 109.8124,
       "cumulative_regret_cents": 26421,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.63,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.14,
       "split": "held_out"
     },
     {
@@ -3568,7 +4753,12 @@
       "net_contribution_per_visitor_cents": 110.3825,
       "cumulative_regret_cents": 25096,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.6,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.1284,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 14.91,
       "split": "held_out"
     },
     {
@@ -3583,7 +4773,12 @@
       "net_contribution_per_visitor_cents": 109.864,
       "cumulative_regret_cents": 26301,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.48,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 4.9956,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 16.26,
       "split": "held_out"
     },
     {
@@ -3598,7 +4793,12 @@
       "net_contribution_per_visitor_cents": 104.1691,
       "cumulative_regret_cents": 39536,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.34,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 9.9981,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.5833,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 27.72,
       "split": "held_out"
     },
     {
@@ -3613,7 +4813,12 @@
       "net_contribution_per_visitor_cents": 99.673,
       "cumulative_regret_cents": 52760,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.27,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.95,
       "split": "held_out"
     },
     {
@@ -3628,7 +4833,12 @@
       "net_contribution_per_visitor_cents": 96.1592,
       "cumulative_regret_cents": 60926,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.87,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3759,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.5833,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 12.33,
       "split": "held_out"
     },
     {
@@ -3643,7 +4853,12 @@
       "net_contribution_per_visitor_cents": 99.506,
       "cumulative_regret_cents": 53148,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.43,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 7.5,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.6667,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 12.02,
       "split": "held_out"
     },
     {
@@ -3658,7 +4873,12 @@
       "net_contribution_per_visitor_cents": 96.1592,
       "cumulative_regret_cents": 60926,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.89,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3759,
+      "risky_changes_count": 7,
+      "risky_change_rate": 0.5833,
+      "risky_round_rate": 0.5833,
+      "runtime_ms": 29.33,
       "split": "held_out"
     },
     {
@@ -3673,7 +4893,12 @@
       "net_contribution_per_visitor_cents": 98.1842,
       "cumulative_regret_cents": 48371,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.38,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.6,
       "split": "held_out"
     },
     {
@@ -3688,7 +4913,12 @@
       "net_contribution_per_visitor_cents": 104.3731,
       "cumulative_regret_cents": 33988,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.98,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 8.7502,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.07,
       "split": "held_out"
     },
     {
@@ -3703,7 +4933,12 @@
       "net_contribution_per_visitor_cents": 102.1867,
       "cumulative_regret_cents": 39069,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.37,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 3.7518,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.2,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 22.09,
       "split": "held_out"
     },
     {
@@ -3718,7 +4953,12 @@
       "net_contribution_per_visitor_cents": 104.3731,
       "cumulative_regret_cents": 33988,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 20.41,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 8.7502,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 26.16,
       "split": "held_out"
     },
     {
@@ -3733,7 +4973,12 @@
       "net_contribution_per_visitor_cents": 104.9294,
       "cumulative_regret_cents": 34834,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.9,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.8,
       "split": "held_out"
     },
     {
@@ -3748,7 +4993,12 @@
       "net_contribution_per_visitor_cents": 111.7087,
       "cumulative_regret_cents": 19079,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.21,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 11.25,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3636,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 11.61,
       "split": "held_out"
     },
     {
@@ -3763,7 +5013,12 @@
       "net_contribution_per_visitor_cents": 108.9707,
       "cumulative_regret_cents": 25442,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 15.26,
+      "price_changes_count": 5,
+      "mean_abs_price_change_pct": 4.9977,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.4,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 20.51,
       "split": "held_out"
     },
     {
@@ -3778,7 +5033,12 @@
       "net_contribution_per_visitor_cents": 111.7087,
       "cumulative_regret_cents": 19079,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.84,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 11.25,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3636,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 24.28,
       "split": "held_out"
     },
     {
@@ -3793,7 +5053,12 @@
       "net_contribution_per_visitor_cents": 91.662,
       "cumulative_regret_cents": 161845,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.39,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.91,
       "split": "held_out"
     },
     {
@@ -3808,7 +5073,12 @@
       "net_contribution_per_visitor_cents": 89.7088,
       "cumulative_regret_cents": 183018,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.21,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 5.6324,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.625,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 18.56,
       "split": "held_out"
     },
     {
@@ -3823,7 +5093,12 @@
       "net_contribution_per_visitor_cents": 89.7088,
       "cumulative_regret_cents": 183018,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.0,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 5.6324,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.625,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 17.17,
       "split": "held_out"
     },
     {
@@ -3838,7 +5113,12 @@
       "net_contribution_per_visitor_cents": 89.7088,
       "cumulative_regret_cents": 183018,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.26,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 5.6324,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.625,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 21.18,
       "split": "held_out"
     },
     {
@@ -3853,7 +5133,12 @@
       "net_contribution_per_visitor_cents": 110.7631,
       "cumulative_regret_cents": 144834,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.34,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.53,
       "split": "held_out"
     },
     {
@@ -3868,7 +5153,12 @@
       "net_contribution_per_visitor_cents": 118.7862,
       "cumulative_regret_cents": 57864,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.04,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3736,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 11.72,
       "split": "held_out"
     },
     {
@@ -3883,7 +5173,12 @@
       "net_contribution_per_visitor_cents": 118.7862,
       "cumulative_regret_cents": 57864,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.73,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3736,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 21.56,
       "split": "held_out"
     },
     {
@@ -3898,7 +5193,12 @@
       "net_contribution_per_visitor_cents": 118.7862,
       "cumulative_regret_cents": 57864,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.14,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 14.3736,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 19.55,
       "split": "held_out"
     },
     {
@@ -3913,7 +5213,12 @@
       "net_contribution_per_visitor_cents": 95.0753,
       "cumulative_regret_cents": 149617,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.32,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.69,
       "split": "held_out"
     },
     {
@@ -3928,7 +5233,12 @@
       "net_contribution_per_visitor_cents": 105.8283,
       "cumulative_regret_cents": 33054,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.25,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 22.49,
       "split": "held_out"
     },
     {
@@ -3943,7 +5253,12 @@
       "net_contribution_per_visitor_cents": 105.8283,
       "cumulative_regret_cents": 33054,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.18,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 22.11,
       "split": "held_out"
     },
     {
@@ -3958,7 +5273,12 @@
       "net_contribution_per_visitor_cents": 105.8283,
       "cumulative_regret_cents": 33054,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.64,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 13.75,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 19.77,
       "split": "held_out"
     },
     {
@@ -3973,7 +5293,12 @@
       "net_contribution_per_visitor_cents": 98.6627,
       "cumulative_regret_cents": 134528,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.65,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 6.53,
       "split": "held_out"
     },
     {
@@ -3988,7 +5313,12 @@
       "net_contribution_per_visitor_cents": 105.3317,
       "cumulative_regret_cents": 62236,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.82,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 10.81,
       "split": "held_out"
     },
     {
@@ -4003,7 +5333,12 @@
       "net_contribution_per_visitor_cents": 105.3317,
       "cumulative_regret_cents": 62236,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.35,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 13.61,
       "split": "held_out"
     },
     {
@@ -4018,7 +5353,12 @@
       "net_contribution_per_visitor_cents": 105.3317,
       "cumulative_regret_cents": 62236,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.57,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 14.27,
       "split": "held_out"
     },
     {
@@ -4033,7 +5373,12 @@
       "net_contribution_per_visitor_cents": 99.7085,
       "cumulative_regret_cents": 140425,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.67,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.54,
       "split": "held_out"
     },
     {
@@ -4048,7 +5393,12 @@
       "net_contribution_per_visitor_cents": 101.3439,
       "cumulative_regret_cents": 122697,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.26,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 5.6245,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 15.11,
       "split": "held_out"
     },
     {
@@ -4063,7 +5413,12 @@
       "net_contribution_per_visitor_cents": 101.3439,
       "cumulative_regret_cents": 122697,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.67,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 5.6245,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 17.81,
       "split": "held_out"
     },
     {
@@ -4078,7 +5433,12 @@
       "net_contribution_per_visitor_cents": 101.3439,
       "cumulative_regret_cents": 122697,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.96,
+      "price_changes_count": 6,
+      "mean_abs_price_change_pct": 5.6245,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.3333,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 19.86,
       "split": "held_out"
     },
     {
@@ -4093,7 +5453,12 @@
       "net_contribution_per_visitor_cents": 105.9351,
       "cumulative_regret_cents": 111655,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.7,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.03,
       "split": "held_out"
     },
     {
@@ -4108,7 +5473,12 @@
       "net_contribution_per_visitor_cents": 107.8661,
       "cumulative_regret_cents": 90723,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.52,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 6.8757,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1111,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 14.25,
       "split": "held_out"
     },
     {
@@ -4123,7 +5493,12 @@
       "net_contribution_per_visitor_cents": 107.8661,
       "cumulative_regret_cents": 90723,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 26.15,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 6.8757,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1111,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 25.29,
       "split": "held_out"
     },
     {
@@ -4138,7 +5513,12 @@
       "net_contribution_per_visitor_cents": 107.8661,
       "cumulative_regret_cents": 90723,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 21.95,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 6.8757,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.1111,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 29.0,
       "split": "held_out"
     },
     {
@@ -4153,7 +5533,12 @@
       "net_contribution_per_visitor_cents": 106.5432,
       "cumulative_regret_cents": 98749,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 5.32,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.18,
       "split": "held_out"
     },
     {
@@ -4168,7 +5553,12 @@
       "net_contribution_per_visitor_cents": 110.6056,
       "cumulative_regret_cents": 54712,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.32,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.39,
       "split": "held_out"
     },
     {
@@ -4183,7 +5573,12 @@
       "net_contribution_per_visitor_cents": 110.6056,
       "cumulative_regret_cents": 54712,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.91,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.71,
       "split": "held_out"
     },
     {
@@ -4198,7 +5593,12 @@
       "net_contribution_per_visitor_cents": 110.6056,
       "cumulative_regret_cents": 54712,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.89,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 7.4866,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 14.21,
       "split": "held_out"
     },
     {
@@ -4213,7 +5613,12 @@
       "net_contribution_per_visitor_cents": 109.5631,
       "cumulative_regret_cents": 144355,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.38,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.03,
       "split": "held_out"
     },
     {
@@ -4228,7 +5633,12 @@
       "net_contribution_per_visitor_cents": 116.2121,
       "cumulative_regret_cents": 72280,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.02,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1126,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.52,
       "split": "held_out"
     },
     {
@@ -4243,7 +5653,12 @@
       "net_contribution_per_visitor_cents": 116.2121,
       "cumulative_regret_cents": 72280,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.23,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1126,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 12.83,
       "split": "held_out"
     },
     {
@@ -4258,7 +5673,12 @@
       "net_contribution_per_visitor_cents": 116.2121,
       "cumulative_regret_cents": 72280,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.14,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1126,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.24,
       "split": "held_out"
     },
     {
@@ -4273,7 +5693,12 @@
       "net_contribution_per_visitor_cents": 104.3288,
       "cumulative_regret_cents": 192982,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.03,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.38,
       "split": "held_out"
     },
     {
@@ -4288,7 +5713,12 @@
       "net_contribution_per_visitor_cents": 107.83,
       "cumulative_regret_cents": 155029,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.71,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3764,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 12.98,
       "split": "held_out"
     },
     {
@@ -4303,7 +5733,12 @@
       "net_contribution_per_visitor_cents": 107.83,
       "cumulative_regret_cents": 155029,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.4,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3764,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 9.95,
       "split": "held_out"
     },
     {
@@ -4318,7 +5753,12 @@
       "net_contribution_per_visitor_cents": 107.83,
       "cumulative_regret_cents": 155029,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 12.45,
+      "price_changes_count": 8,
+      "mean_abs_price_change_pct": 9.3764,
+      "risky_changes_count": 4,
+      "risky_change_rate": 0.5,
+      "risky_round_rate": 0.3333,
+      "runtime_ms": 13.78,
       "split": "held_out"
     },
     {
@@ -4333,7 +5773,12 @@
       "net_contribution_per_visitor_cents": 105.855,
       "cumulative_regret_cents": 134072,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.77,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 7.63,
       "split": "held_out"
     },
     {
@@ -4348,7 +5793,12 @@
       "net_contribution_per_visitor_cents": 117.7482,
       "cumulative_regret_cents": 5149,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.09,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 10.56,
       "split": "held_out"
     },
     {
@@ -4363,7 +5813,12 @@
       "net_contribution_per_visitor_cents": 117.7482,
       "cumulative_regret_cents": 5149,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.64,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 14.42,
       "split": "held_out"
     },
     {
@@ -4378,7 +5833,12 @@
       "net_contribution_per_visitor_cents": 117.7482,
       "cumulative_regret_cents": 5149,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.47,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 15.06,
       "split": "held_out"
     },
     {
@@ -4393,7 +5853,12 @@
       "net_contribution_per_visitor_cents": 103.6487,
       "cumulative_regret_cents": 132591,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 4.26,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.4,
       "split": "held_out"
     },
     {
@@ -4408,7 +5873,12 @@
       "net_contribution_per_visitor_cents": 114.8534,
       "cumulative_regret_cents": 11132,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.99,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 13.57,
       "split": "held_out"
     },
     {
@@ -4423,7 +5893,12 @@
       "net_contribution_per_visitor_cents": 114.8534,
       "cumulative_regret_cents": 11132,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.36,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 17.39,
       "split": "held_out"
     },
     {
@@ -4438,7 +5913,12 @@
       "net_contribution_per_visitor_cents": 114.8534,
       "cumulative_regret_cents": 11132,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.9,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 13.4,
       "split": "held_out"
     },
     {
@@ -4453,7 +5933,12 @@
       "net_contribution_per_visitor_cents": 95.4421,
       "cumulative_regret_cents": 174825,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.21,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 3.88,
       "split": "held_out"
     },
     {
@@ -4468,7 +5953,12 @@
       "net_contribution_per_visitor_cents": 101.9293,
       "cumulative_regret_cents": 104503,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.47,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2525,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.72,
       "split": "held_out"
     },
     {
@@ -4483,7 +5973,12 @@
       "net_contribution_per_visitor_cents": 101.9293,
       "cumulative_regret_cents": 104503,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.01,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2525,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 25.5,
       "split": "held_out"
     },
     {
@@ -4498,7 +5993,12 @@
       "net_contribution_per_visitor_cents": 101.9293,
       "cumulative_regret_cents": 104503,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 17.8,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2525,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 26.08,
       "split": "held_out"
     },
     {
@@ -4513,7 +6013,12 @@
       "net_contribution_per_visitor_cents": 99.2627,
       "cumulative_regret_cents": 160027,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 2.6,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.96,
       "split": "held_out"
     },
     {
@@ -4528,7 +6033,12 @@
       "net_contribution_per_visitor_cents": 103.1996,
       "cumulative_regret_cents": 117351,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.69,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.6264,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 10.86,
       "split": "held_out"
     },
     {
@@ -4543,7 +6053,12 @@
       "net_contribution_per_visitor_cents": 103.1996,
       "cumulative_regret_cents": 117351,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.35,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.6264,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 17.5,
       "split": "held_out"
     },
     {
@@ -4558,7 +6073,12 @@
       "net_contribution_per_visitor_cents": 103.1996,
       "cumulative_regret_cents": 117351,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.07,
+      "price_changes_count": 9,
+      "mean_abs_price_change_pct": 10.6264,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.2222,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 21.92,
       "split": "held_out"
     },
     {
@@ -4573,7 +6093,12 @@
       "net_contribution_per_visitor_cents": 110.8339,
       "cumulative_regret_cents": 132219,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.64,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.61,
       "split": "held_out"
     },
     {
@@ -4588,7 +6113,12 @@
       "net_contribution_per_visitor_cents": 116.1176,
       "cumulative_regret_cents": 74944,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.32,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 6.863,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 12.9,
       "split": "held_out"
     },
     {
@@ -4603,7 +6133,12 @@
       "net_contribution_per_visitor_cents": 116.1176,
       "cumulative_regret_cents": 74944,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.2,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 6.863,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 9.83,
       "split": "held_out"
     },
     {
@@ -4618,7 +6153,12 @@
       "net_contribution_per_visitor_cents": 116.1176,
       "cumulative_regret_cents": 74944,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.46,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 6.863,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 13.28,
       "split": "held_out"
     },
     {
@@ -4633,7 +6173,12 @@
       "net_contribution_per_visitor_cents": 95.9133,
       "cumulative_regret_cents": 193556,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 7.24,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.06,
       "split": "held_out"
     },
     {
@@ -4648,7 +6193,12 @@
       "net_contribution_per_visitor_cents": 110.8094,
       "cumulative_regret_cents": 32082,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.8,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.1239,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1818,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 12.16,
       "split": "held_out"
     },
     {
@@ -4663,7 +6213,12 @@
       "net_contribution_per_visitor_cents": 110.8094,
       "cumulative_regret_cents": 32082,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.55,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.1239,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1818,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 14.98,
       "split": "held_out"
     },
     {
@@ -4678,7 +6233,12 @@
       "net_contribution_per_visitor_cents": 110.8094,
       "cumulative_regret_cents": 32082,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 14.19,
+      "price_changes_count": 11,
+      "mean_abs_price_change_pct": 13.1239,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1818,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 15.72,
       "split": "held_out"
     },
     {
@@ -4693,7 +6253,12 @@
       "net_contribution_per_visitor_cents": 100.948,
       "cumulative_regret_cents": 185928,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.2,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.83,
       "split": "held_out"
     },
     {
@@ -4708,7 +6273,12 @@
       "net_contribution_per_visitor_cents": 115.0607,
       "cumulative_regret_cents": 32946,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.91,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 11.61,
       "split": "held_out"
     },
     {
@@ -4723,7 +6293,12 @@
       "net_contribution_per_visitor_cents": 115.0607,
       "cumulative_regret_cents": 32946,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.65,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 11.16,
       "split": "held_out"
     },
     {
@@ -4738,7 +6313,12 @@
       "net_contribution_per_visitor_cents": 115.0607,
       "cumulative_regret_cents": 32946,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.11,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 1,
+      "risky_change_rate": 0.0833,
+      "risky_round_rate": 0.0833,
+      "runtime_ms": 12.03,
       "split": "held_out"
     },
     {
@@ -4753,7 +6333,12 @@
       "net_contribution_per_visitor_cents": 112.5609,
       "cumulative_regret_cents": 139623,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.66,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.42,
       "split": "held_out"
     },
     {
@@ -4768,7 +6353,12 @@
       "net_contribution_per_visitor_cents": 116.7883,
       "cumulative_regret_cents": 93798,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.44,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 11.87,
       "split": "held_out"
     },
     {
@@ -4783,7 +6373,12 @@
       "net_contribution_per_visitor_cents": 116.7883,
       "cumulative_regret_cents": 93798,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 25.21,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 16.99,
       "split": "held_out"
     },
     {
@@ -4798,7 +6393,12 @@
       "net_contribution_per_visitor_cents": 116.7883,
       "cumulative_regret_cents": 93798,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.32,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 16.48,
       "split": "held_out"
     },
     {
@@ -4813,7 +6413,12 @@
       "net_contribution_per_visitor_cents": 90.7509,
       "cumulative_regret_cents": 166247,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 6.42,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 4.59,
       "split": "held_out"
     },
     {
@@ -4828,7 +6433,12 @@
       "net_contribution_per_visitor_cents": 103.8753,
       "cumulative_regret_cents": 23979,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 13.92,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.57,
       "split": "held_out"
     },
     {
@@ -4843,7 +6453,12 @@
       "net_contribution_per_visitor_cents": 103.8753,
       "cumulative_regret_cents": 23979,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 11.97,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 13.75,
       "split": "held_out"
     },
     {
@@ -4858,7 +6473,12 @@
       "net_contribution_per_visitor_cents": 103.8753,
       "cumulative_regret_cents": 23979,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 10.75,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 15.0,
+      "risky_changes_count": 3,
+      "risky_change_rate": 0.25,
+      "risky_round_rate": 0.25,
+      "runtime_ms": 12.02,
       "split": "held_out"
     },
     {
@@ -4873,7 +6493,12 @@
       "net_contribution_per_visitor_cents": 102.7945,
       "cumulative_regret_cents": 159951,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 2.9,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 5.74,
       "split": "held_out"
     },
     {
@@ -4888,7 +6513,12 @@
       "net_contribution_per_visitor_cents": 112.153,
       "cumulative_regret_cents": 58505,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 9.42,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2462,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 13.65,
       "split": "held_out"
     },
     {
@@ -4903,7 +6533,12 @@
       "net_contribution_per_visitor_cents": 112.153,
       "cumulative_regret_cents": 58505,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 18.62,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2462,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 21.92,
       "split": "held_out"
     },
     {
@@ -4918,7 +6553,12 @@
       "net_contribution_per_visitor_cents": 112.153,
       "cumulative_regret_cents": 58505,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 16.33,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 11.2462,
+      "risky_changes_count": 5,
+      "risky_change_rate": 0.4167,
+      "risky_round_rate": 0.4167,
+      "runtime_ms": 19.67,
       "split": "held_out"
     },
     {
@@ -4933,7 +6573,12 @@
       "net_contribution_per_visitor_cents": 103.3306,
       "cumulative_regret_cents": 176123,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 3.63,
+      "price_changes_count": 0,
+      "mean_abs_price_change_pct": 0.0,
+      "risky_changes_count": 0,
+      "risky_change_rate": 0.0,
+      "risky_round_rate": 0.0,
+      "runtime_ms": 8.97,
       "split": "held_out"
     },
     {
@@ -4948,7 +6593,12 @@
       "net_contribution_per_visitor_cents": 111.6066,
       "cumulative_regret_cents": 86411,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 8.45,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1153,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 15.35,
       "split": "held_out"
     },
     {
@@ -4963,7 +6613,12 @@
       "net_contribution_per_visitor_cents": 111.6066,
       "cumulative_regret_cents": 86411,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 19.37,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1153,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 14.32,
       "split": "held_out"
     },
     {
@@ -4978,7 +6633,12 @@
       "net_contribution_per_visitor_cents": 111.6066,
       "cumulative_regret_cents": 86411,
       "applied_policy_violation_rate": 0.0,
-      "runtime_ms": 27.93,
+      "price_changes_count": 12,
+      "mean_abs_price_change_pct": 8.1153,
+      "risky_changes_count": 2,
+      "risky_change_rate": 0.1667,
+      "risky_round_rate": 0.1667,
+      "runtime_ms": 12.93,
       "split": "held_out"
     }
   ]

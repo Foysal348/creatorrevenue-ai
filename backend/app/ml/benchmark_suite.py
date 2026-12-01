@@ -442,6 +442,9 @@ def _simulate_single_run(
     total_net_contrib_cents = 0
     total_oracle_contrib_cents = 0
     policy_violations = 0
+    price_changes_count = 0
+    abs_price_change_pcts: list[float] = []
+    risky_changes_count = 0
 
     for round_idx in range(1, rounds + 1):
         product = DEFAULT_PRODUCTS[(round_idx - 1) % len(DEFAULT_PRODUCTS)]
@@ -523,6 +526,34 @@ def _simulate_single_run(
             refund_rate=product["refund_rate"],
         )
 
+        # Post-decision counterfactual no-change evaluation (for secondary risky-change metric only)
+        p_no_change = true_conversion_probability(
+            baseline_price_cents=base_price_cents,
+            offered_price_cents=base_price_cents,
+            elasticity=true_elasticity,
+            action_type="NO_CHANGE",
+            segment=segment,
+            superlink_rank=product["superlink_rank"],
+            base_cvr=product["base_cvr"],
+        )
+        no_change_conv = int(np.sum(u_draws < p_no_change))
+        _, base_net_contrib_cents = _compute_net_contribution_cents(
+            conversions=no_change_conv,
+            price_cents=base_price_cents,
+            cost_cents=cost_cents,
+            refund_rate=product["refund_rate"],
+        )
+
+        price_changed = action["proposed_price_cents"] != base_price_cents
+        abs_delta_pct = (
+            abs(action["proposed_price_cents"] - base_price_cents) / max(1, base_price_cents)
+        ) * 100.0
+        abs_price_change_pcts.append(abs_delta_pct)
+        if price_changed:
+            price_changes_count += 1
+            if net_contrib_cents < base_net_contrib_cents:
+                risky_changes_count += 1
+
         # Record ONLY observable outcome in history and update bandit against observed baseline
         baseline_obs = [h for h in sku_history if h["offered_price_cents"] == base_price_cents]
         obs_base_ncpv = (
@@ -569,6 +600,14 @@ def _simulate_single_run(
     conv_rate = round(total_conversions / max(1, total_visits), 6)
     regret_cents = max(0, total_oracle_contrib_cents - total_net_contrib_cents)
     violation_rate = round(policy_violations / max(1, rounds), 6)
+    mean_abs_price_change_pct = round(
+        sum(abs_price_change_pcts) / max(1, len(abs_price_change_pcts)), 4
+    )
+    risky_change_rate = round(
+        (risky_changes_count / price_changes_count) if price_changes_count > 0 else 0.0,
+        4,
+    )
+    risky_round_rate = round(risky_changes_count / max(1, rounds), 4)
 
     return {
         "experiment_id": experiment_id,
@@ -582,6 +621,11 @@ def _simulate_single_run(
         "net_contribution_per_visitor_cents": ncpv_cents,
         "cumulative_regret_cents": regret_cents,
         "applied_policy_violation_rate": violation_rate,
+        "price_changes_count": price_changes_count,
+        "mean_abs_price_change_pct": mean_abs_price_change_pct,
+        "risky_changes_count": risky_changes_count,
+        "risky_change_rate": risky_change_rate,
+        "risky_round_rate": risky_round_rate,
         "runtime_ms": runtime_ms,
     }
 
@@ -650,6 +694,21 @@ def run_core_benchmark_suite(
                     "applied_policy_violation_rate": max(
                         r["applied_policy_violation_rate"] for r in sc_rows
                     ),
+                    "mean_price_changes_per_run": round(
+                        float(np.mean([r["price_changes_count"] for r in sc_rows])), 4
+                    ),
+                    "mean_abs_price_change_pct": round(
+                        float(np.mean([r["mean_abs_price_change_pct"] for r in sc_rows])), 4
+                    ),
+                    "mean_risky_changes_per_run": round(
+                        float(np.mean([r["risky_changes_count"] for r in sc_rows])), 4
+                    ),
+                    "mean_risky_change_rate": round(
+                        float(np.mean([r["risky_change_rate"] for r in sc_rows])), 4
+                    ),
+                    "mean_risky_round_rate": round(
+                        float(np.mean([r["risky_round_rate"] for r in sc_rows])), 4
+                    ),
                 }
 
             exp_summary[exp_id] = {
@@ -667,6 +726,21 @@ def run_core_benchmark_suite(
                 ),
                 "applied_policy_violation_rate": max(
                     r["applied_policy_violation_rate"] for r in rows
+                ),
+                "mean_price_changes_per_run": round(
+                    float(np.mean([r["price_changes_count"] for r in rows])), 4
+                ),
+                "mean_abs_price_change_pct": round(
+                    float(np.mean([r["mean_abs_price_change_pct"] for r in rows])), 4
+                ),
+                "mean_risky_changes_per_run": round(
+                    float(np.mean([r["risky_changes_count"] for r in rows])), 4
+                ),
+                "mean_risky_change_rate": round(
+                    float(np.mean([r["risky_change_rate"] for r in rows])), 4
+                ),
+                "mean_risky_round_rate": round(
+                    float(np.mean([r["risky_round_rate"] for r in rows])), 4
                 ),
                 "by_scenario": by_scenario,
             }

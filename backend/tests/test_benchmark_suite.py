@@ -117,6 +117,16 @@ def test_core_benchmark_suite_runs_all_experiments_scenarios_and_splits(tmp_path
             agg = loaded["aggregates"][split][exp_id]
             assert agg["applied_policy_violation_rate"] == 0.0
             assert len(agg["paired_95_bootstrap_ci_vs_e01_cents"]) == 2
+            assert "mean_price_changes_per_run" in agg
+            assert "mean_abs_price_change_pct" in agg
+            assert "mean_risky_change_rate" in agg
+            assert "mean_risky_round_rate" in agg
+            assert "mean_risky_change_rate" in agg["by_scenario"]["low-data"]
+            assert "mean_price_changes_per_run" in agg["by_scenario"]["low-data"]
+
+    assert loaded["aggregates"]["held_out"]["E01"]["mean_price_changes_per_run"] == 0.0
+    assert loaded["aggregates"]["held_out"]["E01"]["mean_abs_price_change_pct"] == 0.0
+    assert loaded["aggregates"]["held_out"]["E01"]["mean_risky_change_rate"] == 0.0
 
 
 def test_benchmarks_artifact_file_exists_and_endpoint_serves_simulation(test_client):
