@@ -49,7 +49,7 @@ Vercel Next.js API Gateway (/api/[...path]) ── injects server-side secrets &
 ## Local Development Setup
 
 ### Prerequisites
-- Python **3.12+**
+- Python **3.14+**
 - Node.js **20+** (tested on Node 24)
 
 ### 1. Backend Setup (`backend/`)
