@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { DemoProvider } from "@/components/DemoProvider";
+import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "CreatorRevenue AI — Autonomous Zyrelyx Revenue Optimization",
   description:
-    "Closed-loop multi-agent revenue optimization cockpit for Zyrelyx creator storefronts, Superlinks, and 90/10 protected payouts.",
+    "Closed-loop multi-agent revenue optimization cockpit for LearnLab and Zyrelyx creator storefronts.",
 };
 
 export default function RootLayout({
@@ -13,9 +15,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen antialiased bg-slate-950 text-slate-100">
-        {children}
+    <html lang="en">
+      <body className="min-h-screen antialiased bg-slate-50 text-slate-900">
+        <DemoProvider>
+          <AppShell>{children}</AppShell>
+        </DemoProvider>
       </body>
     </html>
   );

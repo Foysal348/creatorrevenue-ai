@@ -1,249 +1,239 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { HeaderStatusBar } from "@/components/HeaderStatusBar";
-import { KpiStrip } from "@/components/KpiStrip";
-import { AgentPipelinePanel } from "@/components/AgentPipelinePanel";
-import { ProposalApprovalCard } from "@/components/ProposalApprovalCard";
-import { BenchmarkChartPanel } from "@/components/BenchmarkChartPanel";
-import { StorefrontOverviewPanel } from "@/components/StorefrontOverviewPanel";
+import Link from "next/link";
+import { ArrowRight, BarChart3, Cpu, Layers, ShieldCheck } from "lucide-react";
 import {
-  ApiClientError,
-  decideOnProposal,
-  fetchDemoState,
-  fetchHealth,
-  fetchJobStatus,
-  resetDemoState,
-  rollbackAction,
-  runBenchmark,
-  startOptimizationCycle,
-} from "@/lib/api-client";
-import type {
-  BenchmarkResponse,
-  DemoStateResponse,
-  HealthResponse,
-  OptimizationJob,
-} from "@/lib/types";
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { KpiStrip } from "@/components/KpiStrip";
+import { useDemo } from "@/components/DemoProvider";
+import { formatCents, formatPercent } from "@/lib/utils";
 
-const SESSION_STORAGE_KEY = "creatorrevenue_demo_session_id";
+export default function OverviewPage() {
+  const { demoState, loadingInitial, activeJob, runCycle, runningCycle, refreshWorkspace } =
+    useDemo();
 
-function getOrCreateSessionId(): string {
-  if (typeof window === "undefined") {
-    return "demo_ssr";
+  if (loadingInitial && !demoState) {
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((idx) => (
+            <Card key={idx} className="h-28 animate-pulse bg-slate-100" />
+          ))}
+        </div>
+        <Card className="h-72 animate-pulse bg-slate-100" />
+      </div>
+    );
   }
-  const existing = window.localStorage.getItem(SESSION_STORAGE_KEY);
-  if (existing) {
-    return existing;
+
+  if (!demoState) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center space-y-3">
+          <p className="text-sm font-medium text-slate-800">
+            Workspace data could not be loaded.
+          </p>
+          <Button variant="primary" size="sm" onClick={refreshWorkspace}>
+            Retry Connection
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
-  const generated = `demo_${Math.random().toString(36).slice(2, 10)}`;
-  window.localStorage.setItem(SESSION_STORAGE_KEY, generated);
-  return generated;
-}
 
-export default function DashboardPage() {
-  const [sessionId, setSessionId] = useState<string>("");
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [demoState, setDemoState] = useState<DemoStateResponse | null>(null);
-  const [activeJob, setActiveJob] = useState<OptimizationJob | null>(null);
-  const [benchmark, setBenchmark] = useState<BenchmarkResponse | null>(null);
+  const funnelChartData = demoState.segments.map((seg) => ({
+    segment: seg.segment.replaceAll("_", " "),
+    organicVisitors: seg.organic_visitors,
+    conversions: seg.conversions,
+    cvrPct: seg.conversion_rate_pct,
+  }));
 
-  const [loadingInitial, setLoadingInitial] = useState(true);
-  const [runningCycle, setRunningCycle] = useState(false);
-  const [pollingJob, setPollingJob] = useState(false);
-  const [submittingDecision, setSubmittingDecision] = useState(false);
-  const [rollingBackActionId, setRollingBackActionId] = useState<string | null>(null);
-  const [loadingBenchmark, setLoadingBenchmark] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [bannerError, setBannerError] = useState<string | null>(null);
-
-  const loadWorkspace = useCallback(async (sid: string) => {
-    setBannerError(null);
-    try {
-      const [healthData, stateData, benchData] = await Promise.all([
-        fetchHealth(),
-        fetchDemoState(sid),
-        runBenchmark(30, 42),
-      ]);
-      setHealth(healthData);
-      setDemoState(stateData);
-      setBenchmark(benchData);
-      if (stateData.recent_jobs.length > 0) {
-        setActiveJob(stateData.recent_jobs[0]);
-      } else {
-        setActiveJob(null);
-      }
-    } catch (err) {
-      const message =
-        err instanceof ApiClientError
-          ? err.message
-          : "Failed to load CreatorRevenue AI workspace.";
-      setBannerError(message);
-    } finally {
-      setLoadingInitial(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const sid = getOrCreateSessionId();
-    setSessionId(sid);
-    void loadWorkspace(sid);
-  }, [loadWorkspace]);
-
-  const handleRunCycle = async () => {
-    if (!sessionId) return;
-    setRunningCycle(true);
-    setBannerError(null);
-    try {
-      const started = await startOptimizationCycle(sessionId);
-      setPollingJob(true);
-
-      for (let attempt = 0; attempt < 30; attempt++) {
-        const job = await fetchJobStatus(started.job_id);
-        setActiveJob(job);
-        if (
-          job.status === "awaiting_approval" ||
-          job.status === "completed" ||
-          job.status === "rejected_by_guardrail" ||
-          job.status === "failed"
-        ) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      }
-
-      const refreshed = await fetchDemoState(sessionId);
-      setDemoState(refreshed);
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Optimization cycle failed.");
-    } finally {
-      setPollingJob(false);
-      setRunningCycle(false);
-    }
-  };
-
-  const handleDecide = async (proposalId: string, decision: "approve" | "reject") => {
-    setSubmittingDecision(true);
-    setBannerError(null);
-    try {
-      const expectedVersion = activeProposal?.expected_version ?? demoState?.current_version;
-      const result = await decideOnProposal(proposalId, decision, expectedVersion, 500);
-      setDemoState(result.state);
-      if (result.state.recent_jobs.length > 0) {
-        setActiveJob(result.state.recent_jobs[0]);
-      }
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Failed to submit decision.");
-    } finally {
-      setSubmittingDecision(false);
-    }
-  };
-
-  const handleRollback = async (actionId: string) => {
-    setRollingBackActionId(actionId);
-    setBannerError(null);
-    try {
-      const res = await rollbackAction(actionId);
-      setDemoState(res.state);
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Rollback failed.");
-    } finally {
-      setRollingBackActionId(null);
-    }
-  };
-
-  const handleResetDemo = async () => {
-    if (!sessionId) return;
-    setResetting(true);
-    setBannerError(null);
-    try {
-      const fresh = await resetDemoState(sessionId, 42);
-      setDemoState(fresh);
-      setActiveJob(null);
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Failed to reset demo workspace.");
-    } finally {
-      setResetting(false);
-    }
-  };
-
-  const handleRerunBenchmark = async () => {
-    setLoadingBenchmark(true);
-    setBannerError(null);
-    try {
-      const bench = await runBenchmark(30, 42);
-      setBenchmark(bench);
-    } catch (err) {
-      setBannerError(err instanceof Error ? err.message : "Failed to run benchmark.");
-    } finally {
-      setLoadingBenchmark(false);
-    }
-  };
-
-  const activeProposal =
-    activeJob?.proposal ||
-    demoState?.proposals.find((p) => p.status === "awaiting_approval") ||
-    demoState?.proposals[0] ||
-    null;
-
-  const latestExperiment = demoState?.experiments[0] || null;
+  const productFunnelData = demoState.products.map((prod) => ({
+    name: prod.name,
+    organic: prod.organic_visitors,
+    botsExcluded: prod.bot_clicks,
+    conversions: prod.conversions,
+  }));
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      <HeaderStatusBar
-        health={health}
-        sessionId={sessionId || "initializing"}
-        creatorHandle={demoState?.creator_profile.handle || "LearnLab"}
-        cycleCount={demoState?.creator_profile.cycle_count || 0}
-        runningCycle={runningCycle}
-        resetting={resetting}
-        onRunCycle={handleRunCycle}
-        onResetDemo={handleResetDemo}
-      />
+    <div className="space-y-6">
+      <KpiStrip state={demoState} />
 
-      {demoState?.simulation_notice && (
-        <Alert variant="warning">
-          <strong>Simulation Disclosure:</strong> {demoState.simulation_notice}
-        </Alert>
-      )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-teal-600" />
+                  Audience Segment Funnel (SIMULATION)
+                </CardTitle>
+                <CardDescription>
+                  Clean organic visits vs purchases by LearnLab traffic channel
+                </CardDescription>
+              </div>
+              <Badge variant="amber">SIMULATION</Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={funnelChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="segment" fontSize={10} stroke="#475569" />
+                  <YAxis fontSize={11} stroke="#475569" />
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: "12px" }} />
+                  <Bar dataKey="organicVisitors" name="Clean Visits" fill="#0f172a" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="conversions" name="Purchases" fill="#0d9488" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
 
-      {bannerError && (
-        <Alert variant="error">
-          <strong>Gateway Notice:</strong> {bannerError}
-        </Alert>
-      )}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-teal-600" />
+                  SKU Traffic Integrity Breakdown (SIMULATION)
+                </CardTitle>
+                <CardDescription>
+                  Organic buyer visits separated from synthetic bot clicks before optimization
+                </CardDescription>
+              </div>
+              <Badge variant="amber">SIMULATION</Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={productFunnelData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="name" fontSize={11} stroke="#475569" />
+                  <YAxis fontSize={11} stroke="#475569" />
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: "12px" }} />
+                  <Bar dataKey="organic" name="Organic Visits" fill="#0d9488" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="botsExcluded" name="Bots Excluded" fill="#d97706" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-      {loadingInitial || !demoState ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-10 text-center text-sm text-slate-300">
-          Connecting to CreatorRevenue AI gateway and initializing isolated Demo Mode...
-        </div>
-      ) : (
-        <>
-          <KpiStrip state={demoState} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-slate-800" />
+                  LearnLab Catalog Snapshot (v{demoState.current_version})
+                </CardTitle>
+                <CardDescription>
+                  3 digital products priced in integer cents with live sandbox state
+                </CardDescription>
+              </div>
+              <Link
+                href="/storefront"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
+              >
+                Manage Storefront <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {demoState.products.map((prod) => (
+              <div
+                key={prod.sku}
+                className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <div className="font-semibold text-slate-900">
+                    #{prod.superlink_rank} {prod.name}
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {prod.sku} · Clean CVR {formatPercent(prod.organic_cvr_pct)} · {prod.bot_clicks} bots excluded
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-bold text-slate-900">{formatCents(prod.current_price_cents)}</div>
+                  <div className="text-[11px] text-teal-700">Gross {formatCents(prod.gross_cents)}</div>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <AgentPipelinePanel activeJob={activeJob} polling={pollingJob} />
-            <ProposalApprovalCard
-              proposal={activeProposal}
-              latestExperiment={latestExperiment}
-              submitting={submittingDecision}
-              onDecide={handleDecide}
-            />
-          </div>
-
-          <BenchmarkChartPanel
-            benchmark={benchmark}
-            loading={loadingBenchmark}
-            onRerunBenchmark={handleRerunBenchmark}
-          />
-
-          <StorefrontOverviewPanel
-            state={demoState}
-            rollingBackActionId={rollingBackActionId}
-            onRollback={handleRollback}
-          />
-        </>
-      )}
-    </main>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Cpu className="h-4 w-4 text-teal-600" />
+                  Latest Multi-Agent Cycle & Next Step
+                </CardTitle>
+                <CardDescription>
+                  Observe → Diagnose → Propose → Verify → Approve → Apply → Measure
+                </CardDescription>
+              </div>
+              <Link
+                href="/runs"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
+              >
+                Open AI Runs <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            {!activeJob ? (
+              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center space-y-3">
+                <p className="text-slate-600">
+                  No optimization run has been started in this session yet.
+                </p>
+                <Button variant="primary" size="sm" onClick={() => void runCycle()} disabled={runningCycle}>
+                  {runningCycle ? "Running..." : "Start First AI Optimization Run"}
+                </Button>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">Job {activeJob.job_id}</span>
+                  <Badge variant={activeJob.status === "awaiting_approval" ? "amber" : "emerald"}>
+                    {activeJob.status.replaceAll("_", " ")}
+                  </Badge>
+                </div>
+                <p className="text-slate-600">
+                  Stages completed: <strong>{activeJob.traces.length}</strong> · Provider:{" "}
+                  <strong>{activeJob.llm_metadata?.model || "local-policy-engine"}</strong>
+                </p>
+                {activeJob.proposal && (
+                  <p className="text-slate-700">
+                    Proposed: <strong>{activeJob.proposal.target_product_name}</strong>{" "}
+                    {formatCents(activeJob.proposal.current_price_cents)} →{" "}
+                    {formatCents(activeJob.proposal.proposed_price_cents)} (
+                    {formatPercent(activeJob.proposal.price_delta_pct, true)})
+                  </p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

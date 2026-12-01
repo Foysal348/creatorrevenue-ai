@@ -211,28 +211,60 @@ export interface DemoStateResponse {
   recent_jobs: OptimizationJob[];
 }
 
-export interface BenchmarkSeriesPoint {
-  round: number;
-  sku: string;
-  selected_arm: string;
-  static_baseline_net: number;
-  rule_heuristic_net: number;
-  creatorrevenue_ai_net: number;
+export interface ScenarioAggregateMetrics {
+  mean_ncpv_cents: number;
+  median_ncpv_cents: number;
+  mean_delta_vs_e01_cents: number;
+  paired_95_bootstrap_ci_vs_e01_cents: [number, number];
+  mean_regret_cents: number;
+  applied_policy_violation_rate: number;
+  mean_price_changes_per_run: number;
+  mean_abs_price_change_pct: number;
+  mean_risky_changes_per_run: number;
+  mean_risky_change_rate: number;
+  mean_risky_round_rate: number;
 }
 
-export interface BenchmarkResponse {
+export interface ExperimentAggregate extends ScenarioAggregateMetrics {
+  n_runs: number;
+  mean_gmv_cents: number;
+  mean_conversion_rate: number;
+  by_scenario: Record<string, ScenarioAggregateMetrics>;
+}
+
+export interface CoreBenchmarkArtifact {
+  label: string;
   is_simulated: boolean;
-  simulation_label: string;
-  seed: number;
-  rounds: number;
-  visitors_per_round: number;
-  cached?: boolean;
-  summary: {
-    static_baseline_total_net: number;
-    rule_heuristic_total_net: number;
-    creatorrevenue_ai_total_net: number;
-    lift_vs_static_pct: number;
-    lift_vs_heuristic_pct: number;
+  data_source: string;
+  disclaimer: string;
+  profile: string;
+  products: string[];
+  timestamp_utc: string;
+  commit_sha: string;
+  python_version: string;
+  config: {
+    experiments: string[];
+    shared_bandit_hyperparameters: {
+      alpha_ucb: number;
+      prior_alpha: number;
+      prior_beta: number;
+      arm_multipliers: number[];
+    };
+    scenarios: Record<
+      string,
+      {
+        visits_per_round: number;
+        rounds_per_run: number;
+        elasticity_multiplier: number;
+        bot_noise_multiplier: number;
+      }
+    >;
+    dev_seeds: number[];
+    held_out_seeds: number[];
+    llm_mode: string;
   };
-  series: BenchmarkSeriesPoint[];
+  aggregates: {
+    dev: Record<string, ExperimentAggregate>;
+    held_out: Record<string, ExperimentAggregate>;
+  };
 }

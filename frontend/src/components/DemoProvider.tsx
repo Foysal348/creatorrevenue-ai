@@ -1,0 +1,239 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  ApiClientError,
+  decideOnProposal,
+  fetchDemoState,
+  fetchHealth,
+  fetchJobStatus,
+  resetDemoState,
+  rollbackAction,
+  startOptimizationCycle,
+} from "@/lib/api-client";
+import type { DemoStateResponse, HealthResponse, OptimizationJob } from "@/lib/types";
+
+const SESSION_STORAGE_KEY = "creatorrevenue_demo_session_id";
+
+function getOrCreateSessionId(): string {
+  if (typeof window === "undefined") {
+    return "demo_ssr";
+  }
+  const existing = window.localStorage.getItem(SESSION_STORAGE_KEY);
+  if (existing) {
+    return existing;
+  }
+  const generated = `demo_${Math.random().toString(36).slice(2, 10)}`;
+  window.localStorage.setItem(SESSION_STORAGE_KEY, generated);
+  return generated;
+}
+
+interface DemoContextValue {
+  sessionId: string;
+  health: HealthResponse | null;
+  demoState: DemoStateResponse | null;
+  activeJob: OptimizationJob | null;
+  setActiveJob: React.Dispatch<React.SetStateAction<OptimizationJob | null>>;
+  loadingInitial: boolean;
+  runningCycle: boolean;
+  pollingJob: boolean;
+  submittingDecision: boolean;
+  rollingBackActionId: string | null;
+  resetting: boolean;
+  error: string | null;
+  clearError: () => void;
+  refreshWorkspace: () => Promise<void>;
+  runCycle: (focusSku?: string) => Promise<OptimizationJob | null>;
+  decideProposal: (
+    proposalId: string,
+    decision: "approve" | "reject",
+    expectedVersion?: number
+  ) => Promise<boolean>;
+  rollbackStorefront: (actionId: string) => Promise<{
+    restoredFrom: number;
+    afterVersion: number;
+  } | null>;
+  resetDemo: () => Promise<void>;
+}
+
+const DemoContext = createContext<DemoContextValue | null>(null);
+
+export function DemoProvider({ children }: { children: React.ReactNode }) {
+  const [sessionId, setSessionId] = useState("");
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [demoState, setDemoState] = useState<DemoStateResponse | null>(null);
+  const [activeJob, setActiveJob] = useState<OptimizationJob | null>(null);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [runningCycle, setRunningCycle] = useState(false);
+  const [pollingJob, setPollingJob] = useState(false);
+  const [submittingDecision, setSubmittingDecision] = useState(false);
+  const [rollingBackActionId, setRollingBackActionId] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadWorkspace = useCallback(async (sid: string) => {
+    setError(null);
+    setLoadingInitial(true);
+    try {
+      const [healthData, stateData] = await Promise.all([fetchHealth(), fetchDemoState(sid)]);
+      setHealth(healthData);
+      setDemoState(stateData);
+      if (stateData.recent_jobs.length > 0) {
+        setActiveJob(stateData.recent_jobs[0]);
+      } else {
+        setActiveJob(null);
+      }
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Unable to connect to CreatorRevenue AI gateway."
+      );
+    } finally {
+      setLoadingInitial(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const sid = getOrCreateSessionId();
+    setSessionId(sid);
+    void loadWorkspace(sid);
+  }, [loadWorkspace]);
+
+  const refreshWorkspace = useCallback(async () => {
+    if (!sessionId) return;
+    await loadWorkspace(sessionId);
+  }, [sessionId, loadWorkspace]);
+
+  const runCycle = useCallback(
+    async (focusSku?: string): Promise<OptimizationJob | null> => {
+      if (!sessionId) return null;
+      setRunningCycle(true);
+      setError(null);
+      let finalJob: OptimizationJob | null = null;
+      try {
+        const started = await startOptimizationCycle(sessionId, focusSku);
+        setPollingJob(true);
+
+        for (let attempt = 0; attempt < 30; attempt++) {
+          const job = await fetchJobStatus(started.job_id);
+          setActiveJob(job);
+          finalJob = job;
+          if (
+            job.status === "awaiting_approval" ||
+            job.status === "completed" ||
+            job.status === "rejected_by_guardrail" ||
+            job.status === "failed"
+          ) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+
+        const refreshed = await fetchDemoState(sessionId);
+        setDemoState(refreshed);
+        return finalJob;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Optimization cycle failed.");
+        return null;
+      } finally {
+        setPollingJob(false);
+        setRunningCycle(false);
+      }
+    },
+    [sessionId]
+  );
+
+  const decideProposal = useCallback(
+    async (
+      proposalId: string,
+      decision: "approve" | "reject",
+      expectedVersion?: number
+    ): Promise<boolean> => {
+      setSubmittingDecision(true);
+      setError(null);
+      try {
+        const result = await decideOnProposal(proposalId, decision, expectedVersion, 500);
+        setDemoState(result.state);
+        if (result.state.recent_jobs.length > 0) {
+          setActiveJob(result.state.recent_jobs[0]);
+        }
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to apply decision.");
+        return false;
+      } finally {
+        setSubmittingDecision(false);
+      }
+    },
+    []
+  );
+
+  const rollbackStorefront = useCallback(async (actionId: string) => {
+    setRollingBackActionId(actionId);
+    setError(null);
+    try {
+      const res = await rollbackAction(actionId);
+      setDemoState(res.state);
+      return {
+        restoredFrom: res.restored_from_version,
+        afterVersion: res.after_version,
+      };
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Rollback failed.");
+      return null;
+    } finally {
+      setRollingBackActionId(null);
+    }
+  }, []);
+
+  const resetDemo = useCallback(async () => {
+    if (!sessionId) return;
+    setResetting(true);
+    setError(null);
+    try {
+      const fresh = await resetDemoState(sessionId, 42);
+      setDemoState(fresh);
+      setActiveJob(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to reset demo session.");
+    } finally {
+      setResetting(false);
+    }
+  }, [sessionId]);
+
+  return (
+    <DemoContext.Provider
+      value={{
+        sessionId,
+        health,
+        demoState,
+        activeJob,
+        setActiveJob,
+        loadingInitial,
+        runningCycle,
+        pollingJob,
+        submittingDecision,
+        rollingBackActionId,
+        resetting,
+        error,
+        clearError: () => setError(null),
+        refreshWorkspace,
+        runCycle,
+        decideProposal,
+        rollbackStorefront,
+        resetDemo,
+      }}
+    >
+      {children}
+    </DemoContext.Provider>
+  );
+}
+
+export function useDemo() {
+  const ctx = useContext(DemoContext);
+  if (!ctx) {
+    throw new Error("useDemo must be used within a DemoProvider");
+  }
+  return ctx;
+}

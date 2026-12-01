@@ -1,5 +1,5 @@
 import type {
-  BenchmarkResponse,
+  CoreBenchmarkArtifact,
   DemoStateResponse,
   ExperimentRun,
   HealthResponse,
@@ -145,9 +145,6 @@ export function rollbackAction(actionId: string): Promise<{
   });
 }
 
-export function runBenchmark(rounds = 30, seed = 42): Promise<BenchmarkResponse> {
-  return requestJson<BenchmarkResponse>("/api/v1/benchmarks/run", {
-    method: "POST",
-    body: JSON.stringify({ rounds, seed }),
-  });
+export function fetchCoreBenchmark(): Promise<CoreBenchmarkArtifact> {
+  return requestJson<CoreBenchmarkArtifact>("/api/v1/benchmarks");
 }

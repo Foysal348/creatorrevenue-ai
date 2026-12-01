@@ -16,9 +16,52 @@ const HOP_BY_HOP_HEADERS = new Set([
   "content-length",
 ]);
 
+const ALLOWED_PATH_PREFIXES = [
+  "health",
+  "v1/demo/state",
+  "v1/demo/reset",
+  "v1/cycles/run",
+  "v1/jobs/",
+  "v1/proposals/",
+  "v1/actions/",
+  "v1/benchmarks",
+];
+
+function isAllowedPath(joinedPath: string): boolean {
+  if (!joinedPath || joinedPath.includes("..")) {
+    return false;
+  }
+  return ALLOWED_PATH_PREFIXES.some(
+    (prefix) => joinedPath === prefix || joinedPath.startsWith(prefix)
+  );
+}
+
 function getBackendBaseUrl(): string {
   const url = process.env.BACKEND_URL || "http://127.0.0.1:8000";
   return url.replace(/\/+$/, "");
+}
+
+function checkSameOriginForMutation(request: NextRequest): boolean {
+  const method = request.method.toUpperCase();
+  if (method === "GET" || method === "HEAD") {
+    return true;
+  }
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    // Non-browser API clients (curl, server-side probes) omit Origin
+    return true;
+  }
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const requestHost = (
+      request.headers.get("x-forwarded-host") ||
+      request.headers.get("host") ||
+      request.nextUrl.host
+    ).toLowerCase();
+    return originHost === requestHost;
+  } catch {
+    return false;
+  }
 }
 
 async function sleep(ms: number): Promise<void> {
@@ -31,6 +74,21 @@ async function forwardRequest(
 ): Promise<NextResponse> {
   const { path } = await context.params;
   const joinedPath = path.join("/");
+
+  if (!isAllowedPath(joinedPath)) {
+    return NextResponse.json(
+      { detail: "Unknown API route.", retryable: false },
+      { status: 404, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  if (!checkSameOriginForMutation(request)) {
+    return NextResponse.json(
+      { detail: "Cross-origin mutating request rejected.", retryable: false },
+      { status: 403, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const targetPath = joinedPath === "health" ? "health" : `api/${joinedPath}`;
   const search = request.nextUrl.search || "";
   const targetUrl = `${getBackendBaseUrl()}/${targetPath}${search}`;
@@ -83,6 +141,7 @@ async function forwardRequest(
           responseHeaders.set(key, value);
         }
       });
+      responseHeaders.set("Cache-Control", "no-store");
 
       const payload = await upstream.arrayBuffer();
       return new NextResponse(payload, {
@@ -107,7 +166,7 @@ async function forwardRequest(
       message: "Backend is waking up from cold start or temporarily unreachable. Please retry.",
       detail,
     },
-    { status: 503 }
+    { status: 503, headers: { "Cache-Control": "no-store" } }
   );
 }
 

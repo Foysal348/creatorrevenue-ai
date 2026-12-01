@@ -7,9 +7,9 @@ export function Alert({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { variant?: "info" | "warning" | "error" }) {
   const styles = {
-    info: "border-sky-500/30 bg-sky-500/10 text-sky-100",
-    warning: "border-amber-500/40 bg-amber-500/10 text-amber-100",
-    error: "border-rose-500/40 bg-rose-500/10 text-rose-100",
+    info: "border-sky-200 bg-sky-50 text-sky-950",
+    warning: "border-amber-300 bg-amber-50 text-amber-950",
+    error: "border-rose-300 bg-rose-50 text-rose-950",
   }[variant];
 
   return (
