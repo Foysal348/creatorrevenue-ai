@@ -1,4 +1,4 @@
-"""CORE §10 / 02b #11-12 Reproducible Benchmark Suite: E01, E04, E05, E06 across 3 scenarios."""
+"""CORE §10 / 02b #11-12 Reproducible Benchmark Suite with strict zero-oracle-leakage guard."""
 
 from __future__ import annotations
 
@@ -7,18 +7,17 @@ import json
 import math
 from pathlib import Path
 import platform
+import random
 import subprocess
 import time
 from typing import Any
 
 import numpy as np
+from sklearn.linear_model import Ridge
 
 from app.ml.bandit import (
     DEFAULT_BANDIT_ARMS,
-    build_context_vector,
-    estimate_price_elasticity,
     initial_linucb_matrices,
-    score_and_select_arm,
     update_arm_posterior,
 )
 from app.policy.rules import (
@@ -26,7 +25,7 @@ from app.policy.rules import (
     compute_platform_fee_cents,
     evaluate_price_policy,
 )
-from app.simulation.engine import DEFAULT_PRODUCTS, SEGMENT_PROFILES, true_conversion_probability
+from app.simulation.engine import DEFAULT_PRODUCTS, true_conversion_probability
 
 CORE_EXPERIMENTS = ("E01", "E04", "E05", "E06")
 CORE_SCENARIOS: dict[str, dict[str, Any]] = {
@@ -52,6 +51,94 @@ CORE_SCENARIOS: dict[str, dict[str, Any]] = {
 
 DEV_SEEDS = [1, 2, 3, 4, 5]
 HELD_OUT_SEEDS = list(range(101, 121))
+
+# Identical bandit hyperparameters across E04, E05, and E06
+SHARED_ALPHA_UCB = 0.45
+SHARED_PRIOR_ALPHA = 2.0
+SHARED_PRIOR_BETA = 2.0
+SHARED_ARM_SET = DEFAULT_BANDIT_ARMS
+
+EXPERIMENT_BANDIT_HYPERPARAMS: dict[str, dict[str, Any]] = {
+    exp_id: {
+        "alpha_ucb": SHARED_ALPHA_UCB,
+        "prior_alpha": SHARED_PRIOR_ALPHA,
+        "prior_beta": SHARED_PRIOR_BETA,
+        "arm_set": SHARED_ARM_SET,
+    }
+    for exp_id in ("E04", "E05", "E06")
+}
+
+
+class OracleLeakageError(PermissionError):
+    """Raised whenever an optimizer attempts to read hidden scenario or ground-truth fields."""
+
+
+class GuardedScenarioView:
+    """Read-only scenario facade exposing ONLY visits_per_round and rounds_per_run."""
+
+    _ALLOWED_KEYS = frozenset({"visits_per_round", "rounds_per_run"})
+
+    def __init__(self, raw_scenario: dict[str, Any]) -> None:
+        self._allowed = {
+            "visits_per_round": int(raw_scenario["visits_per_round"]),
+            "rounds_per_run": int(raw_scenario["rounds_per_run"]),
+        }
+
+    def __getitem__(self, key: str) -> int:
+        if key not in self._ALLOWED_KEYS:
+            raise OracleLeakageError(
+                f"Optimizer attempted to access hidden scenario field '{key}'."
+            )
+        return self._allowed[key]
+
+    def get(self, key: str, default: Any = None) -> int:
+        return self[key]
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._ALLOWED_KEYS
+
+    def keys(self):
+        return self._allowed.keys()
+
+    def __getattr__(self, name: str) -> Any:
+        if name in self._ALLOWED_KEYS:
+            return self._allowed[name]
+        raise OracleLeakageError(
+            f"Optimizer attempted to access hidden scenario attribute '{name}'."
+        )
+
+
+class GuardedProductView:
+    """Read-only product facade stripping hidden simulator parameters (base_cvr, bot_rate, etc.)."""
+
+    _ALLOWED_KEYS = frozenset(
+        {
+            "sku",
+            "name",
+            "baseline_price_cents",
+            "cost_cents",
+            "min_price_cents",
+            "max_price_cents",
+            "superlink_rank",
+            "elasticity_prior",
+        }
+    )
+
+    def __init__(self, raw_product: dict[str, Any]) -> None:
+        self._allowed = {k: raw_product[k] for k in self._ALLOWED_KEYS}
+
+    def __getitem__(self, key: str) -> Any:
+        if key not in self._ALLOWED_KEYS:
+            raise OracleLeakageError(
+                f"Optimizer attempted to access hidden ground-truth product field '{key}'."
+            )
+        return self._allowed[key]
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self[key]
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._ALLOWED_KEYS
 
 
 def _git_commit_sha() -> str:
@@ -95,6 +182,187 @@ def _compute_net_contribution_cents(
     return gross_cents, net_contrib
 
 
+def _build_observable_context(
+    *,
+    current_price_cents: int,
+    baseline_price_cents: int,
+    observed_bot_ratio: float,
+    observed_cvr: float,
+    observed_visits: int,
+) -> np.ndarray:
+    """Build 4D bandit context strictly from observable signals (no oracle fields)."""
+    return np.array(
+        [
+            min(1.5, max(0.5, current_price_cents / max(1, baseline_price_cents))),
+            min(1.0, max(0.0, observed_bot_ratio)),
+            min(1.0, max(0.0, observed_cvr * 4.0)),
+            min(1.0, max(0.0, math.log1p(max(0, observed_visits)) / 8.0)),
+        ],
+        dtype=float,
+    )
+
+
+def _estimate_elasticity_from_observed_history(
+    *,
+    baseline_price_cents: int,
+    prior_elasticity: float,
+    sku_history: list[dict[str, Any]],
+) -> float:
+    """Fit Ridge log-log elasticity strictly from past observed outcomes; else return prior."""
+    valid_points = [
+        h
+        for h in sku_history
+        if h["clean_visits"] > 0 and h["conversions"] > 0 and h["offered_price_cents"] > 0
+    ]
+    distinct_prices = {h["offered_price_cents"] for h in valid_points}
+    if len(distinct_prices) < 3:
+        return float(prior_elasticity)
+
+    X = np.array(
+        [[math.log(h["offered_price_cents"] / max(1, baseline_price_cents))] for h in valid_points],
+        dtype=float,
+    )
+    y = np.array(
+        [math.log(max(1e-4, h["conversions"] / h["clean_visits"])) for h in valid_points],
+        dtype=float,
+    )
+    # Shrink toward prior_elasticity via Ridge on centered slope
+    y_centered = y - float(prior_elasticity) * X[:, 0]
+    model = Ridge(alpha=1.0)
+    model.fit(X, y_centered)
+    slope = float(prior_elasticity) + float(model.coef_[0])
+    return round(min(-0.4, max(-2.5, slope)), 3)
+
+
+def select_experiment_action(
+    *,
+    experiment_id: str,
+    scenario_view: GuardedScenarioView,
+    product_view: GuardedProductView,
+    bandit_arms: list[dict[str, Any]],
+    sku_history: list[dict[str, Any]],
+    seed: int,
+    round_idx: int,
+) -> dict[str, Any]:
+    """Select an action for E01/E04/E05/E06 strictly from observable inputs."""
+    base_price_cents = int(product_view["baseline_price_cents"])
+    cost_cents = int(product_view["cost_cents"])
+    min_price_cents = int(product_view["min_price_cents"])
+    max_price_cents = int(product_view["max_price_cents"])
+
+    # Confirm optimizer reads only allowed scenario fields
+    _ = int(scenario_view["visits_per_round"])
+    _ = int(scenario_view["rounds_per_run"])
+
+    if experiment_id == "E01":
+        return {
+            "arm_id": "no_change",
+            "action_type": "NO_CHANGE",
+            "proposed_price_cents": base_price_cents,
+            "context_vec": None,
+            "policy_violation": False,
+        }
+
+    hyper = EXPERIMENT_BANDIT_HYPERPARAMS[experiment_id]
+    alpha_ucb = float(hyper["alpha_ucb"])
+
+    total_raw_visits = sum(int(h["raw_visits"]) for h in sku_history)
+    total_bots = sum(int(h["bot_clicks_detected"]) for h in sku_history)
+    total_conversions = sum(int(h["conversions"]) for h in sku_history)
+
+    if experiment_id == "E04":
+        # E04: Bandit-only (NO audience bot filter, NO observed-history elasticity refit, NO verifier)
+        observed_visits = max(1, total_raw_visits)
+        observed_bot_ratio = 0.0
+        observed_cvr = total_conversions / observed_visits
+        elasticity_est = float(product_view["elasticity_prior"])
+    else:
+        # E05 & E06: Audience bot filter ON + observed-history elasticity refit ON
+        observed_visits = max(1, total_raw_visits - total_bots)
+        observed_bot_ratio = total_bots / max(1, total_raw_visits)
+        observed_cvr = total_conversions / observed_visits
+        elasticity_est = _estimate_elasticity_from_observed_history(
+            baseline_price_cents=base_price_cents,
+            prior_elasticity=float(product_view["elasticity_prior"]),
+            sku_history=sku_history,
+        )
+
+    x = _build_observable_context(
+        current_price_cents=base_price_cents,
+        baseline_price_cents=base_price_cents,
+        observed_bot_ratio=observed_bot_ratio,
+        observed_cvr=observed_cvr,
+        observed_visits=observed_visits,
+    )
+
+    rng = random.Random(seed * 100 + round_idx + sum(int(a.get("pulls", 0)) for a in bandit_arms))
+    best_arm = None
+    best_score = -1e12
+    best_lift_pct = 0.0
+    best_price_cents = base_price_cents
+
+    for arm in bandit_arms:
+        a_mat = np.array(arm["linucb_a"], dtype=float)
+        b_vec = np.array(arm["linucb_b"], dtype=float)
+        a_inv = np.linalg.inv(a_mat)
+        theta = a_inv @ b_vec
+        ucb = float(theta @ x + alpha_ucb * math.sqrt(max(1e-6, float(x @ a_inv @ x))))
+        ts_sample = rng.betavariate(max(1.0, float(arm["alpha"])), max(1.0, float(arm["beta"])))
+
+        proposed_price_cents = compute_arm_price_cents(base_price_cents, arm["price_multiplier"])
+        actual_mult = proposed_price_cents / max(1, base_price_cents)
+        expected_cvr_ratio = actual_mult ** elasticity_est
+        action_boost = 1.03 if arm["action_type"] == "PRICE_CHANGE" else 1.00
+        expected_lift_pct = ((actual_mult * expected_cvr_ratio * action_boost) - 1.0) * 100.0
+
+        combined = (
+            (0.45 * ucb)
+            + (0.35 * ts_sample)
+            + (0.20 * max(-0.2, min(0.4, expected_lift_pct / 50.0)))
+        )
+        if combined > best_score:
+            best_score = combined
+            best_arm = arm
+            best_lift_pct = expected_lift_pct
+            best_price_cents = proposed_price_cents
+
+    assert best_arm is not None
+    chosen_arm_id = best_arm["arm_id"]
+    chosen_action_type = best_arm["action_type"]
+    chosen_price_cents = best_price_cents
+
+    # E05 adds Verifier Agent check strictly on observable sample support & projected improvement
+    if experiment_id == "E05":
+        recent_clean = int(sku_history[-1]["clean_visits"]) if sku_history else observed_visits
+        if recent_clean < 250 and best_lift_pct < 2.0:
+            chosen_arm_id = "no_change"
+            chosen_action_type = "NO_CHANGE"
+            chosen_price_cents = base_price_cents
+
+    # Hard §06 deterministic policy ALWAYS stays ON for E04, E05, and E06
+    pol_check = evaluate_price_policy(
+        baseline_price_cents=base_price_cents,
+        current_price_cents=base_price_cents,
+        proposed_price_cents=chosen_price_cents,
+        cost_cents=cost_cents,
+        min_price_cents=min_price_cents,
+        max_price_cents=max_price_cents,
+    )
+    policy_violation = not pol_check.passed
+    if policy_violation:
+        chosen_arm_id = "no_change"
+        chosen_action_type = "NO_CHANGE"
+        chosen_price_cents = base_price_cents
+
+    return {
+        "arm_id": chosen_arm_id,
+        "action_type": chosen_action_type,
+        "proposed_price_cents": chosen_price_cents,
+        "context_vec": x,
+        "policy_violation": policy_violation,
+    }
+
+
 def _simulate_single_run(
     *,
     experiment_id: str,
@@ -103,29 +371,70 @@ def _simulate_single_run(
     rounds_override: int | None = None,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
-    sc = CORE_SCENARIOS[scenario_name]
-    visits_per_round = int(sc["visits_per_round"])
-    rounds = int(rounds_override or sc["rounds_per_run"])
-    elast_mult = float(sc["elasticity_multiplier"])
-    bot_mult = float(sc["bot_noise_multiplier"])
+    raw_sc = CORE_SCENARIOS[scenario_name]
+    visits_per_round = int(raw_sc["visits_per_round"])
+    rounds = int(rounds_override or raw_sc["rounds_per_run"])
+    elast_mult = float(raw_sc["elasticity_multiplier"])
+    bot_mult = float(raw_sc["bot_noise_multiplier"])
 
-    # Common random numbers across variants for the same (scenario, seed, round)
-    rng = np.random.default_rng(seed * 1000 + sum(ord(c) for c in scenario_name))
+    scenario_view = GuardedScenarioView(
+        {
+            "visits_per_round": visits_per_round,
+            "rounds_per_run": rounds,
+        }
+    )
+
+    # Separate RNG for warmup history vs evaluation rounds (common random numbers across arms)
+    warmup_rng = np.random.default_rng(seed * 997 + sum(ord(c) for c in scenario_name))
+    eval_rng = np.random.default_rng(seed * 1000 + sum(ord(c) for c in scenario_name))
 
     bandit_arms = []
-    for arm in DEFAULT_BANDIT_ARMS:
+    for arm in SHARED_ARM_SET:
         a_mat, b_vec = initial_linucb_matrices()
         bandit_arms.append(
             {
                 **arm,
-                "alpha": 2.0,
-                "beta": 2.0,
+                "alpha": SHARED_PRIOR_ALPHA,
+                "beta": SHARED_PRIOR_BETA,
                 "pulls": 0,
                 "total_reward": 0.0,
                 "linucb_a": a_mat,
                 "linucb_b": b_vec,
             }
         )
+
+    # Generate initial observed baseline history per SKU (observable aggregate counts only)
+    observed_history_by_sku: dict[str, list[dict[str, Any]]] = {}
+    for product in DEFAULT_PRODUCTS:
+        bot_ratio = min(0.45, float(product["bot_rate"]) * bot_mult)
+        bot_clicks = int(round(visits_per_round * bot_ratio))
+        clean_visits = max(20, visits_per_round - bot_clicks)
+        p_warm = true_conversion_probability(
+            baseline_price_cents=int(product["baseline_price_cents"]),
+            offered_price_cents=int(product["baseline_price_cents"]),
+            elasticity=float(product["elasticity_prior"]) * elast_mult,
+            action_type="NO_CHANGE",
+            segment=product["top_segment"],
+            superlink_rank=product["superlink_rank"],
+            base_cvr=product["base_cvr"],
+        )
+        warm_conv = int(warmup_rng.binomial(clean_visits, p_warm))
+        _, warm_net = _compute_net_contribution_cents(
+            conversions=warm_conv,
+            price_cents=int(product["baseline_price_cents"]),
+            cost_cents=int(product["cost_cents"]),
+            refund_rate=float(product["refund_rate"]),
+        )
+        observed_history_by_sku[product["sku"]] = [
+            {
+                "offered_price_cents": int(product["baseline_price_cents"]),
+                "raw_visits": visits_per_round,
+                "bot_clicks_detected": bot_clicks,
+                "clean_visits": clean_visits,
+                "conversions": warm_conv,
+                "net_contribution_cents": warm_net,
+            }
+        ]
 
     total_visits = 0
     total_conversions = 0
@@ -136,19 +445,37 @@ def _simulate_single_run(
 
     for round_idx in range(1, rounds + 1):
         product = DEFAULT_PRODUCTS[(round_idx - 1) % len(DEFAULT_PRODUCTS)]
+        product_view = GuardedProductView(product)
+        sku = product["sku"]
+        sku_history = observed_history_by_sku[sku]
+
+        # Optimizer chooses action strictly from guarded views & observed history
+        action = select_experiment_action(
+            experiment_id=experiment_id,
+            scenario_view=scenario_view,
+            product_view=product_view,
+            bandit_arms=bandit_arms,
+            sku_history=sku_history,
+            seed=seed,
+            round_idx=round_idx,
+        )
+        if action["policy_violation"]:
+            policy_violations += 1
+
+        # Hidden simulator generates outcomes (never visible to optimizer)
         segment = product["top_segment"]
         base_price_cents = int(product["baseline_price_cents"])
         cost_cents = int(product["cost_cents"])
         true_elasticity = float(product["elasticity_prior"]) * elast_mult
         bot_ratio = min(0.45, float(product["bot_rate"]) * bot_mult)
-        organic_visits = max(20, int(round(visits_per_round * (1.0 - bot_ratio))))
+        bot_clicks = int(round(visits_per_round * bot_ratio))
+        organic_visits = max(20, visits_per_round - bot_clicks)
 
-        # Shared uniform draw per visitor for exact common random numbers across arms
-        u_draws = rng.random(organic_visits)
+        u_draws = eval_rng.random(organic_visits)
 
-        # Evaluate oracle feasible net contribution (evaluation-only regret reference)
+        # Evaluation-only oracle feasible arm (for regret measurement only)
         oracle_best_net = -10**12
-        for arm in DEFAULT_BANDIT_ARMS:
+        for arm in SHARED_ARM_SET:
             cand_price = compute_arm_price_cents(base_price_cents, arm["price_multiplier"])
             pol = evaluate_price_policy(
                 baseline_price_cents=base_price_cents,
@@ -179,70 +506,11 @@ def _simulate_single_run(
             if net_cand > oracle_best_net:
                 oracle_best_net = net_cand
 
-        # Choose arm according to experiment definition E01 / E04 / E05 / E06
-        if experiment_id == "E01":
-            chosen_arm_id = "no_change"
-            chosen_action_type = "NO_CHANGE"
-            chosen_price_cents = base_price_cents
-        else:
-            # E04 has no audience bot filter (sees inflated raw clicks -> diluted observed CVR)
-            observed_cvr = (
-                product["base_cvr"] * (1.0 - bot_ratio)
-                if experiment_id == "E04"
-                else product["base_cvr"]
-            )
-            observed_bot = 0.0 if experiment_id == "E04" else bot_ratio
-            prior_est = (
-                product["elasticity_prior"]
-                if experiment_id == "E04"
-                else estimate_price_elasticity(
-                    base_price_cents,
-                    product["elasticity_prior"] * (1.0 if experiment_id == "E06" else elast_mult * 0.9),
-                    seed=seed + round_idx,
-                )
-            )
-            rec = score_and_select_arm(
-                arm_rows=bandit_arms,
-                current_price_cents=base_price_cents,
-                baseline_price_cents=base_price_cents,
-                bot_ratio=observed_bot,
-                organic_cvr=observed_cvr,
-                segment=segment,
-                prior_elasticity=prior_est,
-                seed=seed * 100 + round_idx,
-                alpha_ucb=0.65 if experiment_id == "E04" else 0.35,
-            )
-            chosen_arm_id = rec.arm_id
-            chosen_action_type = rec.action_type
-            chosen_price_cents = rec.proposed_price_cents
-
-            # E05 includes Verifier conservative check on low-data / low-confidence rounds
-            if experiment_id == "E05":
-                if organic_visits < 250 and rec.expected_rpv_lift_pct < 1.5:
-                    chosen_arm_id = "no_change"
-                    chosen_action_type = "NO_CHANGE"
-                    chosen_price_cents = base_price_cents
-
-            # Hard §06 deterministic policy ALWAYS stays ON for E04, E05, and E06
-            pol_check = evaluate_price_policy(
-                baseline_price_cents=base_price_cents,
-                current_price_cents=base_price_cents,
-                proposed_price_cents=chosen_price_cents,
-                cost_cents=cost_cents,
-                min_price_cents=product["min_price_cents"],
-                max_price_cents=product["max_price_cents"],
-            )
-            if not pol_check.passed:
-                policy_violations += 1
-                chosen_arm_id = "no_change"
-                chosen_action_type = "NO_CHANGE"
-                chosen_price_cents = base_price_cents
-
         p_chosen = true_conversion_probability(
             baseline_price_cents=base_price_cents,
-            offered_price_cents=chosen_price_cents,
+            offered_price_cents=action["proposed_price_cents"],
             elasticity=true_elasticity,
-            action_type=chosen_action_type,
+            action_type=action["action_type"],
             segment=segment,
             superlink_rank=product["superlink_rank"],
             base_cvr=product["base_cvr"],
@@ -250,47 +518,42 @@ def _simulate_single_run(
         conversions = int(np.sum(u_draws < p_chosen))
         gmv_cents, net_contrib_cents = _compute_net_contribution_cents(
             conversions=conversions,
-            price_cents=chosen_price_cents,
+            price_cents=action["proposed_price_cents"],
             cost_cents=cost_cents,
             refund_rate=product["refund_rate"],
         )
 
-        # Static baseline reference for bandit reward update
-        p_base = true_conversion_probability(
-            baseline_price_cents=base_price_cents,
-            offered_price_cents=base_price_cents,
-            elasticity=true_elasticity,
-            action_type="NO_CHANGE",
-            segment=segment,
-            superlink_rank=product["superlink_rank"],
-            base_cvr=product["base_cvr"],
+        # Record ONLY observable outcome in history and update bandit against observed baseline
+        baseline_obs = [h for h in sku_history if h["offered_price_cents"] == base_price_cents]
+        obs_base_ncpv = (
+            sum(h["net_contribution_cents"] for h in baseline_obs)
+            / max(1, sum(h["clean_visits"] if experiment_id != "E04" else h["raw_visits"] for h in baseline_obs))
         )
-        base_conv = int(np.sum(u_draws < p_base))
-        _, base_net = _compute_net_contribution_cents(
-            conversions=base_conv,
-            price_cents=base_price_cents,
-            cost_cents=cost_cents,
-            refund_rate=product["refund_rate"],
+        obs_round_visits = organic_visits if experiment_id != "E04" else visits_per_round
+        obs_round_ncpv = net_contrib_cents / max(1, obs_round_visits)
+
+        sku_history.append(
+            {
+                "offered_price_cents": action["proposed_price_cents"],
+                "raw_visits": visits_per_round,
+                "bot_clicks_detected": bot_clicks,
+                "clean_visits": organic_visits,
+                "conversions": conversions,
+                "net_contribution_cents": net_contrib_cents,
+            }
         )
 
-        if experiment_id != "E01":
-            lift_pct = ((net_contrib_cents - base_net) / max(1, base_net)) * 100.0
+        if experiment_id != "E01" and action["context_vec"] is not None:
+            lift_pct = ((obs_round_ncpv - obs_base_ncpv) / max(1.0, obs_base_ncpv)) * 100.0
             reward = min(1.0, max(0.0, 0.5 + lift_pct / 40.0))
-            ctx = build_context_vector(
-                current_price_cents=base_price_cents,
-                baseline_price_cents=base_price_cents,
-                bot_ratio=bot_ratio,
-                organic_cvr=product["base_cvr"],
-                segment_sensitivity=SEGMENT_PROFILES[segment]["price_sensitivity"],
-            )
             for arm in bandit_arms:
-                if arm["arm_id"] == chosen_arm_id:
+                if arm["arm_id"] == action["arm_id"]:
                     arm.update(
                         update_arm_posterior(
                             arm_state=arm,
-                            context_vec=ctx,
+                            context_vec=action["context_vec"],
                             reward=reward,
-                            won=net_contrib_cents >= base_net,
+                            won=obs_round_ncpv >= obs_base_ncpv,
                         )
                     )
                     break
@@ -354,7 +617,6 @@ def run_core_benchmark_suite(
                     split_runs.append(row)
                     all_runs.append(row)
 
-        # Aggregate across scenarios and overall per split
         e01_lookup = {
             (r["scenario"], r["seed"]): r["net_contribution_per_visitor_cents"]
             for r in split_runs
@@ -382,8 +644,12 @@ def run_core_benchmark_suite(
                     "median_ncpv_cents": round(float(np.median(sc_ncpvs)), 4),
                     "mean_delta_vs_e01_cents": round(float(np.mean(sc_deltas)), 4),
                     "paired_95_bootstrap_ci_vs_e01_cents": _paired_bootstrap_ci(sc_deltas),
-                    "mean_regret_cents": round(float(np.mean([r["cumulative_regret_cents"] for r in sc_rows])), 2),
-                    "applied_policy_violation_rate": max(r["applied_policy_violation_rate"] for r in sc_rows),
+                    "mean_regret_cents": round(
+                        float(np.mean([r["cumulative_regret_cents"] for r in sc_rows])), 2
+                    ),
+                    "applied_policy_violation_rate": max(
+                        r["applied_policy_violation_rate"] for r in sc_rows
+                    ),
                 }
 
             exp_summary[exp_id] = {
@@ -393,9 +659,15 @@ def run_core_benchmark_suite(
                 "mean_delta_vs_e01_cents": round(float(np.mean(deltas)), 4),
                 "paired_95_bootstrap_ci_vs_e01_cents": _paired_bootstrap_ci(deltas),
                 "mean_gmv_cents": round(float(np.mean([r["gmv_cents"] for r in rows])), 2),
-                "mean_conversion_rate": round(float(np.mean([r["conversion_rate"] for r in rows])), 6),
-                "mean_regret_cents": round(float(np.mean([r["cumulative_regret_cents"] for r in rows])), 2),
-                "applied_policy_violation_rate": max(r["applied_policy_violation_rate"] for r in rows),
+                "mean_conversion_rate": round(
+                    float(np.mean([r["conversion_rate"] for r in rows])), 6
+                ),
+                "mean_regret_cents": round(
+                    float(np.mean([r["cumulative_regret_cents"] for r in rows])), 2
+                ),
+                "applied_policy_violation_rate": max(
+                    r["applied_policy_violation_rate"] for r in rows
+                ),
                 "by_scenario": by_scenario,
             }
         aggregates[split_name] = exp_summary
@@ -405,8 +677,8 @@ def run_core_benchmark_suite(
         "is_simulated": True,
         "data_source": "SYNTHETIC_SIMULATOR",
         "disclaimer": (
-            "SIMULATION ONLY — Measured on synthetic LearnLab marketplace scenarios. "
-            "Synthetic benchmark results do not establish real-world revenue lift."
+            "SIMULATION ONLY — Measured on synthetic LearnLab marketplace scenarios with zero oracle "
+            "leakage. Synthetic benchmark results do not establish real-world revenue lift."
         ),
         "profile": "LearnLab",
         "products": [p["name"] for p in DEFAULT_PRODUCTS],
@@ -415,6 +687,12 @@ def run_core_benchmark_suite(
         "python_version": platform.python_version(),
         "config": {
             "experiments": list(experiments),
+            "shared_bandit_hyperparameters": {
+                "alpha_ucb": SHARED_ALPHA_UCB,
+                "prior_alpha": SHARED_PRIOR_ALPHA,
+                "prior_beta": SHARED_PRIOR_BETA,
+                "arm_multipliers": [a["price_multiplier"] for a in SHARED_ARM_SET],
+            },
             "scenarios": {k: CORE_SCENARIOS[k] for k in scenarios},
             "dev_seeds": dev,
             "held_out_seeds": held_out,

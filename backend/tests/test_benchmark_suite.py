@@ -1,14 +1,102 @@
-"""Tests for §10 / 02b #11-12 E01/E04/E05/E06 benchmark suite and SIMULATION artifact."""
+"""Tests for §10 / 02b #11-12 benchmark suite, zero oracle leakage, and identical hyperparameters."""
 
 import json
 from pathlib import Path
 
-from app.ml.benchmark_suite import DEV_SEEDS, HELD_OUT_SEEDS, run_core_benchmark_suite
+import pytest
+
+from app.ml.benchmark_suite import (
+    DEV_SEEDS,
+    EXPERIMENT_BANDIT_HYPERPARAMS,
+    HELD_OUT_SEEDS,
+    SHARED_ALPHA_UCB,
+    SHARED_ARM_SET,
+    SHARED_PRIOR_ALPHA,
+    SHARED_PRIOR_BETA,
+    GuardedProductView,
+    GuardedScenarioView,
+    OracleLeakageError,
+    run_core_benchmark_suite,
+    select_experiment_action,
+)
+from app.ml.bandit import initial_linucb_matrices
+from app.simulation.engine import DEFAULT_PRODUCTS
+
+
+def test_experiments_cannot_access_hidden_scenario_or_ground_truth_fields():
+    """Trap test: any optimizer access to hidden scenario/product fields must raise OracleLeakageError."""
+    trap_scenario = GuardedScenarioView(
+        {
+            "visits_per_round": 500,
+            "rounds_per_run": 12,
+            "elasticity_multiplier": 1.55,
+            "bot_noise_multiplier": 1.25,
+        }
+    )
+    trap_product = GuardedProductView(DEFAULT_PRODUCTS[0])
+
+    # Prove the trap itself triggers on hidden fields
+    with pytest.raises(OracleLeakageError):
+        _ = trap_scenario["elasticity_multiplier"]
+    with pytest.raises(OracleLeakageError):
+        _ = trap_scenario.bot_noise_multiplier
+    with pytest.raises(OracleLeakageError):
+        _ = trap_product["base_cvr"]
+    with pytest.raises(OracleLeakageError):
+        _ = trap_product["bot_rate"]
+
+    arms = []
+    for arm in SHARED_ARM_SET:
+        a_mat, b_vec = initial_linucb_matrices()
+        arms.append(
+            {
+                **arm,
+                "alpha": SHARED_PRIOR_ALPHA,
+                "beta": SHARED_PRIOR_BETA,
+                "pulls": 0,
+                "total_reward": 0.0,
+                "linucb_a": a_mat,
+                "linucb_b": b_vec,
+            }
+        )
+
+    history = [
+        {
+            "offered_price_cents": 2900,
+            "raw_visits": 500,
+            "bot_clicks_detected": 30,
+            "clean_visits": 470,
+            "conversions": 18,
+            "net_contribution_cents": 41000,
+        }
+    ]
+
+    for exp_id in ("E01", "E04", "E05", "E06"):
+        action = select_experiment_action(
+            experiment_id=exp_id,
+            scenario_view=trap_scenario,
+            product_view=trap_product,
+            bandit_arms=arms,
+            sku_history=history,
+            seed=7,
+            round_idx=1,
+        )
+        assert action["policy_violation"] is False
+        assert action["proposed_price_cents"] > 0
+
+
+def test_bandit_hyperparameters_identical_across_e04_e05_e06():
+    for exp_id in ("E04", "E05", "E06"):
+        cfg = EXPERIMENT_BANDIT_HYPERPARAMS[exp_id]
+        assert cfg["alpha_ucb"] == SHARED_ALPHA_UCB
+        assert cfg["prior_alpha"] == SHARED_PRIOR_ALPHA
+        assert cfg["prior_beta"] == SHARED_PRIOR_BETA
+        assert cfg["arm_set"] == SHARED_ARM_SET
 
 
 def test_core_benchmark_suite_runs_all_experiments_scenarios_and_splits(tmp_path):
     out_file = tmp_path / "core_benchmark_test.json"
-    artifact = run_core_benchmark_suite(
+    run_core_benchmark_suite(
         rounds_override=4,
         output_path=out_file,
     )
@@ -22,8 +110,6 @@ def test_core_benchmark_suite_runs_all_experiments_scenarios_and_splits(tmp_path
     assert loaded["config"]["held_out_seeds"] == HELD_OUT_SEEDS
     assert set(loaded["config"]["scenarios"].keys()) == {"normal", "low-data", "high-elasticity"}
     assert set(loaded["config"]["experiments"]) == {"E01", "E04", "E05", "E06"}
-
-    # 3 scenarios * 4 experiments * (5 dev + 20 held_out = 25 seeds) = 300 runs
     assert len(loaded["runs"]) == 300
 
     for split in ("dev", "held_out"):
