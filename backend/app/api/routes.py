@@ -1,4 +1,4 @@
-"""FastAPI REST endpoints for Demo Mode, async LangGraph cycles, approvals, and benchmarks."""
+"""FastAPI REST endpoints for Demo Mode, async LangGraph cycles, approvals, rollback, and benchmarks."""
 
 from __future__ import annotations
 
@@ -17,14 +17,17 @@ from app.services.demo_service import (
     build_demo_state_payload,
     ensure_demo_session,
     reset_demo_session,
+    serialize_action,
     serialize_experiment,
     serialize_job,
     serialize_proposal,
 )
 from app.services.job_service import (
+    VersionConflictError,
     create_optimization_job,
     decide_on_proposal,
     execute_optimization_job,
+    rollback_storefront_action,
     should_run_inline,
 )
 
@@ -54,6 +57,8 @@ class RunCycleRequest(BaseModel):
 class ProposalDecisionRequest(BaseModel):
     decision: Literal["approve", "reject"]
     visitors_per_arm: int = Field(default=500, ge=100, le=5000)
+    expected_version: int | None = Field(default=None, ge=1)
+    idempotency_key: str | None = Field(default=None, max_length=96)
 
 
 class BenchmarkRequest(BaseModel):
@@ -159,23 +164,47 @@ def post_proposal_decision(
     body: ProposalDecisionRequest,
     db: Session = Depends(get_db),
 ):
-    """Approve or reject a verified proposal; approval runs a simulated A/B test & updates bandit."""
+    """Approve (with optimistic expected_version + idempotency) or reject a verified proposal."""
     try:
-        proposal, exp = decide_on_proposal(
+        proposal, exp, action, idempotent_replay = decide_on_proposal(
             db,
             proposal_id=proposal_id,
             decision=body.decision,
             visitors_per_arm=body.visitors_per_arm,
+            expected_version=body.expected_version,
+            idempotency_key=body.idempotency_key,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except ValueError as exc:
+    except VersionConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     session = ensure_demo_session(db, session_id=proposal.session_id)
     return {
+        "idempotent_replay": idempotent_replay,
         "proposal": serialize_proposal(proposal),
+        "action": serialize_action(action) if action else None,
         "experiment": serialize_experiment(exp) if exp else None,
+        "state": build_demo_state_payload(db, session),
+    }
+
+
+@router.post(
+    "/api/v1/actions/{action_id}/rollback",
+    dependencies=[Depends(verify_gateway_secret)],
+)
+def post_rollback_action(action_id: str, db: Session = Depends(get_db)):
+    """Restore previous storefront snapshot as a NEW StorefrontVersion with an AuditEvent."""
+    try:
+        res = rollback_storefront_action(db, action_id=action_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except VersionConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    session = ensure_demo_session(db, session_id=res["session_id"])
+    return {
+        **res,
         "state": build_demo_state_payload(db, session),
     }
 

@@ -15,6 +15,7 @@ import {
   fetchHealth,
   fetchJobStatus,
   resetDemoState,
+  rollbackAction,
   runBenchmark,
   startOptimizationCycle,
 } from "@/lib/api-client";
@@ -51,6 +52,7 @@ export default function DashboardPage() {
   const [runningCycle, setRunningCycle] = useState(false);
   const [pollingJob, setPollingJob] = useState(false);
   const [submittingDecision, setSubmittingDecision] = useState(false);
+  const [rollingBackActionId, setRollingBackActionId] = useState<string | null>(null);
   const [loadingBenchmark, setLoadingBenchmark] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -124,7 +126,8 @@ export default function DashboardPage() {
     setSubmittingDecision(true);
     setBannerError(null);
     try {
-      const result = await decideOnProposal(proposalId, decision, 500);
+      const expectedVersion = activeProposal?.expected_version ?? demoState?.current_version;
+      const result = await decideOnProposal(proposalId, decision, expectedVersion, 500);
       setDemoState(result.state);
       if (result.state.recent_jobs.length > 0) {
         setActiveJob(result.state.recent_jobs[0]);
@@ -133,6 +136,19 @@ export default function DashboardPage() {
       setBannerError(err instanceof Error ? err.message : "Failed to submit decision.");
     } finally {
       setSubmittingDecision(false);
+    }
+  };
+
+  const handleRollback = async (actionId: string) => {
+    setRollingBackActionId(actionId);
+    setBannerError(null);
+    try {
+      const res = await rollbackAction(actionId);
+      setDemoState(res.state);
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : "Rollback failed.");
+    } finally {
+      setRollingBackActionId(null);
     }
   };
 
@@ -221,7 +237,11 @@ export default function DashboardPage() {
             onRerunBenchmark={handleRerunBenchmark}
           />
 
-          <StorefrontOverviewPanel state={demoState} />
+          <StorefrontOverviewPanel
+            state={demoState}
+            rollingBackActionId={rollingBackActionId}
+            onRollback={handleRollback}
+          />
         </>
       )}
     </main>

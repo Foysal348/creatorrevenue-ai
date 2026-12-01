@@ -5,6 +5,7 @@ import type {
   HealthResponse,
   OptimizationJob,
   Proposal,
+  StorefrontAction,
 } from "./types";
 
 export class ApiClientError extends Error {
@@ -111,15 +112,36 @@ export function fetchJobStatus(jobId: string): Promise<OptimizationJob> {
 export function decideOnProposal(
   proposalId: string,
   decision: "approve" | "reject",
+  expectedVersion?: number,
   visitorsPerArm = 500
 ): Promise<{
+  idempotent_replay: boolean;
   proposal: Proposal;
+  action: StorefrontAction | null;
   experiment: ExperimentRun | null;
   state: DemoStateResponse;
 }> {
   return requestJson(`/api/v1/proposals/${encodeURIComponent(proposalId)}/decide`, {
     method: "POST",
-    body: JSON.stringify({ decision, visitors_per_arm: visitorsPerArm }),
+    body: JSON.stringify({
+      decision,
+      visitors_per_arm: visitorsPerArm,
+      expected_version: expectedVersion ?? null,
+      idempotency_key: `apply_${proposalId}`,
+    }),
+  });
+}
+
+export function rollbackAction(actionId: string): Promise<{
+  action_id: string;
+  restored_from_version: number;
+  before_version: number;
+  after_version: number;
+  audit_event_id: string;
+  state: DemoStateResponse;
+}> {
+  return requestJson(`/api/v1/actions/${encodeURIComponent(actionId)}/rollback`, {
+    method: "POST",
   });
 }
 

@@ -1,4 +1,4 @@
-"""Persistent optimization job runner and integer-cent human-approved A/B execution."""
+"""Persistent job runner, idempotent storefront apply with expected_version, and rollback."""
 
 from __future__ import annotations
 
@@ -12,19 +12,27 @@ from app.core.config import get_settings
 from app.db.database import SessionLocal
 from app.db.models import (
     AgentTrace,
+    AuditEvent,
     BanditArmState,
     DemoSession,
     ExperimentRun,
     OptimizationJob,
     Proposal,
+    StorefrontAction,
     StorefrontProduct,
+    StorefrontVersion,
 )
 from app.llm.adapter import LLMAdapter
 from app.ml.bandit import build_context_vector, update_arm_posterior
 from app.policy.rules import compute_platform_fee_cents, evaluate_price_policy
+from app.services.demo_service import snapshot_products
 from app.simulation.engine import SEGMENT_PROFILES, run_ab_experiment
 
 logger = logging.getLogger(__name__)
+
+
+class VersionConflictError(Exception):
+    """Raised when expected_version mismatches or rollback conflicts (HTTP 409)."""
 
 
 def create_optimization_job(
@@ -158,6 +166,7 @@ def execute_optimization_job(
             proposal = Proposal(
                 job_id=job.job_id,
                 session_id=demo_session.session_id,
+                expected_version=demo_session.current_version,
                 target_sku=proposal_data["target_sku"],
                 target_product_name=proposal_data["target_product_name"],
                 target_segment=proposal_data["target_segment"],
@@ -206,13 +215,42 @@ def decide_on_proposal(
     proposal_id: str,
     decision: str,
     visitors_per_arm: int = 500,
-) -> tuple[Proposal, ExperimentRun | None]:
-    """Handle human-in-the-loop approval/rejection, enforcing §06 policy again at apply."""
+    expected_version: int | None = None,
+    idempotency_key: str | None = None,
+) -> tuple[Proposal, ExperimentRun | None, StorefrontAction | None, bool]:
+    """Approve/reject proposal with optimistic expected_version, idempotency, versioning, and audit."""
     proposal = db.get(Proposal, proposal_id)
     if proposal is None:
         raise KeyError(f"Proposal '{proposal_id}' not found")
+
+    resolved_idem = idempotency_key or f"apply_{proposal.proposal_id}"
+
+    if decision == "approve":
+        # Idempotent duplicate apply returns the exact stored receipt without mutating DB
+        existing_action = (
+            db.query(StorefrontAction)
+            .filter(
+                StorefrontAction.session_id == proposal.session_id,
+                (
+                    (StorefrontAction.proposal_id == proposal.proposal_id)
+                    | (StorefrontAction.idempotency_key == resolved_idem)
+                ),
+                StorefrontAction.action_type == "apply",
+            )
+            .first()
+        )
+        if existing_action is not None:
+            existing_exp = (
+                db.query(ExperimentRun)
+                .filter(ExperimentRun.proposal_id == proposal.proposal_id)
+                .first()
+            )
+            return proposal, existing_exp, existing_action, True
+
     if proposal.status != "awaiting_approval":
-        raise ValueError(f"Proposal '{proposal_id}' already resolved with status '{proposal.status}'")
+        raise VersionConflictError(
+            f"Proposal '{proposal_id}' already resolved with status '{proposal.status}'"
+        )
 
     now = datetime.now(timezone.utc)
     job = db.get(OptimizationJob, proposal.job_id)
@@ -223,23 +261,51 @@ def decide_on_proposal(
         if job is not None:
             job.status = "completed"
             job.current_step = "rejected_by_creator"
+        db.add(
+            AuditEvent(
+                session_id=proposal.session_id,
+                job_id=proposal.job_id,
+                event_type="PROPOSAL_REJECTED",
+                payload_json={"proposal_id": proposal.proposal_id, "target_sku": proposal.target_sku},
+            )
+        )
         db.commit()
         db.refresh(proposal)
-        return proposal, None
+        return proposal, None, None, False
 
     demo_session = db.get(DemoSession, proposal.session_id)
-    product = (
+    all_products = (
         db.query(StorefrontProduct)
-        .filter(
-            StorefrontProduct.session_id == proposal.session_id,
-            StorefrontProduct.sku == proposal.target_sku,
-        )
-        .first()
+        .filter(StorefrontProduct.session_id == proposal.session_id)
+        .order_by(StorefrontProduct.superlink_rank.asc())
+        .all()
     )
+    product = next((p for p in all_products if p.sku == proposal.target_sku), None)
     if demo_session is None or product is None:
         raise KeyError("Associated demo session or storefront product missing")
 
-    # Enforce deterministic §06 policy again in transaction at apply time
+    # Optimistic concurrency / stale version check
+    check_version = expected_version if expected_version is not None else proposal.expected_version
+    if check_version != demo_session.current_version:
+        db.add(
+            AuditEvent(
+                session_id=demo_session.session_id,
+                job_id=proposal.job_id,
+                event_type="ACTION_STALE_CONFLICT",
+                payload_json={
+                    "proposal_id": proposal.proposal_id,
+                    "expected_version": check_version,
+                    "current_version": demo_session.current_version,
+                },
+            )
+        )
+        db.commit()
+        raise VersionConflictError(
+            f"Stale storefront version: expected v{check_version}, "
+            f"current version is v{demo_session.current_version}."
+        )
+
+    # Re-enforce deterministic §06 policy in transaction before apply
     policy = evaluate_price_policy(
         baseline_price_cents=product.baseline_price_cents,
         current_price_cents=product.current_price_cents,
@@ -251,7 +317,7 @@ def decide_on_proposal(
         rationale=proposal.rationale,
     )
     if not policy.passed:
-        raise ValueError(policy.feedback)
+        raise VersionConflictError(policy.feedback)
 
     organic_visitors = max(1, product.visitors - product.bot_clicks)
     base_cvr = product.conversions / organic_visitors
@@ -292,13 +358,18 @@ def decide_on_proposal(
     )
     db.add(exp)
 
-    if ab.winner == "treatment" and proposal.action_type != "NO_CHANGE":
+    # Apply approved price change to sandbox storefront & create immutable StorefrontVersion snapshot
+    before_version = demo_session.current_version
+    after_version = before_version + 1
+    old_price_cents = product.current_price_cents
+    if proposal.action_type != "NO_CHANGE":
         product.current_price_cents = proposal.proposed_price_cents
 
     product.visitors += ab.visitors_per_arm
     product.conversions += ab.treatment_conversions
     product.gross_cents += ab.treatment_gross_cents
 
+    demo_session.current_version = after_version
     demo_session.cycle_count += 1
     demo_session.total_visitors += ab.visitors_per_arm
     demo_session.total_conversions += ab.treatment_conversions
@@ -306,6 +377,49 @@ def decide_on_proposal(
     demo_session.platform_fee_cents = compute_platform_fee_cents(demo_session.gross_cents)
     demo_session.creator_net_cents = demo_session.gross_cents - demo_session.platform_fee_cents
     demo_session.protected_hold_cents += ab.creator_net_payout_cents
+
+    snapshot = snapshot_products(all_products)
+    db.add(
+        StorefrontVersion(
+            session_id=demo_session.session_id,
+            version=after_version,
+            snapshot_json=snapshot,
+            reason=f"apply:{proposal.action_type}:{product.sku}",
+        )
+    )
+
+    receipt = {
+        "target_sku": product.sku,
+        "action_type": proposal.action_type,
+        "old_price_cents": old_price_cents,
+        "new_price_cents": product.current_price_cents,
+        "before_version": before_version,
+        "after_version": after_version,
+        "is_simulated": True,
+    }
+    action = StorefrontAction(
+        session_id=demo_session.session_id,
+        proposal_id=proposal.proposal_id,
+        idempotency_key=resolved_idem,
+        action_type="apply",
+        before_version=before_version,
+        after_version=after_version,
+        receipt_json=receipt,
+        status="applied",
+    )
+    db.add(action)
+    db.add(
+        AuditEvent(
+            session_id=demo_session.session_id,
+            job_id=proposal.job_id,
+            event_type="ACTION_APPLIED",
+            payload_json={
+                "action_id": action.action_id,
+                "proposal_id": proposal.proposal_id,
+                **receipt,
+            },
+        )
+    )
 
     arm = (
         db.query(BanditArmState)
@@ -358,11 +472,16 @@ def decide_on_proposal(
                 agent_name="execution_agent",
                 status="completed",
                 summary=(
-                    f"Simulated A/B test finished ({ab.winner}): "
+                    f"Applied v{before_version}->v{after_version} and ran simulated A/B test ({ab.winner}): "
                     f"${ab.creator_net_payout_cents / 100:.2f} creator net payout (90%), "
-                    f"{ab.rpv_lift_pct:+.2f}% RPV lift, bandit posteriors updated."
+                    f"{ab.rpv_lift_pct:+.2f}% RPV lift."
                 ),
-                payload={"experiment_id": exp.experiment_id, "rpv_lift_pct": ab.rpv_lift_pct},
+                payload={
+                    "action_id": action.action_id,
+                    "experiment_id": exp.experiment_id,
+                    "before_version": before_version,
+                    "after_version": after_version,
+                },
                 duration_ms=12,
             )
         )
@@ -370,7 +489,110 @@ def decide_on_proposal(
     db.commit()
     db.refresh(proposal)
     db.refresh(exp)
-    return proposal, exp
+    db.refresh(action)
+    return proposal, exp, action, False
+
+
+def rollback_storefront_action(db: Session, *, action_id: str) -> dict:
+    """Restore previous storefront snapshot as a NEW StorefrontVersion with an AuditEvent."""
+    action = db.get(StorefrontAction, action_id)
+    if action is None:
+        raise KeyError(f"Action '{action_id}' not found")
+    if action.action_type != "apply":
+        raise VersionConflictError(f"Action '{action_id}' is not an apply action.")
+    if action.status != "applied":
+        raise VersionConflictError(f"Action '{action_id}' already has status '{action.status}'.")
+
+    demo_session = db.get(DemoSession, action.session_id)
+    if demo_session is None:
+        raise KeyError(f"DemoSession '{action.session_id}' not found")
+
+    if demo_session.current_version != action.after_version:
+        raise VersionConflictError(
+            f"Cannot rollback action '{action_id}' (v{action.after_version}): "
+            f"storefront is now at v{demo_session.current_version}."
+        )
+
+    prev_version_row = (
+        db.query(StorefrontVersion)
+        .filter(
+            StorefrontVersion.session_id == demo_session.session_id,
+            StorefrontVersion.version == action.before_version,
+        )
+        .first()
+    )
+    if prev_version_row is None:
+        raise KeyError(f"Snapshot for version {action.before_version} not found")
+
+    products = (
+        db.query(StorefrontProduct)
+        .filter(StorefrontProduct.session_id == demo_session.session_id)
+        .order_by(StorefrontProduct.superlink_rank.asc())
+        .all()
+    )
+    snap_by_sku = {item["sku"]: item for item in prev_version_row.snapshot_json}
+    for prod in products:
+        if prod.sku in snap_by_sku:
+            prod.current_price_cents = int(snap_by_sku[prod.sku]["current_price_cents"])
+            prod.superlink_rank = int(snap_by_sku[prod.sku]["superlink_rank"])
+
+    old_current_version = demo_session.current_version
+    new_version = old_current_version + 1
+    demo_session.current_version = new_version
+    action.status = "rolled_back"
+
+    restored_snapshot = snapshot_products(products)
+    db.add(
+        StorefrontVersion(
+            session_id=demo_session.session_id,
+            version=new_version,
+            snapshot_json=restored_snapshot,
+            reason=f"rollback:{action.action_id}:to_v{action.before_version}",
+        )
+    )
+    rollback_action = StorefrontAction(
+        session_id=demo_session.session_id,
+        proposal_id=action.proposal_id,
+        idempotency_key=f"rollback_{action.action_id}",
+        action_type="rollback",
+        before_version=old_current_version,
+        after_version=new_version,
+        receipt_json={
+            "rolled_back_action_id": action.action_id,
+            "restored_from_version": action.before_version,
+            "before_version": old_current_version,
+            "after_version": new_version,
+        },
+        status="applied",
+    )
+    db.add(rollback_action)
+    audit = AuditEvent(
+        session_id=demo_session.session_id,
+        job_id=None,
+        event_type="ACTION_ROLLED_BACK",
+        payload_json={
+            "rolled_back_action_id": action.action_id,
+            "rollback_action_id": rollback_action.action_id,
+            "restored_from_version": action.before_version,
+            "before_version": old_current_version,
+            "after_version": new_version,
+        },
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(audit)
+    db.refresh(rollback_action)
+
+    return {
+        "action_id": action.action_id,
+        "rollback_action_id": rollback_action.action_id,
+        "restored_from_version": action.before_version,
+        "before_version": old_current_version,
+        "after_version": new_version,
+        "snapshot": restored_snapshot,
+        "audit_event_id": audit.id,
+        "session_id": demo_session.session_id,
+    }
 
 
 def should_run_inline() -> bool:

@@ -1,9 +1,19 @@
-"""SQLAlchemy ORM models using integer cents for all monetary fields."""
+"""SQLAlchemy ORM models using integer cents, storefront_versions, actions, and audit_events."""
 
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -26,6 +36,7 @@ class DemoSession(Base):
     creator_handle: Mapped[str] = mapped_column(String(64), default="LearnLab")
     superlink_url: Mapped[str] = mapped_column(String(255), default="https://zyrelyx.com/learnlab")
     seed: Mapped[int] = mapped_column(Integer, default=42)
+    current_version: Mapped[int] = mapped_column(Integer, default=1)
     cycle_count: Mapped[int] = mapped_column(Integer, default=0)
     gross_cents: Mapped[int] = mapped_column(Integer, default=0)
     platform_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
@@ -40,6 +51,21 @@ class DemoSession(Base):
 
     products: Mapped[list["StorefrontProduct"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"
+    )
+    versions: Mapped[list["StorefrontVersion"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="StorefrontVersion.version.desc()",
+    )
+    actions: Mapped[list["StorefrontAction"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="StorefrontAction.created_at.desc()",
+    )
+    audit_events: Mapped[list["AuditEvent"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="AuditEvent.created_at.desc()",
     )
     jobs: Mapped[list["OptimizationJob"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"
@@ -81,6 +107,26 @@ class StorefrontProduct(Base):
     is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
 
     session: Mapped["DemoSession"] = relationship(back_populates="products")
+
+
+class StorefrontVersion(Base):
+    """Immutable snapshot of sandbox storefront state at each applied change or rollback."""
+
+    __tablename__ = "storefront_versions"
+    __table_args__ = (
+        UniqueConstraint("session_id", "version", name="uq_storefront_version_session_ver"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ver"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    version: Mapped[int] = mapped_column(Integer)
+    snapshot_json: Mapped[list] = mapped_column(JSON, default=list)
+    reason: Mapped[str] = mapped_column(String(120), default="initial_seed")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    session: Mapped["DemoSession"] = relationship(back_populates="versions")
 
 
 class OptimizationJob(Base):
@@ -143,6 +189,7 @@ class Proposal(Base):
     session_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
     )
+    expected_version: Mapped[int] = mapped_column(Integer, default=1)
     target_sku: Mapped[str] = mapped_column(String(32))
     target_product_name: Mapped[str] = mapped_column(String(120))
     target_segment: Mapped[str] = mapped_column(String(64))
@@ -167,6 +214,53 @@ class Proposal(Base):
     experiment: Mapped["ExperimentRun | None"] = relationship(
         back_populates="proposal", cascade="all, delete-orphan", uselist=False
     )
+    actions: Mapped[list["StorefrontAction"]] = relationship(
+        back_populates="proposal", cascade="all, delete-orphan"
+    )
+
+
+class StorefrontAction(Base):
+    """Idempotent applied storefront mutation or rollback receipt."""
+
+    __tablename__ = "actions"
+    __table_args__ = (
+        UniqueConstraint("session_id", "idempotency_key", name="uq_action_session_idem"),
+    )
+
+    action_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("act"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    proposal_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("proposals.proposal_id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    idempotency_key: Mapped[str] = mapped_column(String(96))
+    action_type: Mapped[str] = mapped_column(String(32), default="apply")
+    before_version: Mapped[int] = mapped_column(Integer)
+    after_version: Mapped[int] = mapped_column(Integer)
+    receipt_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(32), default="applied")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    session: Mapped["DemoSession"] = relationship(back_populates="actions")
+    proposal: Mapped["Proposal | None"] = relationship(back_populates="actions")
+
+
+class AuditEvent(Base):
+    """Chronological immutable-style audit log for applies, conflicts, and rollbacks."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("aud"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    job_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), index=True)
+    payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    session: Mapped["DemoSession"] = relationship(back_populates="audit_events")
 
 
 class ExperimentRun(Base):

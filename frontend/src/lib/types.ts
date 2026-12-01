@@ -37,6 +37,44 @@ export interface StorefrontProduct {
   is_simulated: boolean;
 }
 
+export interface StorefrontVersion {
+  id: string;
+  session_id: string;
+  version: number;
+  snapshot_json: Array<{
+    sku: string;
+    name: string;
+    baseline_price_cents: number;
+    current_price_cents: number;
+    cost_cents: number;
+    superlink_rank: number;
+  }>;
+  reason: string;
+  created_at: string | null;
+}
+
+export interface StorefrontAction {
+  action_id: string;
+  session_id: string;
+  proposal_id: string | null;
+  idempotency_key: string;
+  action_type: string;
+  before_version: number;
+  after_version: number;
+  receipt_json: Record<string, unknown>;
+  status: "applied" | "rolled_back";
+  created_at: string | null;
+}
+
+export interface AuditEvent {
+  id: string;
+  session_id: string;
+  job_id: string | null;
+  event_type: string;
+  payload_json: Record<string, unknown>;
+  created_at: string | null;
+}
+
 export interface BanditArm {
   arm_id: string;
   label: string;
@@ -53,6 +91,7 @@ export interface Proposal {
   proposal_id: string;
   job_id: string;
   session_id: string;
+  expected_version: number;
   target_sku: string;
   target_product_name: string;
   target_segment: string;
@@ -130,6 +169,7 @@ export interface OptimizationJob {
 
 export interface DemoStateResponse {
   session_id: string;
+  current_version: number;
   is_simulated: boolean;
   simulation_notice: string;
   creator_profile: {
@@ -137,6 +177,7 @@ export interface DemoStateResponse {
     superlink_url: string;
     zyrelyx_platform_fee_rate: number;
     zyrelyx_payout_hold_days: number;
+    current_version: number;
     cycle_count: number;
     seed: number;
   };
@@ -161,6 +202,9 @@ export interface DemoStateResponse {
     price_sensitivity: number;
   }>;
   products: StorefrontProduct[];
+  storefront_versions: StorefrontVersion[];
+  actions: StorefrontAction[];
+  audit_events: AuditEvent[];
   bandit_arms: BanditArm[];
   proposals: Proposal[];
   experiments: ExperimentRun[];

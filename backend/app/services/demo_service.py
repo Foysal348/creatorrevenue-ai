@@ -1,4 +1,4 @@
-"""Isolated per-session Demo Mode workspace provisioning using integer cents."""
+"""Isolated per-session Demo Mode provisioning, versioning snapshots, and state serialization."""
 
 from __future__ import annotations
 
@@ -7,12 +7,15 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    AuditEvent,
     BanditArmState,
     DemoSession,
     ExperimentRun,
     OptimizationJob,
     Proposal,
+    StorefrontAction,
     StorefrontProduct,
+    StorefrontVersion,
 )
 from app.ml.bandit import DEFAULT_BANDIT_ARMS, initial_linucb_matrices
 from app.simulation.engine import (
@@ -29,6 +32,35 @@ def sanitize_session_id(raw: str | None) -> str:
     return cleaned[:60] or f"demo_{uuid.uuid4().hex[:10]}"
 
 
+def snapshot_products(products: list[StorefrontProduct] | list[dict]) -> list[dict]:
+    """Produce canonical JSON-serializable product snapshot for storefront_versions."""
+    rows = []
+    for p in products:
+        if isinstance(p, dict):
+            rows.append(
+                {
+                    "sku": p["sku"],
+                    "name": p["name"],
+                    "baseline_price_cents": int(p["baseline_price_cents"]),
+                    "current_price_cents": int(p["current_price_cents"]),
+                    "cost_cents": int(p["cost_cents"]),
+                    "superlink_rank": int(p["superlink_rank"]),
+                }
+            )
+        else:
+            rows.append(
+                {
+                    "sku": p.sku,
+                    "name": p.name,
+                    "baseline_price_cents": p.baseline_price_cents,
+                    "current_price_cents": p.current_price_cents,
+                    "cost_cents": p.cost_cents,
+                    "superlink_rank": p.superlink_rank,
+                }
+            )
+    return sorted(rows, key=lambda item: (item["superlink_rank"], item["sku"]))
+
+
 def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSession:
     """Return an existing isolated demo session or provision a fresh LearnLab storefront."""
     sid = sanitize_session_id(session_id)
@@ -42,6 +74,7 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
         creator_handle=sim["creator_handle"],
         superlink_url=sim["superlink_url"],
         seed=seed,
+        current_version=1,
         cycle_count=0,
         gross_cents=sim["gross_cents"],
         platform_fee_cents=sim["platform_fee_cents"],
@@ -94,6 +127,23 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
             )
         )
 
+    db.add(
+        StorefrontVersion(
+            session_id=sid,
+            version=1,
+            snapshot_json=snapshot_products(sim["products"]),
+            reason="initial_seed",
+        )
+    )
+    db.add(
+        AuditEvent(
+            session_id=sid,
+            job_id=None,
+            event_type="SEED_INITIALIZED",
+            payload_json={"version": 1, "creator": sim["creator_handle"], "seed": seed},
+        )
+    )
+
     db.commit()
     db.refresh(session)
     return session
@@ -114,6 +164,7 @@ def serialize_proposal(proposal: Proposal) -> dict:
         "proposal_id": proposal.proposal_id,
         "job_id": proposal.job_id,
         "session_id": proposal.session_id,
+        "expected_version": proposal.expected_version,
         "target_sku": proposal.target_sku,
         "target_product_name": proposal.target_product_name,
         "target_segment": proposal.target_segment,
@@ -132,6 +183,43 @@ def serialize_proposal(proposal: Proposal) -> dict:
         "is_simulated": proposal.is_simulated,
         "created_at": proposal.created_at.isoformat() if proposal.created_at else None,
         "decided_at": proposal.decided_at.isoformat() if proposal.decided_at else None,
+    }
+
+
+def serialize_action(action: StorefrontAction) -> dict:
+    return {
+        "action_id": action.action_id,
+        "session_id": action.session_id,
+        "proposal_id": action.proposal_id,
+        "idempotency_key": action.idempotency_key,
+        "action_type": action.action_type,
+        "before_version": action.before_version,
+        "after_version": action.after_version,
+        "receipt_json": action.receipt_json,
+        "status": action.status,
+        "created_at": action.created_at.isoformat() if action.created_at else None,
+    }
+
+
+def serialize_version(ver: StorefrontVersion) -> dict:
+    return {
+        "id": ver.id,
+        "session_id": ver.session_id,
+        "version": ver.version,
+        "snapshot_json": ver.snapshot_json,
+        "reason": ver.reason,
+        "created_at": ver.created_at.isoformat() if ver.created_at else None,
+    }
+
+
+def serialize_audit_event(ev: AuditEvent) -> dict:
+    return {
+        "id": ev.id,
+        "session_id": ev.session_id,
+        "job_id": ev.job_id,
+        "event_type": ev.event_type,
+        "payload_json": ev.payload_json,
+        "created_at": ev.created_at.isoformat() if ev.created_at else None,
     }
 
 
@@ -190,11 +278,32 @@ def serialize_job(job: OptimizationJob) -> dict:
 
 
 def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
-    """Serialize complete storefront, telemetry, bandit posteriors, proposals, and experiments."""
+    """Serialize complete storefront, versions, actions, audit_events, proposals, and experiments."""
     products = (
         db.query(StorefrontProduct)
         .filter(StorefrontProduct.session_id == session.session_id)
         .order_by(StorefrontProduct.superlink_rank.asc())
+        .all()
+    )
+    versions = (
+        db.query(StorefrontVersion)
+        .filter(StorefrontVersion.session_id == session.session_id)
+        .order_by(StorefrontVersion.version.desc())
+        .limit(20)
+        .all()
+    )
+    actions = (
+        db.query(StorefrontAction)
+        .filter(StorefrontAction.session_id == session.session_id)
+        .order_by(StorefrontAction.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    audit_events = (
+        db.query(AuditEvent)
+        .filter(AuditEvent.session_id == session.session_id)
+        .order_by(AuditEvent.created_at.desc())
+        .limit(30)
         .all()
     )
     bandit_arms = (
@@ -232,6 +341,7 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
 
     return {
         "session_id": session.session_id,
+        "current_version": session.current_version,
         "is_simulated": True,
         "simulation_notice": (
             "SIMULATION — All LearnLab storefront traffic, conversions, "
@@ -243,6 +353,7 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
             "superlink_url": session.superlink_url,
             "zyrelyx_platform_fee_rate": ZYRELYX_PLATFORM_FEE_RATE,
             "zyrelyx_payout_hold_days": ZYRELYX_PAYOUT_HOLD_DAYS,
+            "current_version": session.current_version,
             "cycle_count": session.cycle_count,
             "seed": session.seed,
         },
@@ -283,6 +394,9 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
             }
             for p in products
         ],
+        "storefront_versions": [serialize_version(v) for v in versions],
+        "actions": [serialize_action(a) for a in actions],
+        "audit_events": [serialize_audit_event(ev) for ev in audit_events],
         "bandit_arms": [
             {
                 "arm_id": a.arm_id,
