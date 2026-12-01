@@ -3,7 +3,7 @@
 import { DollarSign, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { DemoStateResponse } from "@/lib/types";
-import { formatCurrency, formatPercent } from "@/lib/utils";
+import { formatCents, formatPercent } from "@/lib/utils";
 
 export function KpiStrip({ state }: { state: DemoStateResponse }) {
   const { kpis, creator_profile } = state;
@@ -11,21 +11,21 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
   const cards = [
     {
       label: "Creator Net Payout (90%)",
-      value: formatCurrency(kpis.creator_net_payout),
-      sub: `Gross ${formatCurrency(kpis.gross_revenue)} · Zyrelyx 10% fee (${formatCurrency(kpis.zyrelyx_platform_fee)})`,
+      value: formatCents(kpis.creator_net_payout_cents),
+      sub: `Gross ${formatCents(kpis.gross_cents)} · Zyrelyx 10% fee (${formatCents(kpis.zyrelyx_platform_fee_cents)})`,
       icon: DollarSign,
       accent: "text-emerald-400",
     },
     {
       label: "Protected Payout Hold",
-      value: formatCurrency(kpis.protected_hold_amount),
+      value: formatCents(kpis.protected_hold_cents),
       sub: `${creator_profile.zyrelyx_payout_hold_days}-day Zyrelyx settlement window`,
       icon: ShieldCheck,
       accent: "text-sky-400",
     },
     {
       label: "Organic Conversion & RPV",
-      value: `${formatPercent(kpis.organic_conversion_rate_pct)} · ${formatCurrency(kpis.net_rpv)}/visit`,
+      value: `${formatPercent(kpis.organic_conversion_rate_pct)} · ${formatCents(kpis.net_rpv_cents)}/visit`,
       sub: `${kpis.total_conversions} conversions across ${kpis.organic_visitors.toLocaleString()} clean visits`,
       icon: TrendingUp,
       accent: "text-violet-400",

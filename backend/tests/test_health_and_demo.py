@@ -1,4 +1,4 @@
-"""Tests for /health, isolated public Demo Mode, and demo reset."""
+"""Tests for /health, isolated public Demo Mode, LearnLab 3-product catalog, and integer cents."""
 
 
 def test_health_endpoint(test_client):
@@ -33,8 +33,13 @@ def test_isolated_demo_sessions_and_reset(test_client):
         "ML Notebook Bundle",
         "Interview Guide",
     }
+    assert isinstance(d1["kpis"]["creator_net_payout_cents"], int)
+    assert isinstance(d1["kpis"]["gross_cents"], int)
     assert d1["kpis"]["bot_clicks_filtered"] > 0
-    assert abs(d1["kpis"]["creator_net_payout"] - round(d1["kpis"]["gross_revenue"] * 0.90, 2)) < 0.05
+    assert (
+        d1["kpis"]["creator_net_payout_cents"] + d1["kpis"]["zyrelyx_platform_fee_cents"]
+        == d1["kpis"]["gross_cents"]
+    )
 
     reset_resp = client.post("/api/v1/demo/reset", json={"session_id": "judge_alpha", "seed": 99})
     assert reset_resp.status_code == 200

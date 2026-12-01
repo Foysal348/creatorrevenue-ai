@@ -1,4 +1,4 @@
-"""Seeded simulator modeling Zyrelyx Superlink, Storefront, 90/10 payouts, and bot filtering."""
+"""Seeded simulator modeling LearnLab Zyrelyx storefront with integer-cent accounting."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import math
 import random
 from typing import Any
 
+from app.policy.rules import compute_platform_fee_cents
 
 ZYRELYX_PLATFORM_FEE_RATE = 0.10
 ZYRELYX_CREATOR_PAYOUT_RATE = 0.90
@@ -44,12 +45,15 @@ DEFAULT_PRODUCTS: list[dict[str, Any]] = [
         "sku": "LEARN-PY-01",
         "name": "Python Starter Kit",
         "category": "Digital Course",
-        "baseline_price": 29.0,
-        "cost": 3.0,
+        "baseline_price_cents": 2900,
+        "cost_cents": 300,
+        "min_price_cents": 1500,
+        "max_price_cents": 10000,
         "superlink_rank": 1,
         "base_visitors": 1450,
         "bot_rate": 0.06,
         "base_cvr": 0.038,
+        "refund_rate": 0.02,
         "elasticity_prior": -1.30,
         "optimal_multiplier": 0.925,
         "top_segment": "youtube_tech_learners",
@@ -58,12 +62,15 @@ DEFAULT_PRODUCTS: list[dict[str, Any]] = [
         "sku": "LEARN-ML-02",
         "name": "ML Notebook Bundle",
         "category": "Code & Notebooks",
-        "baseline_price": 49.0,
-        "cost": 5.0,
+        "baseline_price_cents": 4900,
+        "cost_cents": 500,
+        "min_price_cents": 2500,
+        "max_price_cents": 15000,
         "superlink_rank": 2,
         "base_visitors": 1120,
-        "bot_rate": 0.18,  # Elevated synthetic click anomaly to test Zyrelyx analytics integrity
+        "bot_rate": 0.18,  # Elevated synthetic click anomaly to test analytics integrity
         "base_cvr": 0.034,
+        "refund_rate": 0.02,
         "elasticity_prior": -1.15,
         "optimal_multiplier": 1.075,
         "top_segment": "x_ai_builders",
@@ -72,12 +79,15 @@ DEFAULT_PRODUCTS: list[dict[str, Any]] = [
         "sku": "LEARN-INT-03",
         "name": "Interview Guide",
         "category": "Study Guide",
-        "baseline_price": 39.0,
-        "cost": 4.0,
+        "baseline_price_cents": 3900,
+        "cost_cents": 400,
+        "min_price_cents": 2000,
+        "max_price_cents": 12000,
         "superlink_rank": 3,
         "base_visitors": 890,
         "bot_rate": 0.05,
         "base_cvr": 0.029,
+        "refund_rate": 0.02,
         "elasticity_prior": -0.95,
         "optimal_multiplier": 1.075,
         "top_segment": "linkedin_indie_founders",
@@ -87,15 +97,18 @@ DEFAULT_PRODUCTS: list[dict[str, Any]] = [
 
 @dataclass
 class SimulatedABResult:
-    """Outcome of a simulated Control vs Treatment A/B storefront test."""
+    """Outcome of a simulated Control vs Treatment A/B storefront test in integer cents."""
 
     visitors_per_arm: int
     control_conversions: int
     treatment_conversions: int
-    control_gross_revenue: float
-    treatment_gross_revenue: float
-    zyrelyx_fee_amount: float
-    creator_net_payout: float
+    control_gross_cents: int
+    treatment_gross_cents: int
+    zyrelyx_fee_cents: int
+    creator_net_payout_cents: int
+    refund_cents: int
+    variable_cost_cents: int
+    net_contribution_cents: int
     rpv_lift_pct: float
     p_value: float
     winner: str
@@ -108,13 +121,13 @@ def _normal_cdf(z: float) -> float:
 
 
 def generate_initial_storefront(seed: int = 42) -> dict[str, Any]:
-    """Generate deterministic initial Zyrelyx storefront & Superlink telemetry."""
+    """Generate deterministic initial LearnLab storefront & Superlink telemetry in integer cents."""
     rng = random.Random(seed)
     products: list[dict[str, Any]] = []
     total_visitors = 0
     total_bots = 0
     total_conversions = 0
-    total_gross = 0.0
+    total_gross_cents = 0
 
     for item in DEFAULT_PRODUCTS:
         jitter = rng.uniform(0.94, 1.06)
@@ -123,32 +136,35 @@ def generate_initial_storefront(seed: int = 42) -> dict[str, Any]:
         organic_visitors = max(1, raw_visitors - bot_clicks)
         cvr = item["base_cvr"] * rng.uniform(0.92, 1.08)
         conversions = max(1, int(round(organic_visitors * cvr)))
-        gross = round(conversions * item["baseline_price"], 2)
+        gross_cents = conversions * int(item["baseline_price_cents"])
 
         total_visitors += raw_visitors
         total_bots += bot_clicks
         total_conversions += conversions
-        total_gross += gross
+        total_gross_cents += gross_cents
 
         products.append(
             {
                 "sku": item["sku"],
                 "name": item["name"],
                 "category": item["category"],
-                "baseline_price": item["baseline_price"],
-                "current_price": item["baseline_price"],
-                "superlink_rank": item["superlink_rank"],
+                "baseline_price_cents": int(item["baseline_price_cents"]),
+                "current_price_cents": int(item["baseline_price_cents"]),
+                "cost_cents": int(item["cost_cents"]),
+                "min_price_cents": int(item["min_price_cents"]),
+                "max_price_cents": int(item["max_price_cents"]),
+                "superlink_rank": int(item["superlink_rank"]),
                 "visitors": raw_visitors,
                 "bot_clicks": bot_clicks,
                 "conversions": conversions,
-                "gross_revenue": gross,
-                "elasticity_prior": item["elasticity_prior"],
+                "gross_cents": gross_cents,
+                "elasticity_prior": float(item["elasticity_prior"]),
             }
         )
 
-    platform_fee = round(total_gross * ZYRELYX_PLATFORM_FEE_RATE, 2)
-    creator_net = round(total_gross - platform_fee, 2)
-    protected_hold = round(creator_net * 0.35, 2)
+    platform_fee_cents = compute_platform_fee_cents(total_gross_cents)
+    creator_net_cents = total_gross_cents - platform_fee_cents
+    protected_hold_cents = (creator_net_cents * 35) // 100
 
     segment_breakdown = []
     organic_total = max(1, total_visitors - total_bots)
@@ -168,10 +184,10 @@ def generate_initial_storefront(seed: int = 42) -> dict[str, Any]:
     return {
         "creator_handle": "LearnLab",
         "superlink_url": "https://zyrelyx.com/learnlab",
-        "gross_revenue": round(total_gross, 2),
-        "platform_fee_total": platform_fee,
-        "creator_net_payout": creator_net,
-        "protected_hold_amount": protected_hold,
+        "gross_cents": total_gross_cents,
+        "platform_fee_cents": platform_fee_cents,
+        "creator_net_cents": creator_net_cents,
+        "protected_hold_cents": protected_hold_cents,
         "total_visitors": total_visitors,
         "bot_clicks_filtered": total_bots,
         "total_conversions": total_conversions,
@@ -186,8 +202,9 @@ def generate_initial_storefront(seed: int = 42) -> dict[str, Any]:
 
 
 def true_conversion_probability(
-    baseline_price: float,
-    offered_price: float,
+    *,
+    baseline_price_cents: int,
+    offered_price_cents: int,
     elasticity: float,
     action_type: str,
     segment: str,
@@ -196,15 +213,17 @@ def true_conversion_probability(
 ) -> float:
     """Ground-truth demand curve used solely inside the simulator for A/B & benchmark runs."""
     seg = SEGMENT_PROFILES.get(segment, SEGMENT_PROFILES["youtube_tech_learners"])
-    ratio = max(0.5, offered_price / max(1.0, baseline_price))
+    ratio = max(0.5, offered_price_cents / max(1, baseline_price_cents))
     effective_elasticity = elasticity * seg["price_sensitivity"]
     demand_factor = ratio ** effective_elasticity
 
     action_boost = {
-        "price_optimization": 1.06,
-        "bundle_offer": 1.14 * seg["bundle_affinity"] / 1.15,
-        "superlink_reorder": 1.12 if superlink_rank > 1 else 1.04,
-        "checkout_offer": 1.09,
+        "NO_CHANGE": 1.00,
+        "PRICE_CHANGE": 1.03,
+        "price_optimization": 1.03,
+        "bundle_offer": 1.12 * seg["bundle_affinity"] / 1.15,
+        "superlink_reorder": 1.10 if superlink_rank > 1 else 1.03,
+        "checkout_offer": 1.07,
     }.get(action_type, 1.0)
 
     cvr = base_cvr * demand_factor * action_boost
@@ -213,9 +232,10 @@ def true_conversion_probability(
 
 def run_ab_experiment(
     *,
-    baseline_price: float,
-    current_price: float,
-    proposed_price: float,
+    baseline_price_cents: int,
+    current_price_cents: int,
+    proposed_price_cents: int,
+    cost_cents: int,
     elasticity: float,
     action_type: str,
     segment: str,
@@ -224,68 +244,74 @@ def run_ab_experiment(
     visitors_per_arm: int = 500,
     seed: int = 42,
 ) -> SimulatedABResult:
-    """Run a reproducible Control vs Treatment A/B experiment on the simulated storefront."""
+    """Run a reproducible Control vs Treatment A/B experiment using integer cents."""
     rng = random.Random(seed)
     p_control = true_conversion_probability(
-        baseline_price=baseline_price,
-        offered_price=current_price,
+        baseline_price_cents=baseline_price_cents,
+        offered_price_cents=current_price_cents,
         elasticity=elasticity,
-        action_type="price_optimization",
+        action_type="NO_CHANGE",
         segment=segment,
         superlink_rank=superlink_rank,
         base_cvr=base_cvr,
     )
     p_treatment = true_conversion_probability(
-        baseline_price=baseline_price,
-        offered_price=proposed_price,
+        baseline_price_cents=baseline_price_cents,
+        offered_price_cents=proposed_price_cents,
         elasticity=elasticity,
         action_type=action_type,
         segment=segment,
-        superlink_rank=1 if action_type == "superlink_reorder" else superlink_rank,
+        superlink_rank=superlink_rank,
         base_cvr=base_cvr,
     )
 
     control_conv = sum(1 for _ in range(visitors_per_arm) if rng.random() < p_control)
     treatment_conv = sum(1 for _ in range(visitors_per_arm) if rng.random() < p_treatment)
 
-    control_gross = round(control_conv * current_price, 2)
-    treatment_gross = round(treatment_conv * proposed_price, 2)
+    control_gross_cents = control_conv * current_price_cents
+    treatment_gross_cents = treatment_conv * proposed_price_cents
 
-    zyrelyx_fee = round(treatment_gross * ZYRELYX_PLATFORM_FEE_RATE, 2)
-    creator_net = round(treatment_gross - zyrelyx_fee, 2)
+    zyrelyx_fee_cents = compute_platform_fee_cents(treatment_gross_cents)
+    creator_net_payout_cents = treatment_gross_cents - zyrelyx_fee_cents
+    refund_cents = compute_platform_fee_cents(treatment_gross_cents, fee_bps=200)
+    variable_cost_cents = treatment_conv * cost_cents
+    net_contribution_cents = (
+        treatment_gross_cents - refund_cents - variable_cost_cents - zyrelyx_fee_cents
+    )
 
-    control_rpv = control_gross / max(1, visitors_per_arm)
-    treatment_rpv = treatment_gross / max(1, visitors_per_arm)
+    control_rpv = control_gross_cents / max(1, visitors_per_arm)
+    treatment_rpv = treatment_gross_cents / max(1, visitors_per_arm)
     rpv_lift_pct = (
         round(((treatment_rpv - control_rpv) / control_rpv) * 100.0, 2)
         if control_rpv > 0
         else 0.0
     )
 
-    # Two-proportion z-test on RPV-proxy conversion significance
     p_pool = (control_conv + treatment_conv) / max(1, 2 * visitors_per_arm)
     se = math.sqrt(max(1e-9, p_pool * (1.0 - p_pool) * (2.0 / max(1, visitors_per_arm))))
     z_score = abs((treatment_conv - control_conv) / max(1, visitors_per_arm)) / se
     p_value = round(max(0.0001, min(1.0, 2.0 * (1.0 - _normal_cdf(z_score)))), 4)
 
-    if treatment_gross > control_gross:
+    if treatment_gross_cents > control_gross_cents:
         winner = "treatment"
-    elif treatment_gross < control_gross:
+    elif treatment_gross_cents < control_gross_cents:
         winner = "control"
     else:
         winner = "tie"
 
-    # Normalized bandit reward in [0, 1] centered at 0.5 for zero lift
     bandit_reward = round(min(1.0, max(0.0, 0.5 + (rpv_lift_pct / 40.0))), 4)
 
     return SimulatedABResult(
         visitors_per_arm=visitors_per_arm,
         control_conversions=control_conv,
         treatment_conversions=treatment_conv,
-        control_gross_revenue=control_gross,
-        treatment_gross_revenue=treatment_gross,
-        zyrelyx_fee_amount=zyrelyx_fee,
-        creator_net_payout=creator_net,
+        control_gross_cents=control_gross_cents,
+        treatment_gross_cents=treatment_gross_cents,
+        zyrelyx_fee_cents=zyrelyx_fee_cents,
+        creator_net_payout_cents=creator_net_payout_cents,
+        refund_cents=refund_cents,
+        variable_cost_cents=variable_cost_cents,
+        net_contribution_cents=net_contribution_cents,
         rpv_lift_pct=rpv_lift_pct,
         p_value=p_value,
         winner=winner,

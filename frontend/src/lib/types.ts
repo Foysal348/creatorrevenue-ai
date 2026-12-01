@@ -21,15 +21,18 @@ export interface StorefrontProduct {
   sku: string;
   name: string;
   category: string;
-  baseline_price: number;
-  current_price: number;
+  baseline_price_cents: number;
+  current_price_cents: number;
+  cost_cents: number;
+  min_price_cents: number;
+  max_price_cents: number;
   superlink_rank: number;
   visitors: number;
   bot_clicks: number;
   organic_visitors: number;
   conversions: number;
   organic_cvr_pct: number;
-  gross_revenue: number;
+  gross_cents: number;
   elasticity_prior: number;
   is_simulated: boolean;
 }
@@ -55,11 +58,11 @@ export interface Proposal {
   target_segment: string;
   action_type: string;
   arm_id: string;
-  current_price: number;
-  proposed_price: number;
+  current_price_cents: number;
+  proposed_price_cents: number;
   price_delta_pct: number;
   projected_rpv_lift_pct: number;
-  projected_net_payout_delta: number;
+  projected_net_payout_delta_cents: number;
   confidence: number;
   rationale: string;
   guardrail_checks: Record<string, boolean>;
@@ -78,10 +81,13 @@ export interface ExperimentRun {
   visitors_per_arm: number;
   control_conversions: number;
   treatment_conversions: number;
-  control_gross_revenue: number;
-  treatment_gross_revenue: number;
-  zyrelyx_fee_amount: number;
-  creator_net_payout: number;
+  control_gross_cents: number;
+  treatment_gross_cents: number;
+  zyrelyx_fee_cents: number;
+  creator_net_payout_cents: number;
+  refund_cents: number;
+  variable_cost_cents: number;
+  net_contribution_cents: number;
   rpv_lift_pct: number;
   p_value: number;
   winner: string;
@@ -135,17 +141,17 @@ export interface DemoStateResponse {
     seed: number;
   };
   kpis: {
-    gross_revenue: number;
-    zyrelyx_platform_fee: number;
-    creator_net_payout: number;
-    protected_hold_amount: number;
+    gross_cents: number;
+    zyrelyx_platform_fee_cents: number;
+    creator_net_payout_cents: number;
+    protected_hold_cents: number;
     total_raw_visitors: number;
     bot_clicks_filtered: number;
     bot_traffic_pct: number;
     organic_visitors: number;
     total_conversions: number;
     organic_conversion_rate_pct: number;
-    net_rpv: number;
+    net_rpv_cents: number;
   };
   segments: Array<{
     segment: string;

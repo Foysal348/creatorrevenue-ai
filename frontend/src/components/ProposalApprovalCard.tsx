@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ExperimentRun, Proposal } from "@/lib/types";
-import { formatCurrency, formatPercent } from "@/lib/utils";
+import { formatCents, formatPercent } from "@/lib/utils";
 
 interface ProposalApprovalCardProps {
   proposal: Proposal | null;
@@ -66,7 +66,7 @@ export function ProposalApprovalCard({
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-bold text-emerald-400">
-                    {formatCurrency(proposal.current_price)} → {formatCurrency(proposal.proposed_price)}
+                    {formatCents(proposal.current_price_cents)} → {formatCents(proposal.proposed_price_cents)}
                   </div>
                   <div className="text-[11px] text-slate-400">
                     Delta {formatPercent(proposal.price_delta_pct, true)} · Confidence{" "}
@@ -87,7 +87,7 @@ export function ProposalApprovalCard({
                 <div className="rounded-md bg-slate-900/90 p-2.5 border border-slate-800">
                   <span className="text-slate-400 block text-[11px]">Est. Creator Net Delta (90%)</span>
                   <span className="font-semibold text-sky-300">
-                    {formatCurrency(proposal.projected_net_payout_delta)}
+                    {formatCents(proposal.projected_net_payout_delta_cents)}
                   </span>
                 </div>
               </div>
@@ -150,7 +150,7 @@ export function ProposalApprovalCard({
               Control {latestExperiment.control_conversions}/{latestExperiment.visitors_per_arm} vs Treatment{" "}
               {latestExperiment.treatment_conversions}/{latestExperiment.visitors_per_arm} · Realized Creator
               Net Payout (90%):{" "}
-              <strong className="text-white">{formatCurrency(latestExperiment.creator_net_payout)}</strong> (
+              <strong className="text-white">{formatCents(latestExperiment.creator_net_payout_cents)}</strong> (
               {formatPercent(latestExperiment.rpv_lift_pct, true)} RPV lift, p={latestExperiment.p_value})
             </p>
           </div>

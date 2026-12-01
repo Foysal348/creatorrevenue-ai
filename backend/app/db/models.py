@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for isolated demo sessions, jobs, traces, and experiments."""
+"""SQLAlchemy ORM models using integer cents for all monetary fields."""
 
 from datetime import datetime, timezone
 import uuid
@@ -18,7 +18,7 @@ def new_id(prefix: str) -> str:
 
 
 class DemoSession(Base):
-    """Isolated public demo session for a creator or hackathon judge."""
+    """Isolated public demo session (tenant) for a creator or hackathon judge."""
 
     __tablename__ = "demo_sessions"
 
@@ -27,10 +27,10 @@ class DemoSession(Base):
     superlink_url: Mapped[str] = mapped_column(String(255), default="https://zyrelyx.com/learnlab")
     seed: Mapped[int] = mapped_column(Integer, default=42)
     cycle_count: Mapped[int] = mapped_column(Integer, default=0)
-    gross_revenue: Mapped[float] = mapped_column(Float, default=0.0)
-    platform_fee_total: Mapped[float] = mapped_column(Float, default=0.0)
-    creator_net_payout: Mapped[float] = mapped_column(Float, default=0.0)
-    protected_hold_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    gross_cents: Mapped[int] = mapped_column(Integer, default=0)
+    platform_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    creator_net_cents: Mapped[int] = mapped_column(Integer, default=0)
+    protected_hold_cents: Mapped[int] = mapped_column(Integer, default=0)
     total_visitors: Mapped[int] = mapped_column(Integer, default=0)
     bot_clicks_filtered: Mapped[int] = mapped_column(Integer, default=0)
     total_conversions: Mapped[int] = mapped_column(Integer, default=0)
@@ -56,7 +56,7 @@ class DemoSession(Base):
 
 
 class StorefrontProduct(Base):
-    """Digital storefront product modeled after Zyrelyx Storefront & Superlink items."""
+    """Digital storefront product with integer-cent prices, costs, and bounds."""
 
     __tablename__ = "storefront_products"
 
@@ -67,14 +67,17 @@ class StorefrontProduct(Base):
     sku: Mapped[str] = mapped_column(String(32))
     name: Mapped[str] = mapped_column(String(120))
     category: Mapped[str] = mapped_column(String(64))
-    baseline_price: Mapped[float] = mapped_column(Float)
-    current_price: Mapped[float] = mapped_column(Float)
+    baseline_price_cents: Mapped[int] = mapped_column(Integer)
+    current_price_cents: Mapped[int] = mapped_column(Integer)
+    cost_cents: Mapped[int] = mapped_column(Integer, default=300)
+    min_price_cents: Mapped[int] = mapped_column(Integer, default=500)
+    max_price_cents: Mapped[int] = mapped_column(Integer, default=50000)
     superlink_rank: Mapped[int] = mapped_column(Integer, default=1)
     visitors: Mapped[int] = mapped_column(Integer, default=0)
     bot_clicks: Mapped[int] = mapped_column(Integer, default=0)
     conversions: Mapped[int] = mapped_column(Integer, default=0)
-    gross_revenue: Mapped[float] = mapped_column(Float, default=0.0)
-    elasticity_prior: Mapped[float] = mapped_column(Float, default=-1.35)
+    gross_cents: Mapped[int] = mapped_column(Integer, default=0)
+    elasticity_prior: Mapped[float] = mapped_column(Float, default=-1.20)
     is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
 
     session: Mapped["DemoSession"] = relationship(back_populates="products")
@@ -145,11 +148,11 @@ class Proposal(Base):
     target_segment: Mapped[str] = mapped_column(String(64))
     action_type: Mapped[str] = mapped_column(String(48))
     arm_id: Mapped[str] = mapped_column(String(64))
-    current_price: Mapped[float] = mapped_column(Float)
-    proposed_price: Mapped[float] = mapped_column(Float)
+    current_price_cents: Mapped[int] = mapped_column(Integer)
+    proposed_price_cents: Mapped[int] = mapped_column(Integer)
     price_delta_pct: Mapped[float] = mapped_column(Float)
     projected_rpv_lift_pct: Mapped[float] = mapped_column(Float)
-    projected_net_payout_delta: Mapped[float] = mapped_column(Float)
+    projected_net_payout_delta_cents: Mapped[int] = mapped_column(Integer)
     confidence: Mapped[float] = mapped_column(Float)
     rationale: Mapped[str] = mapped_column(Text)
     guardrail_checks: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -167,7 +170,7 @@ class Proposal(Base):
 
 
 class ExperimentRun(Base):
-    """Controlled simulated A/B test outcome feeding back into the Contextual Bandit."""
+    """Controlled simulated A/B test outcome with integer-cent accounting."""
 
     __tablename__ = "experiment_runs"
 
@@ -182,10 +185,13 @@ class ExperimentRun(Base):
     visitors_per_arm: Mapped[int] = mapped_column(Integer, default=500)
     control_conversions: Mapped[int] = mapped_column(Integer)
     treatment_conversions: Mapped[int] = mapped_column(Integer)
-    control_gross_revenue: Mapped[float] = mapped_column(Float)
-    treatment_gross_revenue: Mapped[float] = mapped_column(Float)
-    zyrelyx_fee_amount: Mapped[float] = mapped_column(Float)
-    creator_net_payout: Mapped[float] = mapped_column(Float)
+    control_gross_cents: Mapped[int] = mapped_column(Integer)
+    treatment_gross_cents: Mapped[int] = mapped_column(Integer)
+    zyrelyx_fee_cents: Mapped[int] = mapped_column(Integer)
+    creator_net_payout_cents: Mapped[int] = mapped_column(Integer)
+    refund_cents: Mapped[int] = mapped_column(Integer, default=0)
+    variable_cost_cents: Mapped[int] = mapped_column(Integer, default=0)
+    net_contribution_cents: Mapped[int] = mapped_column(Integer, default=0)
     rpv_lift_pct: Mapped[float] = mapped_column(Float)
     p_value: Mapped[float] = mapped_column(Float)
     winner: Mapped[str] = mapped_column(String(32))

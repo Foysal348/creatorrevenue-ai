@@ -1,4 +1,4 @@
-"""Strict Pydantic schemas for structured LangGraph agent outputs and API contracts."""
+"""Strict Pydantic schemas for structured LangGraph agent outputs using integer cents."""
 
 from pydantic import BaseModel, Field
 
@@ -16,18 +16,18 @@ class AudienceDiagnosis(BaseModel):
 
 
 class PricingProposalSchema(BaseModel):
-    """Structured output produced by the Pricing & Merchandising Agent."""
+    """Structured output produced by the Pricing & Merchandising Agent (integer cents)."""
 
     target_sku: str
     target_product_name: str
     target_segment: str
     action_type: str
     arm_id: str
-    current_price: float = Field(gt=0.0)
-    proposed_price: float = Field(gt=0.0)
+    current_price_cents: int = Field(gt=0)
+    proposed_price_cents: int = Field(gt=0)
     price_delta_pct: float
     projected_rpv_lift_pct: float
-    projected_net_payout_delta: float
+    projected_net_payout_delta_cents: int
     confidence: float = Field(ge=0.0, le=1.0)
     rationale: str
 
@@ -39,3 +39,4 @@ class VerificationResult(BaseModel):
     checks: dict[str, bool]
     feedback: str
     policy_notes: str
+    contribution_margin_bps: int = 0

@@ -14,6 +14,10 @@ export function formatCurrency(value: number): string {
   }).format(value);
 }
 
+export function formatCents(cents: number): string {
+  return formatCurrency(cents / 100);
+}
+
 export function formatPercent(value: number, signed = false): string {
   const prefix = signed && value > 0 ? "+" : "";
   return `${prefix}${value.toFixed(2)}%`;

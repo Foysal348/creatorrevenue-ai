@@ -1,4 +1,4 @@
-"""Isolated per-session Demo Mode workspace provisioning and state serialization."""
+"""Isolated per-session Demo Mode workspace provisioning using integer cents."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def sanitize_session_id(raw: str | None) -> str:
 
 
 def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSession:
-    """Return an existing isolated demo session or provision a fresh seeded storefront."""
+    """Return an existing isolated demo session or provision a fresh LearnLab storefront."""
     sid = sanitize_session_id(session_id)
     existing = db.get(DemoSession, sid)
     if existing is not None:
@@ -43,10 +43,10 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
         superlink_url=sim["superlink_url"],
         seed=seed,
         cycle_count=0,
-        gross_revenue=sim["gross_revenue"],
-        platform_fee_total=sim["platform_fee_total"],
-        creator_net_payout=sim["creator_net_payout"],
-        protected_hold_amount=sim["protected_hold_amount"],
+        gross_cents=sim["gross_cents"],
+        platform_fee_cents=sim["platform_fee_cents"],
+        creator_net_cents=sim["creator_net_cents"],
+        protected_hold_cents=sim["protected_hold_cents"],
         total_visitors=sim["total_visitors"],
         bot_clicks_filtered=sim["bot_clicks_filtered"],
         total_conversions=sim["total_conversions"],
@@ -61,13 +61,16 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
                 sku=prod["sku"],
                 name=prod["name"],
                 category=prod["category"],
-                baseline_price=prod["baseline_price"],
-                current_price=prod["current_price"],
+                baseline_price_cents=prod["baseline_price_cents"],
+                current_price_cents=prod["current_price_cents"],
+                cost_cents=prod["cost_cents"],
+                min_price_cents=prod["min_price_cents"],
+                max_price_cents=prod["max_price_cents"],
                 superlink_rank=prod["superlink_rank"],
                 visitors=prod["visitors"],
                 bot_clicks=prod["bot_clicks"],
                 conversions=prod["conversions"],
-                gross_revenue=prod["gross_revenue"],
+                gross_cents=prod["gross_cents"],
                 elasticity_prior=prod["elasticity_prior"],
                 is_simulated=True,
             )
@@ -116,11 +119,11 @@ def serialize_proposal(proposal: Proposal) -> dict:
         "target_segment": proposal.target_segment,
         "action_type": proposal.action_type,
         "arm_id": proposal.arm_id,
-        "current_price": proposal.current_price,
-        "proposed_price": proposal.proposed_price,
+        "current_price_cents": proposal.current_price_cents,
+        "proposed_price_cents": proposal.proposed_price_cents,
         "price_delta_pct": proposal.price_delta_pct,
         "projected_rpv_lift_pct": proposal.projected_rpv_lift_pct,
-        "projected_net_payout_delta": proposal.projected_net_payout_delta,
+        "projected_net_payout_delta_cents": proposal.projected_net_payout_delta_cents,
         "confidence": proposal.confidence,
         "rationale": proposal.rationale,
         "guardrail_checks": proposal.guardrail_checks,
@@ -141,10 +144,13 @@ def serialize_experiment(exp: ExperimentRun) -> dict:
         "visitors_per_arm": exp.visitors_per_arm,
         "control_conversions": exp.control_conversions,
         "treatment_conversions": exp.treatment_conversions,
-        "control_gross_revenue": exp.control_gross_revenue,
-        "treatment_gross_revenue": exp.treatment_gross_revenue,
-        "zyrelyx_fee_amount": exp.zyrelyx_fee_amount,
-        "creator_net_payout": exp.creator_net_payout,
+        "control_gross_cents": exp.control_gross_cents,
+        "treatment_gross_cents": exp.treatment_gross_cents,
+        "zyrelyx_fee_cents": exp.zyrelyx_fee_cents,
+        "creator_net_payout_cents": exp.creator_net_payout_cents,
+        "refund_cents": exp.refund_cents,
+        "variable_cost_cents": exp.variable_cost_cents,
+        "net_contribution_cents": exp.net_contribution_cents,
         "rpv_lift_pct": exp.rpv_lift_pct,
         "p_value": exp.p_value,
         "winner": exp.winner,
@@ -221,14 +227,14 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
 
     organic_visitors = max(1, session.total_visitors - session.bot_clicks_filtered)
     organic_cvr_pct = round((session.total_conversions / organic_visitors) * 100.0, 2)
-    rpv = round(session.creator_net_payout / organic_visitors, 2)
+    net_rpv_cents = int(round(session.creator_net_cents / organic_visitors))
     bot_pct = round((session.bot_clicks_filtered / max(1, session.total_visitors)) * 100.0, 2)
 
     return {
         "session_id": session.session_id,
         "is_simulated": True,
         "simulation_notice": (
-            "SIMULATED STOREFRONT ENVIRONMENT — All storefront traffic, conversions, "
+            "SIMULATION — All LearnLab storefront traffic, conversions, "
             "90/10 Zyrelyx payout calculations, and A/B test outcomes shown in Demo Mode are generated "
             "by a reproducible simulator."
         ),
@@ -241,17 +247,17 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
             "seed": session.seed,
         },
         "kpis": {
-            "gross_revenue": round(session.gross_revenue, 2),
-            "zyrelyx_platform_fee": round(session.platform_fee_total, 2),
-            "creator_net_payout": round(session.creator_net_payout, 2),
-            "protected_hold_amount": round(session.protected_hold_amount, 2),
+            "gross_cents": session.gross_cents,
+            "zyrelyx_platform_fee_cents": session.platform_fee_cents,
+            "creator_net_payout_cents": session.creator_net_cents,
+            "protected_hold_cents": session.protected_hold_cents,
             "total_raw_visitors": session.total_visitors,
             "bot_clicks_filtered": session.bot_clicks_filtered,
             "bot_traffic_pct": bot_pct,
             "organic_visitors": organic_visitors,
             "total_conversions": session.total_conversions,
             "organic_conversion_rate_pct": organic_cvr_pct,
-            "net_rpv": rpv,
+            "net_rpv_cents": net_rpv_cents,
         },
         "segments": (session.telemetry_snapshot or {}).get("segments", []),
         "products": [
@@ -260,15 +266,18 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
                 "sku": p.sku,
                 "name": p.name,
                 "category": p.category,
-                "baseline_price": p.baseline_price,
-                "current_price": p.current_price,
+                "baseline_price_cents": p.baseline_price_cents,
+                "current_price_cents": p.current_price_cents,
+                "cost_cents": p.cost_cents,
+                "min_price_cents": p.min_price_cents,
+                "max_price_cents": p.max_price_cents,
                 "superlink_rank": p.superlink_rank,
                 "visitors": p.visitors,
                 "bot_clicks": p.bot_clicks,
                 "organic_visitors": max(1, p.visitors - p.bot_clicks),
                 "conversions": p.conversions,
                 "organic_cvr_pct": round((p.conversions / max(1, p.visitors - p.bot_clicks)) * 100.0, 2),
-                "gross_revenue": p.gross_revenue,
+                "gross_cents": p.gross_cents,
                 "elasticity_prior": p.elasticity_prior,
                 "is_simulated": p.is_simulated,
             }

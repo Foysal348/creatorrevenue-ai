@@ -4,7 +4,7 @@ import { Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DemoStateResponse } from "@/lib/types";
-import { formatCurrency, formatPercent } from "@/lib/utils";
+import { formatCents, formatPercent } from "@/lib/utils";
 
 export function StorefrontOverviewPanel({ state }: { state: DemoStateResponse }) {
   return (
@@ -13,10 +13,10 @@ export function StorefrontOverviewPanel({ state }: { state: DemoStateResponse })
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-sky-400" />
-            Zyrelyx Superlink & Storefront SKUs (Simulated)
+            LearnLab Superlink & Storefront SKUs (Simulated)
           </CardTitle>
           <CardDescription>
-            Live product pricing, bot-filtered organic conversion rates, and Superlink rank
+            Live product pricing in integer cents, bot-filtered organic conversion rates, and Superlink rank
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -43,10 +43,10 @@ export function StorefrontOverviewPanel({ state }: { state: DemoStateResponse })
                       </div>
                     </td>
                     <td className="py-2.5 pr-2">
-                      <span className="font-semibold text-white">{formatCurrency(prod.current_price)}</span>
-                      {prod.current_price !== prod.baseline_price && (
+                      <span className="font-semibold text-white">{formatCents(prod.current_price_cents)}</span>
+                      {prod.current_price_cents !== prod.baseline_price_cents && (
                         <span className="block text-[10px] text-emerald-400">
-                          Base {formatCurrency(prod.baseline_price)}
+                          Base {formatCents(prod.baseline_price_cents)}
                         </span>
                       )}
                     </td>
@@ -57,7 +57,7 @@ export function StorefrontOverviewPanel({ state }: { state: DemoStateResponse })
                       </Badge>
                     </td>
                     <td className="py-2.5 text-right font-semibold text-emerald-300">
-                      {formatCurrency(prod.gross_revenue)}
+                      {formatCents(prod.gross_cents)}
                     </td>
                   </tr>
                 ))}

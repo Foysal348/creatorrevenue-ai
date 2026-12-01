@@ -1,4 +1,4 @@
-"""Persistent optimization job runner and human-approved A/B execution service."""
+"""Persistent optimization job runner and integer-cent human-approved A/B execution."""
 
 from __future__ import annotations
 
@@ -21,11 +21,8 @@ from app.db.models import (
 )
 from app.llm.adapter import LLMAdapter
 from app.ml.bandit import build_context_vector, update_arm_posterior
-from app.simulation.engine import (
-    SEGMENT_PROFILES,
-    ZYRELYX_PLATFORM_FEE_RATE,
-    run_ab_experiment,
-)
+from app.policy.rules import compute_platform_fee_cents, evaluate_price_policy
+from app.simulation.engine import SEGMENT_PROFILES, run_ab_experiment
 
 logger = logging.getLogger(__name__)
 
@@ -92,13 +89,16 @@ def execute_optimization_job(
                 "sku": p.sku,
                 "name": p.name,
                 "category": p.category,
-                "baseline_price": p.baseline_price,
-                "current_price": p.current_price,
+                "baseline_price_cents": p.baseline_price_cents,
+                "current_price_cents": p.current_price_cents,
+                "cost_cents": p.cost_cents,
+                "min_price_cents": p.min_price_cents,
+                "max_price_cents": p.max_price_cents,
                 "superlink_rank": p.superlink_rank,
                 "visitors": p.visitors,
                 "bot_clicks": p.bot_clicks,
                 "conversions": p.conversions,
-                "gross_revenue": p.gross_revenue,
+                "gross_cents": p.gross_cents,
                 "elasticity_prior": p.elasticity_prior,
             }
             for p in products
@@ -163,12 +163,12 @@ def execute_optimization_job(
                 target_segment=proposal_data["target_segment"],
                 action_type=proposal_data["action_type"],
                 arm_id=proposal_data["arm_id"],
-                current_price=proposal_data["current_price"],
-                proposed_price=proposal_data["proposed_price"],
-                price_delta_pct=proposal_data["price_delta_pct"],
-                projected_rpv_lift_pct=proposal_data["projected_rpv_lift_pct"],
-                projected_net_payout_delta=proposal_data["projected_net_payout_delta"],
-                confidence=proposal_data["confidence"],
+                current_price_cents=int(proposal_data["current_price_cents"]),
+                proposed_price_cents=int(proposal_data["proposed_price_cents"]),
+                price_delta_pct=float(proposal_data["price_delta_pct"]),
+                projected_rpv_lift_pct=float(proposal_data["projected_rpv_lift_pct"]),
+                projected_net_payout_delta_cents=int(proposal_data["projected_net_payout_delta_cents"]),
+                confidence=float(proposal_data["confidence"]),
                 rationale=proposal_data["rationale"],
                 guardrail_checks=verification_data.get("checks", {}),
                 revision_count=int(final_state.get("revision_count", 0)),
@@ -207,7 +207,7 @@ def decide_on_proposal(
     decision: str,
     visitors_per_arm: int = 500,
 ) -> tuple[Proposal, ExperimentRun | None]:
-    """Handle human-in-the-loop approval/rejection and execute closed-loop A/B + bandit update."""
+    """Handle human-in-the-loop approval/rejection, enforcing §06 policy again at apply."""
     proposal = db.get(Proposal, proposal_id)
     if proposal is None:
         raise KeyError(f"Proposal '{proposal_id}' not found")
@@ -239,13 +239,28 @@ def decide_on_proposal(
     if demo_session is None or product is None:
         raise KeyError("Associated demo session or storefront product missing")
 
+    # Enforce deterministic §06 policy again in transaction at apply time
+    policy = evaluate_price_policy(
+        baseline_price_cents=product.baseline_price_cents,
+        current_price_cents=product.current_price_cents,
+        proposed_price_cents=proposal.proposed_price_cents,
+        cost_cents=product.cost_cents,
+        min_price_cents=product.min_price_cents,
+        max_price_cents=product.max_price_cents,
+        confidence=proposal.confidence,
+        rationale=proposal.rationale,
+    )
+    if not policy.passed:
+        raise ValueError(policy.feedback)
+
     organic_visitors = max(1, product.visitors - product.bot_clicks)
     base_cvr = product.conversions / organic_visitors
 
     ab = run_ab_experiment(
-        baseline_price=product.baseline_price,
-        current_price=product.current_price,
-        proposed_price=proposal.proposed_price,
+        baseline_price_cents=product.baseline_price_cents,
+        current_price_cents=product.current_price_cents,
+        proposed_price_cents=proposal.proposed_price_cents,
+        cost_cents=product.cost_cents,
         elasticity=product.elasticity_prior,
         action_type=proposal.action_type,
         segment=proposal.target_segment,
@@ -262,10 +277,13 @@ def decide_on_proposal(
         visitors_per_arm=ab.visitors_per_arm,
         control_conversions=ab.control_conversions,
         treatment_conversions=ab.treatment_conversions,
-        control_gross_revenue=ab.control_gross_revenue,
-        treatment_gross_revenue=ab.treatment_gross_revenue,
-        zyrelyx_fee_amount=ab.zyrelyx_fee_amount,
-        creator_net_payout=ab.creator_net_payout,
+        control_gross_cents=ab.control_gross_cents,
+        treatment_gross_cents=ab.treatment_gross_cents,
+        zyrelyx_fee_cents=ab.zyrelyx_fee_cents,
+        creator_net_payout_cents=ab.creator_net_payout_cents,
+        refund_cents=ab.refund_cents,
+        variable_cost_cents=ab.variable_cost_cents,
+        net_contribution_cents=ab.net_contribution_cents,
         rpv_lift_pct=ab.rpv_lift_pct,
         p_value=ab.p_value,
         winner=ab.winner,
@@ -274,31 +292,21 @@ def decide_on_proposal(
     )
     db.add(exp)
 
-    # Apply storefront state updates & Zyrelyx 90/10 payout math
-    if ab.winner == "treatment":
-        product.current_price = proposal.proposed_price
-        if proposal.action_type == "superlink_reorder":
-            product.superlink_rank = 1
+    if ab.winner == "treatment" and proposal.action_type != "NO_CHANGE":
+        product.current_price_cents = proposal.proposed_price_cents
 
     product.visitors += ab.visitors_per_arm
     product.conversions += ab.treatment_conversions
-    product.gross_revenue = round(product.gross_revenue + ab.treatment_gross_revenue, 2)
+    product.gross_cents += ab.treatment_gross_cents
 
     demo_session.cycle_count += 1
     demo_session.total_visitors += ab.visitors_per_arm
     demo_session.total_conversions += ab.treatment_conversions
-    demo_session.gross_revenue = round(demo_session.gross_revenue + ab.treatment_gross_revenue, 2)
-    demo_session.platform_fee_total = round(
-        demo_session.gross_revenue * ZYRELYX_PLATFORM_FEE_RATE, 2
-    )
-    demo_session.creator_net_payout = round(
-        demo_session.gross_revenue - demo_session.platform_fee_total, 2
-    )
-    demo_session.protected_hold_amount = round(
-        demo_session.protected_hold_amount + ab.creator_net_payout, 2
-    )
+    demo_session.gross_cents += ab.treatment_gross_cents
+    demo_session.platform_fee_cents = compute_platform_fee_cents(demo_session.gross_cents)
+    demo_session.creator_net_cents = demo_session.gross_cents - demo_session.platform_fee_cents
+    demo_session.protected_hold_cents += ab.creator_net_payout_cents
 
-    # Closed-loop Contextual Bandit posterior update
     arm = (
         db.query(BanditArmState)
         .filter(
@@ -312,8 +320,8 @@ def decide_on_proposal(
             proposal.target_segment, SEGMENT_PROFILES["youtube_tech_learners"]
         )["price_sensitivity"]
         ctx = build_context_vector(
-            current_price=proposal.current_price,
-            baseline_price=product.baseline_price,
+            current_price_cents=proposal.current_price_cents,
+            baseline_price_cents=product.baseline_price_cents,
             bot_ratio=product.bot_clicks / max(1, product.visitors),
             organic_cvr=base_cvr,
             segment_sensitivity=seg_sens,
@@ -351,7 +359,7 @@ def decide_on_proposal(
                 status="completed",
                 summary=(
                     f"Simulated A/B test finished ({ab.winner}): "
-                    f"${ab.creator_net_payout:.2f} creator net payout (90%), "
+                    f"${ab.creator_net_payout_cents / 100:.2f} creator net payout (90%), "
                     f"{ab.rpv_lift_pct:+.2f}% RPV lift, bandit posteriors updated."
                 ),
                 payload={"experiment_id": exp.experiment_id, "rpv_lift_pct": ab.rpv_lift_pct},
