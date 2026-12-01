@@ -1,0 +1,74 @@
+"""Tests for provider-independent LLM failover and sliding-window rate limiting."""
+
+from pydantic import BaseModel
+
+from app.core.cache import shared_cache
+from app.core.rate_limit import SlidingWindowRateLimiter
+from app.llm.adapter import DeterministicFallbackAdapter, GeminiLLMAdapter
+from app.main import rate_limiter
+
+
+class SampleSchema(BaseModel):
+    message: str
+    score: float
+
+
+def test_gemini_adapter_fails_over_to_flash_lite(monkeypatch):
+    shared_cache.clear()
+    calls: list[str] = []
+
+    adapter = GeminiLLMAdapter(
+        api_key="fake-key",
+        primary_model="gemini-2.5-flash",
+        fallback_model="gemini-2.5-flash-lite",
+    )
+
+    def fake_invoke(model_name: str, prompt: str, schema_model):
+        calls.append(model_name)
+        if model_name == "gemini-2.5-flash":
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+        return SampleSchema(message="ok from flash-lite", score=0.91)
+
+    monkeypatch.setattr(adapter, "_invoke_model", fake_invoke)
+
+    result = adapter.generate_structured(
+        prompt="test failover",
+        schema_model=SampleSchema,
+        fallback_factory=lambda: SampleSchema(message="deterministic", score=0.5),
+    )
+
+    assert calls == ["gemini-2.5-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    assert result.model == "gemini-2.5-flash-lite"
+    assert result.fallback_used is True
+    assert result.data.message == "ok from flash-lite"
+
+
+def test_deterministic_adapter_used_without_key():
+    adapter = DeterministicFallbackAdapter(reason="missing_gemini_api_key")
+    result = adapter.generate_structured(
+        prompt="hello",
+        schema_model=SampleSchema,
+        fallback_factory=lambda: SampleSchema(message="local", score=0.8),
+    )
+    assert result.provider == "deterministic_fallback"
+    assert result.fallback_used is True
+    assert result.data.message == "local"
+
+
+def test_sliding_window_rate_limiter_unit_and_middleware(test_client, monkeypatch):
+    limiter = SlidingWindowRateLimiter(max_requests=2, window_seconds=60)
+    assert limiter.check("client-1")[0] is True
+    assert limiter.check("client-1")[0] is True
+    allowed, _, retry_after = limiter.check("client-1")
+    assert allowed is False
+    assert retry_after >= 1
+
+    client, _ = test_client
+    monkeypatch.setattr(rate_limiter, "max_requests", 2)
+    rate_limiter.reset()
+
+    assert client.get("/api/v1/demo/state?session_id=rate_test").status_code == 200
+    assert client.get("/api/v1/demo/state?session_id=rate_test").status_code == 200
+    blocked = client.get("/api/v1/demo/state?session_id=rate_test")
+    assert blocked.status_code == 429
+    assert blocked.json()["retryable"] is True

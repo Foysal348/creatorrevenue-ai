@@ -1,0 +1,221 @@
+"""SQLAlchemy ORM models for isolated demo sessions, jobs, traces, and experiments."""
+
+from datetime import datetime, timezone
+import uuid
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}_{uuid.uuid4().hex[:12]}"
+
+
+class DemoSession(Base):
+    """Isolated public demo session for a creator or hackathon judge."""
+
+    __tablename__ = "demo_sessions"
+
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    creator_handle: Mapped[str] = mapped_column(String(64), default="@aria_builds")
+    superlink_url: Mapped[str] = mapped_column(String(255), default="https://zyrelyx.com/aria_builds")
+    seed: Mapped[int] = mapped_column(Integer, default=42)
+    cycle_count: Mapped[int] = mapped_column(Integer, default=0)
+    gross_revenue: Mapped[float] = mapped_column(Float, default=0.0)
+    platform_fee_total: Mapped[float] = mapped_column(Float, default=0.0)
+    creator_net_payout: Mapped[float] = mapped_column(Float, default=0.0)
+    protected_hold_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    total_visitors: Mapped[int] = mapped_column(Integer, default=0)
+    bot_clicks_filtered: Mapped[int] = mapped_column(Integer, default=0)
+    total_conversions: Mapped[int] = mapped_column(Integer, default=0)
+    telemetry_snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    products: Mapped[list["StorefrontProduct"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
+    jobs: Mapped[list["OptimizationJob"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
+    proposals: Mapped[list["Proposal"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
+    experiments: Mapped[list["ExperimentRun"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
+    bandit_arms: Mapped[list["BanditArmState"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
+
+
+class StorefrontProduct(Base):
+    """Digital storefront product modeled after Zyrelyx Storefront & Superlink items."""
+
+    __tablename__ = "storefront_products"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("prod"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    sku: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(120))
+    category: Mapped[str] = mapped_column(String(64))
+    baseline_price: Mapped[float] = mapped_column(Float)
+    current_price: Mapped[float] = mapped_column(Float)
+    superlink_rank: Mapped[int] = mapped_column(Integer, default=1)
+    visitors: Mapped[int] = mapped_column(Integer, default=0)
+    bot_clicks: Mapped[int] = mapped_column(Integer, default=0)
+    conversions: Mapped[int] = mapped_column(Integer, default=0)
+    gross_revenue: Mapped[float] = mapped_column(Float, default=0.0)
+    elasticity_prior: Mapped[float] = mapped_column(Float, default=-1.35)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    session: Mapped["DemoSession"] = relationship(back_populates="products")
+
+
+class OptimizationJob(Base):
+    """Persistent async optimization job avoiding Vercel 120s gateway timeouts."""
+
+    __tablename__ = "optimization_jobs"
+
+    job_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("job"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(32), default="queued", index=True)
+    current_step: Mapped[str] = mapped_column(String(64), default="queued")
+    focus_product_sku: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    llm_metadata: Mapped[dict] = mapped_column(JSON, default=dict)
+    result_summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    session: Mapped["DemoSession"] = relationship(back_populates="jobs")
+    traces: Mapped[list["AgentTrace"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan", order_by="AgentTrace.sequence"
+    )
+    proposal: Mapped["Proposal | None"] = relationship(
+        back_populates="job", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class AgentTrace(Base):
+    """Auditable step-by-step trace emitted by LangGraph agents."""
+
+    __tablename__ = "agent_traces"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("trace"))
+    job_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("optimization_jobs.job_id", ondelete="CASCADE"), index=True
+    )
+    sequence: Mapped[int] = mapped_column(Integer)
+    agent_name: Mapped[str] = mapped_column(String(48))
+    status: Mapped[str] = mapped_column(String(32))
+    summary: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    job: Mapped["OptimizationJob"] = relationship(back_populates="traces")
+
+
+class Proposal(Base):
+    """Verified monetization action awaiting or resolved by creator approval."""
+
+    __tablename__ = "proposals"
+
+    proposal_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("prop"))
+    job_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("optimization_jobs.job_id", ondelete="CASCADE"), unique=True
+    )
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    target_sku: Mapped[str] = mapped_column(String(32))
+    target_product_name: Mapped[str] = mapped_column(String(120))
+    target_segment: Mapped[str] = mapped_column(String(64))
+    action_type: Mapped[str] = mapped_column(String(48))
+    arm_id: Mapped[str] = mapped_column(String(64))
+    current_price: Mapped[float] = mapped_column(Float)
+    proposed_price: Mapped[float] = mapped_column(Float)
+    price_delta_pct: Mapped[float] = mapped_column(Float)
+    projected_rpv_lift_pct: Mapped[float] = mapped_column(Float)
+    projected_net_payout_delta: Mapped[float] = mapped_column(Float)
+    confidence: Mapped[float] = mapped_column(Float)
+    rationale: Mapped[str] = mapped_column(Text)
+    guardrail_checks: Mapped[dict] = mapped_column(JSON, default=dict)
+    revision_count: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(32), default="awaiting_approval", index=True)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    job: Mapped["OptimizationJob"] = relationship(back_populates="proposal")
+    session: Mapped["DemoSession"] = relationship(back_populates="proposals")
+    experiment: Mapped["ExperimentRun | None"] = relationship(
+        back_populates="proposal", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class ExperimentRun(Base):
+    """Controlled simulated A/B test outcome feeding back into the Contextual Bandit."""
+
+    __tablename__ = "experiment_runs"
+
+    experiment_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("exp"))
+    proposal_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("proposals.proposal_id", ondelete="CASCADE"), unique=True
+    )
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    arm_id: Mapped[str] = mapped_column(String(64))
+    visitors_per_arm: Mapped[int] = mapped_column(Integer, default=500)
+    control_conversions: Mapped[int] = mapped_column(Integer)
+    treatment_conversions: Mapped[int] = mapped_column(Integer)
+    control_gross_revenue: Mapped[float] = mapped_column(Float)
+    treatment_gross_revenue: Mapped[float] = mapped_column(Float)
+    zyrelyx_fee_amount: Mapped[float] = mapped_column(Float)
+    creator_net_payout: Mapped[float] = mapped_column(Float)
+    rpv_lift_pct: Mapped[float] = mapped_column(Float)
+    p_value: Mapped[float] = mapped_column(Float)
+    winner: Mapped[str] = mapped_column(String(32))
+    bandit_reward: Mapped[float] = mapped_column(Float)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    proposal: Mapped["Proposal"] = relationship(back_populates="experiment")
+    session: Mapped["DemoSession"] = relationship(back_populates="experiments")
+
+
+class BanditArmState(Base):
+    """Persistent Contextual Bandit + Thompson Sampling posterior parameters per session."""
+
+    __tablename__ = "bandit_arm_states"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("arm"))
+    session_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("demo_sessions.session_id", ondelete="CASCADE"), index=True
+    )
+    arm_id: Mapped[str] = mapped_column(String(64))
+    label: Mapped[str] = mapped_column(String(120))
+    action_type: Mapped[str] = mapped_column(String(48))
+    price_multiplier: Mapped[float] = mapped_column(Float, default=1.0)
+    alpha: Mapped[float] = mapped_column(Float, default=2.0)
+    beta: Mapped[float] = mapped_column(Float, default=2.0)
+    pulls: Mapped[int] = mapped_column(Integer, default=0)
+    total_reward: Mapped[float] = mapped_column(Float, default=0.0)
+    linucb_a: Mapped[list] = mapped_column(JSON, default=list)
+    linucb_b: Mapped[list] = mapped_column(JSON, default=list)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    session: Mapped["DemoSession"] = relationship(back_populates="bandit_arms")

@@ -1,0 +1,197 @@
+"""Provider-independent LLM adapter with Gemini Flash -> Flash-Lite failover."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+import hashlib
+import json
+import logging
+from typing import Callable, Type, TypeVar
+
+from pydantic import BaseModel
+
+from app.core.cache import shared_cache
+from app.core.config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
+T = TypeVar("T", bound=BaseModel)
+
+
+@dataclass
+class LLMCallResult:
+    """Structured LLM response bundled with provider/model/fallback metadata."""
+
+    data: BaseModel
+    provider: str
+    model: str
+    fallback_used: bool
+    cached: bool = False
+    reason: str | None = None
+
+    def metadata(self) -> dict:
+        return {
+            "provider": self.provider,
+            "model": self.model,
+            "fallback_used": self.fallback_used,
+            "cached": self.cached,
+            "reason": self.reason,
+        }
+
+
+class LLMAdapter(ABC):
+    """Provider-independent interface for structured agent outputs."""
+
+    @abstractmethod
+    def generate_structured(
+        self,
+        prompt: str,
+        schema_model: Type[T],
+        fallback_factory: Callable[[], T],
+        cache_key_prefix: str = "llm",
+    ) -> LLMCallResult:
+        """Generate a validated Pydantic object with resilience fallback."""
+
+
+class DeterministicFallbackAdapter(LLMAdapter):
+    """Offline deterministic adapter used when no cloud LLM API key is configured."""
+
+    def __init__(self, reason: str = "no_api_key_configured") -> None:
+        self.reason = reason
+
+    def generate_structured(
+        self,
+        prompt: str,
+        schema_model: Type[T],
+        fallback_factory: Callable[[], T],
+        cache_key_prefix: str = "llm",
+    ) -> LLMCallResult:
+        obj = fallback_factory()
+        return LLMCallResult(
+            data=obj,
+            provider="deterministic_fallback",
+            model="local-policy-engine",
+            fallback_used=True,
+            cached=False,
+            reason=self.reason,
+        )
+
+
+class GeminiLLMAdapter(LLMAdapter):
+    """Google Gemini adapter supporting primary -> fallback model failover and caching."""
+
+    def __init__(
+        self,
+        api_key: str,
+        primary_model: str = "gemini-2.5-flash",
+        fallback_model: str = "gemini-2.5-flash-lite",
+        timeout_seconds: int = 20,
+        cache_ttl_seconds: int = 120,
+        client_factory: Callable | None = None,
+    ) -> None:
+        self.api_key = api_key
+        self.primary_model = primary_model
+        self.fallback_model = fallback_model
+        self.timeout_seconds = timeout_seconds
+        self.cache_ttl_seconds = cache_ttl_seconds
+        self._client_factory = client_factory
+
+    def _get_client(self):
+        if self._client_factory is not None:
+            return self._client_factory(self.api_key)
+        from google import genai
+
+        return genai.Client(api_key=self.api_key)
+
+    def _invoke_model(self, model_name: str, prompt: str, schema_model: Type[T]) -> T:
+        from google.genai import types
+
+        client = self._get_client()
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema_model,
+                temperature=0.2,
+            ),
+        )
+        raw_text = getattr(response, "text", None)
+        if not raw_text:
+            raise ValueError(f"Empty response from model {model_name}")
+        return schema_model.model_validate_json(raw_text)
+
+    def generate_structured(
+        self,
+        prompt: str,
+        schema_model: Type[T],
+        fallback_factory: Callable[[], T],
+        cache_key_prefix: str = "llm",
+    ) -> LLMCallResult:
+        digest = hashlib.sha256(f"{cache_key_prefix}:{schema_model.__name__}:{prompt}".encode()).hexdigest()[:24]
+        cache_key = f"llm:{digest}"
+        cached_payload = shared_cache.get(cache_key)
+        if cached_payload is not None:
+            model_used, raw_json = cached_payload
+            return LLMCallResult(
+                data=schema_model.model_validate_json(raw_json),
+                provider="gemini",
+                model=model_used,
+                fallback_used=model_used != self.primary_model,
+                cached=True,
+                reason="cache_hit",
+            )
+
+        models_to_try = [self.primary_model]
+        if self.fallback_model and self.fallback_model != self.primary_model:
+            models_to_try.append(self.fallback_model)
+
+        last_error: str | None = None
+        for idx, model_name in enumerate(models_to_try):
+            # Retry primary once on transient errors before failing over
+            attempts = 2 if idx == 0 else 1
+            for attempt in range(attempts):
+                try:
+                    parsed = self._invoke_model(model_name, prompt, schema_model)
+                    shared_cache.set(
+                        cache_key,
+                        (model_name, parsed.model_dump_json()),
+                        ttl=self.cache_ttl_seconds,
+                    )
+                    return LLMCallResult(
+                        data=parsed,
+                        provider="gemini",
+                        model=model_name,
+                        fallback_used=idx > 0,
+                        cached=False,
+                        reason=last_error if idx > 0 else "primary_ok",
+                    )
+                except Exception as exc:
+                    last_error = f"{model_name} attempt {attempt + 1} failed: {exc}"
+                    logger.warning(last_error)
+
+        # Final resilient fallback so Demo Mode never fails on quota/network outage
+        obj = fallback_factory()
+        return LLMCallResult(
+            data=obj,
+            provider="deterministic_fallback",
+            model="local-policy-engine",
+            fallback_used=True,
+            cached=False,
+            reason=last_error or "cloud_models_unavailable",
+        )
+
+
+def get_llm_adapter(settings: Settings | None = None) -> LLMAdapter:
+    """Factory returning the configured provider-independent LLM adapter."""
+    cfg = settings or get_settings()
+    if cfg.llm_provider.lower() == "gemini" and cfg.gemini_api_key:
+        return GeminiLLMAdapter(
+            api_key=cfg.gemini_api_key,
+            primary_model=cfg.llm_primary_model,
+            fallback_model=cfg.llm_fallback_model,
+            timeout_seconds=cfg.llm_timeout_seconds,
+            cache_ttl_seconds=cfg.cache_ttl_seconds,
+        )
+    reason = "missing_gemini_api_key" if cfg.llm_provider.lower() == "gemini" else f"provider_{cfg.llm_provider}"
+    return DeterministicFallbackAdapter(reason=reason)

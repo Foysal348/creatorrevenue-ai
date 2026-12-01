@@ -1,0 +1,193 @@
+"""FastAPI REST endpoints for Demo Mode, async LangGraph cycles, approvals, and benchmarks."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.cache import shared_cache
+from app.core.config import get_settings
+from app.db.database import check_db_health, get_db
+from app.db.models import OptimizationJob
+from app.ml.bandit import run_reproducible_benchmark
+from app.services.demo_service import (
+    build_demo_state_payload,
+    ensure_demo_session,
+    reset_demo_session,
+    serialize_experiment,
+    serialize_job,
+    serialize_proposal,
+)
+from app.services.job_service import (
+    create_optimization_job,
+    decide_on_proposal,
+    execute_optimization_job,
+    should_run_inline,
+)
+
+router = APIRouter()
+
+
+def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -> None:
+    """Enforce optional shared secret between Vercel reverse proxy and backend."""
+    expected = get_settings().gateway_secret
+    if expected and x_gateway_secret != expected:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing gateway secret.",
+        )
+
+
+class DemoResetRequest(BaseModel):
+    session_id: str = Field(min_length=3, max_length=64)
+    seed: int = Field(default=42, ge=1, le=999999)
+
+
+class RunCycleRequest(BaseModel):
+    session_id: str = Field(min_length=3, max_length=64)
+    focus_product_sku: str | None = Field(default=None, max_length=32)
+
+
+class ProposalDecisionRequest(BaseModel):
+    decision: Literal["approve", "reject"]
+    visitors_per_arm: int = Field(default=500, ge=100, le=5000)
+
+
+class BenchmarkRequest(BaseModel):
+    rounds: int = Field(default=30, ge=5, le=100)
+    seed: int = Field(default=42, ge=1, le=999999)
+
+
+@router.get("/health")
+@router.get("/api/health")
+def health_check():
+    """Health endpoint used by Vercel reverse proxy and cold-start monitors."""
+    settings = get_settings()
+    dialect, latency_ms, db_ok = check_db_health()
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "service": settings.app_name,
+        "version": settings.app_version,
+        "database": {
+            "dialect": dialect,
+            "connected": db_ok,
+            "latency_ms": latency_ms,
+        },
+        "llm": {
+            "provider": settings.llm_provider,
+            "primary_model": settings.llm_primary_model,
+            "fallback_model": settings.llm_fallback_model,
+            "api_key_configured": bool(settings.gemini_api_key),
+        },
+        "job_execution_mode": settings.job_execution_mode,
+    }
+
+
+@router.get("/api/v1/demo/state", dependencies=[Depends(verify_gateway_secret)])
+def get_demo_state(
+    session_id: str = Query(..., min_length=3, max_length=64),
+    seed: int = Query(default=42, ge=1, le=999999),
+    db: Session = Depends(get_db),
+):
+    """Provision (if new) and return an isolated public Demo Mode storefront workspace."""
+    session = ensure_demo_session(db, session_id=session_id, seed=seed)
+    return build_demo_state_payload(db, session)
+
+
+@router.post("/api/v1/demo/reset", dependencies=[Depends(verify_gateway_secret)])
+def post_demo_reset(
+    body: DemoResetRequest,
+    db: Session = Depends(get_db),
+):
+    """Reset only the caller's isolated Demo Mode session."""
+    session = reset_demo_session(db, session_id=body.session_id, seed=body.seed)
+    return build_demo_state_payload(db, session)
+
+
+@router.post(
+    "/api/v1/cycles/run",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(verify_gateway_secret)],
+)
+def post_run_cycle(
+    body: RunCycleRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    """Start an asynchronous multi-agent optimization job and return 202 with job_id."""
+    session = ensure_demo_session(db, session_id=body.session_id)
+    job = create_optimization_job(
+        db,
+        session_id=session.session_id,
+        focus_product_sku=body.focus_product_sku,
+    )
+
+    if should_run_inline():
+        execute_optimization_job(job.job_id)
+        db.expire_all()
+        job = db.get(OptimizationJob, job.job_id)
+    else:
+        background_tasks.add_task(execute_optimization_job, job.job_id)
+
+    return {
+        "job_id": job.job_id,
+        "session_id": job.session_id,
+        "status": job.status,
+        "current_step": job.current_step,
+        "poll_url": f"/api/v1/jobs/{job.job_id}",
+    }
+
+
+@router.get("/api/v1/jobs/{job_id}", dependencies=[Depends(verify_gateway_secret)])
+def get_job_status(job_id: str, db: Session = Depends(get_db)):
+    """Poll persistent optimization job status, agent traces, and generated proposal."""
+    job = db.get(OptimizationJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
+    return serialize_job(job)
+
+
+@router.post(
+    "/api/v1/proposals/{proposal_id}/decide",
+    dependencies=[Depends(verify_gateway_secret)],
+)
+def post_proposal_decision(
+    proposal_id: str,
+    body: ProposalDecisionRequest,
+    db: Session = Depends(get_db),
+):
+    """Approve or reject a verified proposal; approval runs a simulated A/B test & updates bandit."""
+    try:
+        proposal, exp = decide_on_proposal(
+            db,
+            proposal_id=proposal_id,
+            decision=body.decision,
+            visitors_per_arm=body.visitors_per_arm,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    session = ensure_demo_session(db, session_id=proposal.session_id)
+    return {
+        "proposal": serialize_proposal(proposal),
+        "experiment": serialize_experiment(exp) if exp else None,
+        "state": build_demo_state_payload(db, session),
+    }
+
+
+@router.post("/api/v1/benchmarks/run", dependencies=[Depends(verify_gateway_secret)])
+def post_run_benchmark(body: BenchmarkRequest):
+    """Run reproducible seeded benchmark comparing Static Baseline vs Heuristic vs CreatorRevenue AI."""
+    cache_key = f"bench:{body.rounds}:{body.seed}"
+    cached = shared_cache.get(cache_key)
+    if cached is not None:
+        return {**cached, "cached": True}
+
+    result = run_reproducible_benchmark(rounds=body.rounds, seed=body.seed)
+    shared_cache.set(cache_key, result, ttl=get_settings().cache_ttl_seconds)
+    return {**result, "cached": False}
