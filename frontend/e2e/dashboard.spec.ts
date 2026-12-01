@@ -1,17 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-test("CreatorRevenue AI closed-loop vertical slice", async ({ page }) => {
+test("Full multi-page judge journey in incognito", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("CreatorRevenue AI")).toBeVisible();
-  await expect(page.getByText("SIMULATED STOREFRONT ENVIRONMENT")).toBeVisible();
+  await expect(page.getByText(/SIMULATION · LearnLab/i)).toBeVisible();
 
-  await page.getByRole("button", { name: /Run Optimization Cycle/i }).click();
-  await expect(page.getByRole("button", { name: /Approve & Run Simulated A\/B Test/i })).toBeVisible({
+  await page.getByRole("link", { name: "AI Runs" }).click();
+  await expect(page.getByText("AI Optimization Runs & Approval Gate")).toBeVisible();
+
+  await page.getByRole("button", { name: /Run AI Optimization/i }).first().click();
+  await expect(page.getByRole("button", { name: /Review & Approve Change/i })).toBeVisible({
     timeout: 15_000,
   });
 
-  await page.getByRole("button", { name: /Approve & Run Simulated A\/B Test/i }).click();
-  await expect(page.getByText(/Latest Simulated A\/B Experiment Result/i)).toBeVisible({
-    timeout: 15_000,
-  });
+  await page.getByRole("button", { name: /Review & Approve Change/i }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: /Confirm & Apply to Sandbox/i }).click();
+  await expect(page.getByText(/Simulated A\/B Outcome/i)).toBeVisible({ timeout: 15_000 });
+
+  await page.getByRole("link", { name: "Storefront" }).click();
+  await expect(page.getByText(/Current Version: v2/i)).toBeVisible();
+  await page.getByRole("button", { name: /Rollback v2/i }).click();
+  await expect(page.getByText(/Current Version: v3/i)).toBeVisible({ timeout: 15_000 });
+
+  await page.getByRole("link", { name: "Benchmark" }).click();
+  await expect(page.getByText(/Reproducible Core Benchmark/i)).toBeVisible();
+  await expect(page.getByText("E05 · Full Hybrid System")).toBeVisible();
 });
