@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
@@ -13,6 +15,7 @@ from app.core.config import get_settings
 from app.db.database import check_db_health, get_db
 from app.db.models import OptimizationJob
 from app.ml.bandit import run_reproducible_benchmark
+from app.ml.benchmark_suite import run_core_benchmark_suite
 from app.services.demo_service import (
     build_demo_state_payload,
     ensure_demo_session,
@@ -207,6 +210,16 @@ def post_rollback_action(action_id: str, db: Session = Depends(get_db)):
         **res,
         "state": build_demo_state_payload(db, session),
     }
+
+
+@router.get("/api/v1/benchmarks", dependencies=[Depends(verify_gateway_secret)])
+def get_core_benchmark_artifact():
+    """Return verified SIMULATION benchmark artifact for E01, E04, E05, E06."""
+    repo_root = Path(__file__).resolve().parents[3]
+    artifact_path = repo_root / "benchmarks" / "results" / "core_benchmark_latest.json"
+    if artifact_path.exists():
+        return json.loads(artifact_path.read_text(encoding="utf-8"))
+    return run_core_benchmark_suite(output_path=artifact_path)
 
 
 @router.post("/api/v1/benchmarks/run", dependencies=[Depends(verify_gateway_secret)])
