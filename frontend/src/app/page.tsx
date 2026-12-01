@@ -94,8 +94,8 @@ export default function OverviewPage() {
                   <YAxis fontSize={11} stroke="#475569" />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="organicVisitors" name="Clean Visits" fill="#0f172a" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="conversions" name="Purchases" fill="#0d9488" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="organicVisitors" name="Clean Visits" fill="#0f172a" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="conversions" name="Purchases" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -126,8 +126,8 @@ export default function OverviewPage() {
                   <YAxis fontSize={11} stroke="#475569" />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="organic" name="Organic Visits" fill="#0d9488" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="botsExcluded" name="Bots Excluded" fill="#d97706" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="organic" name="Organic Visits" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="botsExcluded" name="Bots Excluded" fill="#d97706" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

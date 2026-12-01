@@ -261,9 +261,9 @@ export default function BenchmarkPage() {
                   <YAxis fontSize={11} stroke="#475569" unit="c" />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="E04" name="E04 (Bandit Only)" fill="#0284c7" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="E05" name="E05 (Full System)" fill="#0d9488" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="E06" name="E06 (No Verifier)" fill="#64748b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="E04" name="E04 (Bandit Only)" fill="#0284c7" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="E05" name="E05 (Full System)" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="E06" name="E06 (No Verifier)" fill="#64748b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -286,9 +286,9 @@ export default function BenchmarkPage() {
                   <YAxis fontSize={11} stroke="#475569" />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="overallChanges" name="Price Changes/Run" fill="#0f172a" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="lowDataChanges" name="Low-Data Changes/Run" fill="#0d9488" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="lowDataRiskyPct" name="Low-Data Risky Rate %" fill="#d97706" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="overallChanges" name="Price Changes/Run" fill="#0f172a" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="lowDataChanges" name="Low-Data Changes/Run" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="lowDataRiskyPct" name="Low-Data Risky Rate %" fill="#d97706" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
