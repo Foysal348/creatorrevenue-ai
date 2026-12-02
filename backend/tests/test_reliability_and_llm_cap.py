@@ -95,7 +95,10 @@ def test_execute_optimization_job_records_and_respects_llm_budget(test_client):
     inner = _CountingInnerAdapter()
     execute_optimization_job(job_id, session_factory=TestingSessionLocal, llm_adapter=inner)
 
-    job_resp = client.get(f"/api/v1/jobs/{job_id}").json()
+    job_resp = client.get(
+        f"/api/v1/jobs/{job_id}",
+        headers={"X-Demo-Session": sid},
+    ).json()
     assert job_resp["status"] == "awaiting_approval"
     assert job_resp["llm_metadata"]["max_calls"] == 3
     assert job_resp["llm_metadata"]["calls_used"] <= 3

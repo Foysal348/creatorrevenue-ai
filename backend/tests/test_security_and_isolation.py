@@ -20,6 +20,16 @@ def test_cross_session_isolation_denies_other_session_objects(test_client):
     job_a = client.get(f"/api/v1/jobs/{job_id_a}", headers={"X-Demo-Session": sid_a}).json()
     proposal_id_a = job_a["proposal"]["proposal_id"]
 
+    # Missing X-Demo-Session header must be rejected with 401 on protected session routes
+    assert client.get(f"/api/v1/jobs/{job_id_a}").status_code == 401
+    assert (
+        client.post(
+            f"/api/v1/proposals/{proposal_id_a}/decide",
+            json={"decision": "approve", "expected_version": 1},
+        ).status_code
+        == 401
+    )
+
     # Session B must get 404 when polling session A's job or deciding on session A's proposal
     assert client.get(f"/api/v1/jobs/{job_id_a}", headers={"X-Demo-Session": sid_b}).status_code == 404
     assert (
@@ -39,6 +49,9 @@ def test_cross_session_isolation_denies_other_session_objects(test_client):
     )
     assert applied_a.status_code == 200
     action_id_a = applied_a.json()["action"]["action_id"]
+
+    # Missing X-Demo-Session on rollback also returns 401
+    assert client.post(f"/api/v1/actions/{action_id_a}/rollback").status_code == 401
 
     # Session B must get 404 trying to rollback session A's action; session A stays at v2
     assert (

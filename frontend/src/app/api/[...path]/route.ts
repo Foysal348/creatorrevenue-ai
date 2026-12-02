@@ -14,6 +14,8 @@ const HOP_BY_HOP_HEADERS = new Set([
   "upgrade",
   "host",
   "content-length",
+  "accept-encoding",
+  "content-encoding",
 ]);
 
 const ALLOWED_PATH_PREFIXES = [
@@ -106,6 +108,8 @@ async function forwardRequest(
   if (gatewaySecret) {
     forwardHeaders.set("x-gateway-secret", gatewaySecret);
   }
+  // Request uncompressed upstream payload so Node fetch() arrayBuffer never mismatches Content-Encoding
+  forwardHeaders.set("accept-encoding", "identity");
 
   const method = request.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD";

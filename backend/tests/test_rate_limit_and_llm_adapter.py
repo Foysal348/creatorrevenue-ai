@@ -72,3 +72,25 @@ def test_sliding_window_rate_limiter_unit_and_middleware(test_client, monkeypatc
     blocked = client.get("/api/v1/demo/state?session_id=rate_test")
     assert blocked.status_code == 429
     assert blocked.json()["retryable"] is True
+
+
+def test_gemini_adapter_configures_http_timeout_ms(monkeypatch):
+    import google.genai as genai
+
+    captured: dict = {}
+
+    class DummyClient:
+        pass
+
+    def fake_client(*, api_key, http_options):
+        captured["api_key"] = api_key
+        captured["http_options"] = http_options
+        return DummyClient()
+
+    monkeypatch.setattr(genai, "Client", fake_client)
+
+    adapter = GeminiLLMAdapter(api_key="test-key", timeout_seconds=12)
+    client = adapter._get_client()
+    assert isinstance(client, DummyClient)
+    assert captured["api_key"] == "test-key"
+    assert captured["http_options"].timeout == 12000

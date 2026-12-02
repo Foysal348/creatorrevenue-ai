@@ -100,8 +100,12 @@ class GeminiLLMAdapter(LLMAdapter):
         if self._client_factory is not None:
             return self._client_factory(self.api_key)
         from google import genai
+        from google.genai import types
 
-        return genai.Client(api_key=self.api_key)
+        return genai.Client(
+            api_key=self.api_key,
+            http_options=types.HttpOptions(timeout=max(1000, int(self.timeout_seconds) * 1000)),
+        )
 
     def _invoke_model(self, model_name: str, prompt: str, schema_model: Type[T]) -> T:
         from google.genai import types

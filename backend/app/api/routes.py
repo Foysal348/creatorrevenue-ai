@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import tempfile
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
@@ -47,6 +48,29 @@ def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing gateway secret.",
         )
+
+
+def require_demo_session(x_demo_session: str | None = Header(default=None)) -> str:
+    """Require X-Demo-Session header on session-scoped job, decision, and rollback routes."""
+    if not x_demo_session or not x_demo_session.strip():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing required X-Demo-Session header.",
+        )
+    return sanitize_session_id(x_demo_session)
+
+
+def _resolve_benchmark_artifact_path() -> Path | None:
+    """Locate verified SIMULATION benchmark artifact in repo root or bundled app/data."""
+    resolved = Path(__file__).resolve()
+    candidates: list[Path] = []
+    if len(resolved.parents) > 3:
+        candidates.append(resolved.parents[3] / "benchmarks" / "results" / "core_benchmark_latest.json")
+    candidates.append(resolved.parents[1] / "data" / "core_benchmark_latest.json")
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 class DemoResetRequest(BaseModel):
@@ -173,12 +197,12 @@ def post_run_cycle(
 @router.get("/api/v1/jobs/{job_id}", dependencies=[Depends(verify_gateway_secret)])
 def get_job_status(
     job_id: str,
-    x_demo_session: str | None = Header(default=None),
+    caller_sid: str = Depends(require_demo_session),
     db: Session = Depends(get_db),
 ):
     """Poll persistent optimization job status, agent traces, and generated proposal."""
     job = db.get(OptimizationJob, job_id)
-    if job is None or (x_demo_session and job.session_id != sanitize_session_id(x_demo_session)):
+    if job is None or job.session_id != caller_sid:
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
     return serialize_job(job)
 
@@ -190,11 +214,10 @@ def get_job_status(
 def post_proposal_decision(
     proposal_id: str,
     body: ProposalDecisionRequest,
-    x_demo_session: str | None = Header(default=None),
+    caller_sid: str = Depends(require_demo_session),
     db: Session = Depends(get_db),
 ):
     """Approve (with optimistic expected_version + idempotency) or reject a verified proposal."""
-    caller_sid = sanitize_session_id(x_demo_session) if x_demo_session else None
     try:
         proposal, exp, action, idempotent_replay = decide_on_proposal(
             db,
@@ -226,11 +249,10 @@ def post_proposal_decision(
 )
 def post_rollback_action(
     action_id: str,
-    x_demo_session: str | None = Header(default=None),
+    caller_sid: str = Depends(require_demo_session),
     db: Session = Depends(get_db),
 ):
     """Restore previous storefront snapshot as a NEW StorefrontVersion with an AuditEvent."""
-    caller_sid = sanitize_session_id(x_demo_session) if x_demo_session else None
     try:
         res = rollback_storefront_action(db, action_id=action_id, caller_session_id=caller_sid)
     except KeyError as exc:
@@ -248,11 +270,11 @@ def post_rollback_action(
 @router.get("/api/v1/benchmarks", dependencies=[Depends(verify_gateway_secret)])
 def get_core_benchmark_artifact():
     """Return verified SIMULATION benchmark artifact for E01, E04, E05, E06."""
-    repo_root = Path(__file__).resolve().parents[3]
-    artifact_path = repo_root / "benchmarks" / "results" / "core_benchmark_latest.json"
-    if artifact_path.exists():
+    artifact_path = _resolve_benchmark_artifact_path()
+    if artifact_path is not None:
         return json.loads(artifact_path.read_text(encoding="utf-8"))
-    return run_core_benchmark_suite(output_path=artifact_path)
+    fallback_tmp = Path(tempfile.gettempdir()) / "core_benchmark_latest.json"
+    return run_core_benchmark_suite(output_path=fallback_tmp)
 
 
 @router.post("/api/v1/benchmarks/run", dependencies=[Depends(verify_gateway_secret)])

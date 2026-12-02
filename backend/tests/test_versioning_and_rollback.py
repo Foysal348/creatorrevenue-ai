@@ -5,7 +5,10 @@ def _run_cycle_and_get_proposal(client, session_id: str) -> tuple[dict, dict]:
     state_before = client.get(f"/api/v1/demo/state?session_id={session_id}").json()
     cycle_resp = client.post("/api/v1/cycles/run", json={"session_id": session_id})
     assert cycle_resp.status_code == 202
-    job = client.get(f"/api/v1/jobs/{cycle_resp.json()['job_id']}").json()
+    job = client.get(
+        f"/api/v1/jobs/{cycle_resp.json()['job_id']}",
+        headers={"X-Demo-Session": session_id},
+    ).json()
     assert job["status"] == "awaiting_approval"
     return state_before, job["proposal"]
 
@@ -27,6 +30,7 @@ def test_apply_creates_version_plus_one_and_rollback_restores_price_as_new_versi
     # Apply -> version+1
     apply_resp = client.post(
         f"/api/v1/proposals/{proposal['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
         json={
             "decision": "approve",
             "expected_version": 1,
@@ -51,7 +55,10 @@ def test_apply_creates_version_plus_one_and_rollback_restores_price_as_new_versi
     action_id = applied["action"]["action_id"]
 
     # Rollback -> restores price as a NEW version (v3), keeping v1 & v2 intact with audit event
-    rb_resp = client.post(f"/api/v1/actions/{action_id}/rollback")
+    rb_resp = client.post(
+        f"/api/v1/actions/{action_id}/rollback",
+        headers={"X-Demo-Session": sid},
+    )
     assert rb_resp.status_code == 200
     rb = rb_resp.json()
     assert rb["restored_from_version"] == 1
@@ -75,6 +82,7 @@ def test_duplicate_apply_returns_identical_receipt_without_version_bump(test_cli
 
     first = client.post(
         f"/api/v1/proposals/{proposal['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
         json={
             "decision": "approve",
             "expected_version": 1,
@@ -88,6 +96,7 @@ def test_duplicate_apply_returns_identical_receipt_without_version_bump(test_cli
 
     second = client.post(
         f"/api/v1/proposals/{proposal['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
         json={
             "decision": "approve",
             "expected_version": 1,
@@ -116,6 +125,7 @@ def test_stale_expected_version_returns_409_conflict_and_logs_audit(test_client)
     # Apply prop_a -> storefront moves to v2
     ok_resp = client.post(
         f"/api/v1/proposals/{prop_a['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
         json={"decision": "approve", "expected_version": 1, "visitors_per_arm": 250},
     )
     assert ok_resp.status_code == 200
@@ -124,6 +134,7 @@ def test_stale_expected_version_returns_409_conflict_and_logs_audit(test_client)
     # Applying prop_b with stale expected_version=1 must return 409 Conflict
     stale_resp = client.post(
         f"/api/v1/proposals/{prop_b['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
         json={"decision": "approve", "expected_version": 1, "visitors_per_arm": 250},
     )
     assert stale_resp.status_code == 409

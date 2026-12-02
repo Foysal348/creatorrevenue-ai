@@ -132,7 +132,9 @@ def test_core_benchmark_suite_runs_all_experiments_scenarios_and_splits(tmp_path
 def test_benchmarks_artifact_file_exists_and_endpoint_serves_simulation(test_client):
     repo_root = Path(__file__).resolve().parents[2]
     artifact_path = repo_root / "benchmarks" / "results" / "core_benchmark_latest.json"
+    bundled_path = repo_root / "backend" / "app" / "data" / "core_benchmark_latest.json"
     assert artifact_path.exists()
+    assert bundled_path.exists()
 
     client, _ = test_client
     resp = client.get("/api/v1/benchmarks")
@@ -141,3 +143,19 @@ def test_benchmarks_artifact_file_exists_and_endpoint_serves_simulation(test_cli
     assert data["label"] == "SIMULATION"
     assert data["is_simulated"] is True
     assert set(data["aggregates"]["held_out"].keys()) == {"E01", "E04", "E05", "E06"}
+
+
+def test_bundled_benchmark_fallback_works_when_repo_root_absent(test_client, monkeypatch):
+    import app.api.routes as routes_mod
+
+    bundled_path = Path(routes_mod.__file__).resolve().parents[1] / "data" / "core_benchmark_latest.json"
+    assert bundled_path.is_file()
+
+    # Simulate Docker /app/app/api/routes.py where parents[3] lacks benchmarks/results/
+    monkeypatch.setattr(routes_mod, "_resolve_benchmark_artifact_path", lambda: bundled_path)
+    client, _ = test_client
+    resp = client.get("/api/v1/benchmarks")
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["label"] == "SIMULATION"
+    assert set(payload["aggregates"]["held_out"].keys()) == {"E01", "E04", "E05", "E06"}

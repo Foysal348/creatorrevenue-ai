@@ -80,7 +80,10 @@ def test_full_api_vertical_slice_cycle_approve_and_feedback(test_client):
     assert cycle_resp.status_code == 202
     job_id = cycle_resp.json()["job_id"]
 
-    job_resp = client.get(f"/api/v1/jobs/{job_id}")
+    job_resp = client.get(
+        f"/api/v1/jobs/{job_id}",
+        headers={"X-Demo-Session": sid},
+    )
     assert job_resp.status_code == 200
     job = job_resp.json()
     assert job["status"] == "awaiting_approval"
@@ -92,6 +95,7 @@ def test_full_api_vertical_slice_cycle_approve_and_feedback(test_client):
     proposal_id = job["proposal"]["proposal_id"]
     decide_resp = client.post(
         f"/api/v1/proposals/{proposal_id}/decide",
+        headers={"X-Demo-Session": sid},
         json={"decision": "approve", "visitors_per_arm": 400},
     )
     assert decide_resp.status_code == 200

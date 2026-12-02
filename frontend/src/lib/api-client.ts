@@ -82,13 +82,17 @@ export function fetchHealth(): Promise<HealthResponse> {
 
 export function fetchDemoState(sessionId: string): Promise<DemoStateResponse> {
   return requestJson<DemoStateResponse>(
-    `/api/v1/demo/state?session_id=${encodeURIComponent(sessionId)}`
+    `/api/v1/demo/state?session_id=${encodeURIComponent(sessionId)}`,
+    {
+      headers: { "X-Demo-Session": sessionId },
+    }
   );
 }
 
 export function resetDemoState(sessionId: string, seed = 42): Promise<DemoStateResponse> {
   return requestJson<DemoStateResponse>("/api/v1/demo/reset", {
     method: "POST",
+    headers: { "X-Demo-Session": sessionId },
     body: JSON.stringify({ session_id: sessionId, seed }),
   });
 }
@@ -99,6 +103,7 @@ export function startOptimizationCycle(
 ): Promise<{ job_id: string; status: string; current_step: string }> {
   return requestJson("/api/v1/cycles/run", {
     method: "POST",
+    headers: { "X-Demo-Session": sessionId },
     body: JSON.stringify({
       session_id: sessionId,
       focus_product_sku: focusProductSku || null,
@@ -157,6 +162,7 @@ export function triggerDemoFailureCase(
 ): Promise<FailureCaseResult> {
   return requestJson<FailureCaseResult>("/api/v1/demo/failure-case", {
     method: "POST",
+    headers: { "X-Demo-Session": sessionId },
     body: JSON.stringify({ session_id: sessionId, scenario }),
   });
 }
