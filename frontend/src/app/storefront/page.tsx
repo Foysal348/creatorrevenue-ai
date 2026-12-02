@@ -1,7 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, History, Layers, RotateCcw, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  History,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { useDemo } from "@/components/DemoProvider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,10 +31,54 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents, formatPercent } from "@/lib/utils";
 
+const TOOLTIP_STYLE = {
+  borderRadius: "12px",
+  border: "1px solid #e2e8f0",
+  boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
+  fontSize: "12px",
+};
+
+interface PriceHistoryRow {
+  versionLabel: string;
+  kind: "seed" | "apply" | "rollback";
+  reason: string;
+  "LEARN-PY-01"?: number;
+  "LEARN-ML-02"?: number;
+  "LEARN-INT-03"?: number;
+}
+
+interface CustomMarkerProps {
+  cx?: number;
+  cy?: number;
+  payload?: PriceHistoryRow;
+  stroke?: string;
+}
+
+function PriceVersionMarker({ cx, cy, payload, stroke = "#0072B2" }: CustomMarkerProps) {
+  if (typeof cx !== "number" || typeof cy !== "number" || !payload) {
+    return null;
+  }
+  if (payload.kind === "rollback") {
+    return (
+      <polygon
+        points={`${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`}
+        fill="#D55E00"
+        stroke="#ffffff"
+        strokeWidth={1.5}
+      />
+    );
+  }
+  if (payload.kind === "apply") {
+    return <circle cx={cx} cy={cy} r={5} fill={stroke} stroke="#0f172a" strokeWidth={1.5} />;
+  }
+  return <circle cx={cx} cy={cy} r={3.5} fill={stroke} stroke="#ffffff" strokeWidth={1} />;
+}
+
 export default function StorefrontPage() {
   const { demoState, loadingInitial, rollingBackActionId, rollbackStorefront, refreshWorkspace } =
     useDemo();
   const [rollbackBanner, setRollbackBanner] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
 
   if (loadingInitial && !demoState) {
     return <Card className="h-80 animate-pulse bg-slate-100" />;
@@ -38,25 +104,39 @@ export default function StorefrontPage() {
       a.after_version === demoState.current_version
   );
 
-  const latestVer = demoState.storefront_versions[0];
-  const prevVer = demoState.storefront_versions[1];
-  const versionDiffs =
-    latestVer && prevVer
-      ? latestVer.snapshot_json
-          .map((currItem) => {
-            const prevItem = prevVer.snapshot_json.find((p) => p.sku === currItem.sku);
-            if (!prevItem || prevItem.current_price_cents === currItem.current_price_cents) {
-              return null;
-            }
-            return {
-              sku: currItem.sku,
-              name: currItem.name,
-              oldCents: prevItem.current_price_cents,
-              newCents: currItem.current_price_cents,
-            };
-          })
-          .filter((d): d is NonNullable<typeof d> => d !== null)
-      : [];
+  const chronologicalVersions = [...demoState.storefront_versions].reverse();
+  const priceHistoryData: PriceHistoryRow[] = chronologicalVersions.map((ver) => {
+    const kind: PriceHistoryRow["kind"] = ver.reason.startsWith("rollback")
+      ? "rollback"
+      : ver.reason.startsWith("apply")
+      ? "apply"
+      : "seed";
+    const row: PriceHistoryRow = {
+      versionLabel: `v${ver.version}`,
+      kind,
+      reason: ver.reason,
+    };
+    for (const item of ver.snapshot_json) {
+      if (item.sku === "LEARN-PY-01") {
+        row["LEARN-PY-01"] = Number((item.current_price_cents / 100).toFixed(2));
+      } else if (item.sku === "LEARN-ML-02") {
+        row["LEARN-ML-02"] = Number((item.current_price_cents / 100).toFixed(2));
+      } else if (item.sku === "LEARN-INT-03") {
+        row["LEARN-INT-03"] = Number((item.current_price_cents / 100).toFixed(2));
+      }
+    }
+    return row;
+  });
+
+  const changedProductsCount = demoState.products.filter(
+    (p) => p.current_price_cents !== p.baseline_price_cents
+  ).length;
+
+  const banditChartData = demoState.bandit_arms.map((arm) => ({
+    label: arm.label.replace("Bounded ", "").replace("Moderate ", "").replace(" Current Price", ""),
+    posteriorPct: Number((arm.posterior_mean * 100).toFixed(1)),
+    pulls: arm.pulls,
+  }));
 
   const handleRollback = async (actionId: string) => {
     setRollbackBanner(null);
@@ -81,8 +161,9 @@ export default function StorefrontPage() {
               <Badge variant="amber">SIMULATION</Badge>
             </div>
             <p className="text-xs text-slate-600">
-              Superlink: <span className="font-medium text-slate-800">{demoState.creator_profile.superlink_url}</span> ·
-              90% Creator Net / 10% Zyrelyx Platform Fee · Immutable Versioned Snapshots
+              {changedProductsCount === 0
+                ? "All 3 products are currently at their original baseline prices."
+                : `${changedProductsCount} product${changedProductsCount > 1 ? "s have" : " has"} an active AI-optimized sandbox price.`}
             </p>
           </div>
 
@@ -108,104 +189,90 @@ export default function StorefrontPage() {
         </Alert>
       )}
 
-      {latestVer && prevVer && (
-        <Card>
-          <CardContent className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="sky">
-                Version Diff: v{prevVer.version} → v{latestVer.version}
-              </Badge>
-              <span className="text-slate-600">Reason: {latestVer.reason}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 font-medium text-slate-900">
-              {versionDiffs.length === 0 ? (
-                <span className="text-slate-500">No SKU price difference between v{prevVer.version} and v{latestVer.version}.</span>
-              ) : (
-                versionDiffs.map((diff) => (
-                  <span key={diff.sku} className="rounded-md bg-teal-50 border border-teal-200 px-2.5 py-1 text-teal-900">
-                    {diff.name}: {formatCents(diff.oldCents)} → {formatCents(diff.newCents)}
-                  </span>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
+      {/* Hero Visual: Price History Line Chart with Apply & Rollback Markers */}
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <ShoppingBag className="h-4 w-4 text-teal-600" />
-                Live Buyer Superlink Preview (Sandbox — No Payments)
+                <History className="h-4 w-4 text-[#0072B2]" />
+                Price History Across Storefront Versions
               </CardTitle>
               <CardDescription>
-                Read-only visitor view of <span className="font-mono">{demoState.creator_profile.superlink_url}</span> at v{demoState.current_version}
+                Every approved change and rollback is versioned so prices can be audited and reverted safely
               </CardDescription>
             </div>
-            <Badge variant="amber">SIMULATION · Non-Transactional Preview</Badge>
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <Badge variant="amber">SIMULATION</Badge>
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-slate-700">
+                <span className="h-2 w-2 rounded-full bg-[#009E73] ring-1 ring-slate-900" />
+                Applied Change
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-slate-700">
+                <span className="h-2 w-2 rotate-45 bg-[#D55E00]" />
+                Rollback
+              </span>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-xl border border-slate-200 bg-slate-900 p-4 sm:p-5 text-white space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-              <div>
-                <p className="text-sm font-bold">{demoState.creator_profile.handle} · Zyrelyx Superlink</p>
-                <p className="text-[11px] text-slate-400">
-                  Educational Digital Products · Instant Access Preview
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-2.5 py-1 text-[11px] font-medium text-teal-300">
-                <ExternalLink className="h-3 w-3" />
-                Sandbox v{demoState.current_version}
-              </span>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              {demoState.products.map((prod) => {
-                const discounted = prod.current_price_cents < prod.baseline_price_cents;
-                const changed = prod.current_price_cents !== prod.baseline_price_cents;
-                return (
-                  <div
-                    key={prod.sku}
-                    className="rounded-lg border border-slate-800 bg-slate-800/70 p-3 flex flex-col justify-between gap-2"
-                  >
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wide text-teal-300">
-                        #{prod.superlink_rank} {prod.category}
-                      </span>
-                      <p className="text-xs font-semibold text-white mt-0.5">{prod.name}</p>
-                    </div>
-                    <div className="flex items-baseline justify-between pt-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-sm font-bold text-white">
-                          {formatCents(prod.current_price_cents)}
-                        </span>
-                        {discounted && (
-                          <span className="text-[11px] line-through text-slate-400">
-                            {formatCents(prod.baseline_price_cents)}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[10px] text-slate-300">
-                        {changed ? "Updated" : "Standard"}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={priceHistoryData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="versionLabel" fontSize={11} stroke="#475569" interval={0} />
+                <YAxis fontSize={11} stroke="#475569" unit="$" domain={["auto", "auto"]} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend wrapperStyle={{ fontSize: "11px" }} />
+                <Line
+                  type="stepAfter"
+                  dataKey="LEARN-PY-01"
+                  name="Python Kit"
+                  stroke="#0072B2"
+                  strokeWidth={2.5}
+                  dot={<PriceVersionMarker stroke="#0072B2" />}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="stepAfter"
+                  dataKey="LEARN-ML-02"
+                  name="ML Bundle"
+                  stroke="#009E73"
+                  strokeWidth={2.5}
+                  dot={<PriceVersionMarker stroke="#009E73" />}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="stepAfter"
+                  dataKey="LEARN-INT-03"
+                  name="Interview Guide"
+                  stroke="#E69F00"
+                  strokeWidth={2.5}
+                  dot={<PriceVersionMarker stroke="#E69F00" />}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </CardContent>
       </Card>
 
+      {/* Before / After Price Cards with Arrow, % Change & Margin Split */}
       <div className="grid gap-4 md:grid-cols-3">
         {demoState.products.map((prod) => {
           const feeCents = Math.round(prod.current_price_cents * 0.1);
+          const marginCents = Math.max(0, prod.current_price_cents - prod.cost_cents - feeCents);
           const marginPct =
+            prod.current_price_cents > 0 ? (marginCents / prod.current_price_cents) * 100 : 0;
+          const costPct =
             prod.current_price_cents > 0
-              ? ((prod.current_price_cents - prod.cost_cents - feeCents) /
-                  prod.current_price_cents) *
+              ? (prod.cost_cents / prod.current_price_cents) * 100
+              : 0;
+          const feePct = 10;
+          const deltaPct =
+            prod.baseline_price_cents > 0
+              ? ((prod.current_price_cents - prod.baseline_price_cents) /
+                  prod.baseline_price_cents) *
                 100
               : 0;
           const priceChanged = prod.current_price_cents !== prod.baseline_price_cents;
@@ -215,48 +282,56 @@ export default function StorefrontPage() {
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="sky">Rank #{prod.superlink_rank}</Badge>
-                  <Badge variant={prod.bot_clicks > 120 ? "amber" : "default"}>
-                    {prod.bot_clicks} bots excluded
+                  <Badge variant={priceChanged ? "emerald" : "default"}>
+                    {priceChanged ? formatPercent(deltaPct, true) : "At Baseline"}
                   </Badge>
                 </div>
                 <CardTitle className="pt-2 text-base">{prod.name}</CardTitle>
                 <CardDescription>
-                  {prod.sku} · {prod.category}
+                  Clean conversion: {formatPercent(prod.organic_cvr_pct)} · {prod.bot_clicks} bots excluded
                 </CardDescription>
               </CardHeader>
 
-              <CardContent className="space-y-3 text-xs">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-baseline justify-between">
-                  <div>
-                    <span className="text-slate-500 block text-[11px]">Current Sandbox Price</span>
-                    <span className="text-lg font-bold text-slate-900">
+              <CardContent className="space-y-3 text-xs tabular-nums">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+                  <span className="text-[11px] text-slate-500 block">Before → Current Price</span>
+                  <div className="flex items-center gap-2 text-base font-bold text-slate-900">
+                    <span className={priceChanged ? "text-slate-400 line-through font-medium text-sm" : ""}>
+                      {formatCents(prod.baseline_price_cents)}
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-[#0072B2] shrink-0" />
+                    <span className={priceChanged ? "text-[#009E73]" : "text-slate-900"}>
                       {formatCents(prod.current_price_cents)}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[11px] text-slate-500 block">
-                      Baseline {formatCents(prod.baseline_price_cents)}
-                    </span>
-                    <span
-                      className={`text-[11px] font-semibold ${
-                        priceChanged ? "text-teal-700" : "text-slate-500"
-                      }`}
-                    >
-                      {priceChanged ? "Modified by AI Cycle" : "At Baseline"}
                     </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-lg border border-slate-200 p-2.5">
-                    <span className="text-slate-500 block">Clean CVR</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatPercent(prod.organic_cvr_pct)}
-                    </span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-600">Creator Net Margin</span>
+                    <span className="font-bold text-[#009E73]">{marginPct.toFixed(1)}% (min 20%)</span>
                   </div>
-                  <div className="rounded-lg border border-slate-200 p-2.5">
-                    <span className="text-slate-500 block">Net Margin</span>
-                    <span className="font-semibold text-teal-700">{marginPct.toFixed(1)}%</span>
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="bg-[#009E73]"
+                      style={{ width: `${Math.max(0, marginPct)}%` }}
+                      title={`Creator Margin ${marginPct.toFixed(1)}%`}
+                    />
+                    <div
+                      className="bg-[#0072B2]"
+                      style={{ width: `${feePct}%` }}
+                      title="Zyrelyx 10% fee"
+                    />
+                    <div
+                      className="bg-slate-400"
+                      style={{ width: `${Math.max(0, costPct)}%` }}
+                      title={`Variable Cost ${costPct.toFixed(1)}%`}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[10px] text-slate-500">
+                    <span>Net {formatCents(marginCents)}</span>
+                    <span>10% Zyrelyx Fee</span>
+                    <span>Cost {formatCents(prod.cost_cents)}</span>
                   </div>
                 </div>
               </CardContent>
@@ -265,122 +340,167 @@ export default function StorefrontPage() {
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <History className="h-4 w-4 text-teal-600" />
-              Storefront Version History (`storefront_versions`)
-            </CardTitle>
-            <CardDescription>
-              Every applied change and rollback creates an immutable new version snapshot
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {demoState.storefront_versions.length === 0 ? (
-              <p className="text-xs text-slate-500">No version snapshots recorded.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="pb-2 pr-3 font-medium">Version</th>
-                      <th className="pb-2 pr-3 font-medium">Reason</th>
-                      <th className="pb-2 font-medium">SKU Prices</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {demoState.storefront_versions.map((ver) => (
-                      <tr key={ver.id}>
-                        <td className="py-2.5 pr-3 font-semibold text-slate-900">
-                          v{ver.version}
-                          {ver.version === demoState.current_version && (
-                            <Badge variant="emerald" className="ml-1.5">
-                              active
-                            </Badge>
-                          )}
-                        </td>
-                        <td className="py-2.5 pr-3 text-slate-600">{ver.reason}</td>
-                        <td className="py-2.5 text-[11px] text-slate-700">
-                          {ver.snapshot_json
-                            .map((s) => `${s.sku}: ${formatCents(s.current_price_cents)}`)
-                            .join(" · ")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-teal-600" />
-              Chronological Audit Log (`audit_events`)
-            </CardTitle>
-            <CardDescription>
-              Immutable record of applies, rollbacks, rejections, and 409 stale conflicts
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {demoState.audit_events.length === 0 ? (
-              <p className="text-xs text-slate-500">No audit events recorded yet.</p>
-            ) : (
-              demoState.audit_events.slice(0, 10).map((ev) => (
-                <div
-                  key={ev.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col gap-1 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant={ev.event_type.includes("CONFLICT") ? "rose" : "emerald"}>
-                      {ev.event_type}
-                    </Badge>
-                    <span className="text-[11px] text-slate-500">
-                      {ev.created_at ? new Date(ev.created_at).toLocaleTimeString() : ""}
-                    </span>
-                  </div>
-                  <code className="text-[11px] text-slate-600 break-all">
-                    {JSON.stringify(ev.payload_json)}
-                  </code>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
+      {/* Compact Live Buyer Superlink Preview */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-indigo-600" />
-            Contextual Bandit Posterior State (`0.85×` to `1.15×` Arms)
-          </CardTitle>
-          <CardDescription>
-            Bounded §06 arms updated from observed simulated A/B experiment outcomes
-          </CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <ShoppingBag className="h-4 w-4 text-[#009E73]" />
+                Buyer Superlink Preview (Sandbox — No Payments)
+              </CardTitle>
+              <CardDescription>
+                What visitors see on {demoState.creator_profile.superlink_url} at v{demoState.current_version}
+              </CardDescription>
+            </div>
+            <Badge variant="amber">SIMULATION</Badge>
+          </div>
         </CardHeader>
-        <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          {demoState.bandit_arms.map((arm) => (
-            <div
-              key={arm.arm_id}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"
-            >
-              <div className="font-semibold text-slate-900 flex items-center gap-1">
-                <Layers className="h-3 w-3 text-teal-600 shrink-0" />
-                <span className="truncate">{arm.label}</span>
+        <CardContent>
+          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-white grid gap-3 sm:grid-cols-3">
+            {demoState.products.map((prod) => {
+              const discounted = prod.current_price_cents < prod.baseline_price_cents;
+              return (
+                <div
+                  key={prod.sku}
+                  className="rounded-lg border border-slate-800 bg-slate-800/80 p-3 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <span className="inline-flex items-center gap-1 text-[10px] text-teal-300">
+                      <ExternalLink className="h-2.5 w-2.5" /> #{prod.superlink_rank}
+                    </span>
+                    <p className="text-xs font-semibold text-white">{prod.name}</p>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <span className="text-sm font-bold text-white block">
+                      {formatCents(prod.current_price_cents)}
+                    </span>
+                    {discounted && (
+                      <span className="text-[10px] line-through text-slate-400">
+                        {formatCents(prod.baseline_price_cents)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Collapsible Technical Evidence: Version Table, Readable Audit Trail, Bandit Chart */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <ShieldCheck className="h-4 w-4 text-[#0072B2]" />
+                Version Snapshots, Audit Events &amp; Bandit Learning
+              </CardTitle>
+              <CardDescription>
+                Expand technical provenance, full version history, and arm posterior weights
+              </CardDescription>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => setShowDetails((v) => !v)}>
+              {showDetails ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  Hide Details
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  Inspect Evidence
+                </>
+              )}
+            </Button>
+          </div>
+        </CardHeader>
+
+        {showDetails && (
+          <CardContent className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-slate-800">Version Snapshots</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500">
+                        <th className="pb-2 pr-3 font-medium">Ver</th>
+                        <th className="pb-2 pr-3 font-medium">Reason</th>
+                        <th className="pb-2 font-medium">Prices</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {demoState.storefront_versions.map((ver) => (
+                        <tr key={ver.id}>
+                          <td className="py-2 pr-3 font-semibold text-slate-900">v{ver.version}</td>
+                          <td className="py-2 pr-3 text-slate-600">{ver.reason}</td>
+                          <td className="py-2 text-[11px] text-slate-700">
+                            {ver.snapshot_json
+                              .map((s) => `${s.sku}: ${formatCents(s.current_price_cents)}`)
+                              .join(" · ")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-              <div className="text-[11px] text-slate-600">
-                Posterior Mean: <strong>{(arm.posterior_mean * 100).toFixed(1)}%</strong>
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Pulls: {arm.pulls} · α={arm.alpha.toFixed(2)}, β={arm.beta.toFixed(2)}
+
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-slate-800">Audit Events</h4>
+                <div className="space-y-2">
+                  {demoState.audit_events.slice(0, 8).map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                    >
+                      <Badge variant={ev.event_type.includes("CONFLICT") ? "rose" : "emerald"}>
+                        {ev.event_type}
+                      </Badge>
+                      <span className="text-slate-600">
+                        {ev.payload_json.target_sku ? `${String(ev.payload_json.target_sku)} · ` : ""}
+                        {ev.payload_json.after_version
+                          ? `v${String(ev.payload_json.before_version)} → v${String(ev.payload_json.after_version)}`
+                          : ev.created_at
+                          ? new Date(ev.created_at).toLocaleTimeString()
+                          : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          ))}
-        </CardContent>
+
+            <div className="space-y-2">
+              <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#0072B2]" />
+                Bandit Strategy Posterior Confidence (%)
+              </h4>
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={banditChartData}
+                    margin={{ top: 6, right: 12, left: 0, bottom: 16 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="label" fontSize={10} stroke="#475569" interval={0} angle={-15} textAnchor="end" height={42} />
+                    <YAxis fontSize={10} stroke="#475569" unit="%" domain={[0, 100]} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      dataKey="posteriorPct"
+                      name="Posterior Mean (%)"
+                      fill="#0072B2"
+                      radius={[4, 4, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </CardContent>
+        )}
       </Card>
     </div>
   );
