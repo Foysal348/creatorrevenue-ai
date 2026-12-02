@@ -23,8 +23,8 @@ class PricingProposalSchema(BaseModel):
     target_segment: str
     action_type: str
     arm_id: str
-    current_price_cents: int = Field(gt=0)
-    proposed_price_cents: int = Field(gt=0)
+    current_price_cents: int = Field(ge=1)
+    proposed_price_cents: int = Field(ge=1)
     price_delta_pct: float
     projected_rpv_lift_pct: float
     projected_net_payout_delta_cents: int

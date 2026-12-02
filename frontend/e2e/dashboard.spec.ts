@@ -68,10 +68,15 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   // 5. Architecture -> System SVG diagram
   await nav.getByRole("link", { name: "Architecture", exact: true }).click();
   await expect(page.getByText("System Architecture Diagram")).toBeVisible();
-  const imgComplete = await page.locator('img[src="/architecture.svg"]').evaluate(
-    (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
-  );
-  expect(imgComplete).toBe(true);
+  await expect
+    .poll(
+      () =>
+        page
+          .locator('img[src="/architecture.svg"]')
+          .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      { timeout: 15_000 }
+    )
+    .toBe(true);
 
   // 6. Mobile 390px horizontal scroll check
   await page.setViewportSize({ width: 390, height: 844 });

@@ -80,11 +80,13 @@ class DeterministicFallbackAdapter(LLMAdapter):
 class GeminiLLMAdapter(LLMAdapter):
     """Google Gemini adapter supporting primary -> fallback model failover and caching."""
 
+    DEPRECATED_MODEL_FALLBACKS = ("gemini-3.8-flash", "gemini-3.5-flash-lite")
+
     def __init__(
         self,
         api_key: str,
-        primary_model: str = "gemini-2.5-flash",
-        fallback_model: str = "gemini-2.5-flash-lite",
+        primary_model: str = "gemini-3.8-flash",
+        fallback_model: str = "gemini-3.5-flash-lite",
         timeout_seconds: int = 20,
         cache_ttl_seconds: int = 120,
         client_factory: Callable | None = None,
@@ -151,7 +153,9 @@ class GeminiLLMAdapter(LLMAdapter):
             models_to_try.append(self.fallback_model)
 
         last_error: str | None = None
-        for idx, model_name in enumerate(models_to_try):
+        idx = 0
+        while idx < len(models_to_try):
+            model_name = models_to_try[idx]
             # Retry primary once on transient errors before failing over
             attempts = 2 if idx == 0 else 1
             for attempt in range(attempts):
@@ -171,8 +175,19 @@ class GeminiLLMAdapter(LLMAdapter):
                         reason=last_error if idx > 0 else "primary_ok",
                     )
                 except Exception as exc:
+                    err_text = str(exc)
                     last_error = f"{model_name} attempt {attempt + 1} failed: {exc}"
                     logger.warning(last_error)
+                    if (
+                        "404" in err_text
+                        or "NOT_FOUND" in err_text
+                        or "no longer available" in err_text.lower()
+                    ):
+                        for candidate in self.DEPRECATED_MODEL_FALLBACKS:
+                            if candidate not in models_to_try:
+                                models_to_try.append(candidate)
+                        break
+            idx += 1
 
         # Final resilient fallback so Demo Mode never fails on quota/network outage
         obj = fallback_factory()

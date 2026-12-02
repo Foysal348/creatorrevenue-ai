@@ -23,8 +23,8 @@ class Settings(BaseSettings):
 
     # Provider-independent LLM settings
     llm_provider: str = "gemini"
-    llm_primary_model: str = "gemini-2.5-flash"
-    llm_fallback_model: str = "gemini-2.5-flash-lite"
+    llm_primary_model: str = "gemini-3.8-flash"
+    llm_fallback_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: int = 20
     max_llm_calls_per_run: int = 3
     gemini_api_key: str | None = None

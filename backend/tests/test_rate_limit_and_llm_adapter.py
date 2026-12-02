@@ -94,3 +94,45 @@ def test_gemini_adapter_configures_http_timeout_ms(monkeypatch):
     assert isinstance(client, DummyClient)
     assert captured["api_key"] == "test-key"
     assert captured["http_options"].timeout == 12000
+
+
+def test_gemini_adapter_recovers_from_404_deprecated_model(monkeypatch):
+    shared_cache.clear()
+    calls: list[str] = []
+
+    adapter = GeminiLLMAdapter(
+        api_key="fake-key",
+        primary_model="gemini-2.5-flash",
+        fallback_model="gemini-2.5-flash-lite",
+    )
+
+    def fake_invoke(model_name: str, prompt: str, schema_model):
+        calls.append(model_name)
+        if model_name in ("gemini-2.5-flash", "gemini-2.5-flash-lite"):
+            raise RuntimeError("404 NOT_FOUND")
+        return SampleSchema(message="ok from 3.8", score=0.95)
+
+    monkeypatch.setattr(adapter, "_invoke_model", fake_invoke)
+
+    result = adapter.generate_structured(
+        prompt="test deprecated 404 recovery",
+        schema_model=SampleSchema,
+        fallback_factory=lambda: SampleSchema(message="deterministic", score=0.5),
+    )
+
+    assert calls == ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"]
+    assert result.provider == "gemini"
+    assert result.model == "gemini-3.8-flash"
+    assert result.fallback_used is True
+    assert result.data.message == "ok from 3.8"
+
+
+def test_agent_schemas_have_no_exclusive_minimum():
+    import json
+
+    from app.agents.schemas import AudienceDiagnosis, PricingProposalSchema
+
+    for model_cls in (AudienceDiagnosis, PricingProposalSchema):
+        schema_text = json.dumps(model_cls.model_json_schema())
+        assert "exclusiveMinimum" not in schema_text
+        assert "exclusiveMaximum" not in schema_text
