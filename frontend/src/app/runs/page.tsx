@@ -642,10 +642,10 @@ export default function RunsPage() {
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                           data={abChartData}
-                          margin={{ top: 6, right: 12, left: 0, bottom: 0 }}
+                          margin={{ top: 6, right: 12, left: -8, bottom: 4 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="group" fontSize={11} stroke="#475569" />
+                          <XAxis dataKey="group" fontSize={10} stroke="#475569" interval={0} height={30} />
                           <YAxis fontSize={11} stroke="#475569" unit="$" />
                           <Tooltip
                             contentStyle={{

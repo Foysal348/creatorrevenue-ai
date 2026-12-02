@@ -133,7 +133,10 @@ export default function StorefrontPage() {
   ).length;
 
   const banditChartData = demoState.bandit_arms.map((arm) => ({
-    label: arm.label.replace("Bounded ", "").replace("Moderate ", "").replace(" Current Price", ""),
+    label:
+      arm.price_multiplier === 1
+        ? "Hold 0%"
+        : `${arm.price_multiplier > 1 ? "+" : ""}${((arm.price_multiplier - 1) * 100).toFixed(1)}%`,
     posteriorPct: Number((arm.posterior_mean * 100).toFixed(1)),
     pulls: arm.pulls,
   }));
@@ -218,9 +221,17 @@ export default function StorefrontPage() {
         <CardContent>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={priceHistoryData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
+              <LineChart data={priceHistoryData} margin={{ top: 10, right: 14, left: -8, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="versionLabel" fontSize={11} stroke="#475569" interval={0} />
+                <XAxis
+                  dataKey="versionLabel"
+                  fontSize={10}
+                  stroke="#475569"
+                  interval={0}
+                  angle={-20}
+                  textAnchor="end"
+                  height={38}
+                />
                 <YAxis fontSize={11} stroke="#475569" unit="$" domain={["auto", "auto"]} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -482,10 +493,18 @@ export default function StorefrontPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={banditChartData}
-                    margin={{ top: 6, right: 12, left: 0, bottom: 16 }}
+                    margin={{ top: 6, right: 12, left: -8, bottom: 10 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="label" fontSize={10} stroke="#475569" interval={0} angle={-15} textAnchor="end" height={42} />
+                    <XAxis
+                      dataKey="label"
+                      fontSize={10}
+                      stroke="#475569"
+                      interval={0}
+                      angle={-20}
+                      textAnchor="end"
+                      height={42}
+                    />
                     <YAxis fontSize={10} stroke="#475569" unit="%" domain={[0, 100]} />
                     <Tooltip contentStyle={TOOLTIP_STYLE} />
                     <Bar

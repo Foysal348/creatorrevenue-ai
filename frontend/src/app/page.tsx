@@ -128,9 +128,17 @@ export default function OverviewPage() {
           <CardContent>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={funnelData} margin={{ top: 8, right: 12, left: 0, bottom: 12 }}>
+                <BarChart data={funnelData} margin={{ top: 8, right: 12, left: -10, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="short_stage" fontSize={11} stroke="#475569" interval={0} />
+                  <XAxis
+                    dataKey="short_stage"
+                    fontSize={10}
+                    stroke="#475569"
+                    interval={0}
+                    angle={-20}
+                    textAnchor="end"
+                    height={42}
+                  />
                   <YAxis fontSize={11} stroke="#475569" />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
@@ -218,9 +226,17 @@ export default function OverviewPage() {
         <CardContent>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={profitSeries} margin={{ top: 8, right: 16, left: 0, bottom: 12 }}>
+              <LineChart data={profitSeries} margin={{ top: 8, right: 14, left: -8, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="round" fontSize={11} stroke="#475569" interval={0} />
+                <XAxis
+                  dataKey="round"
+                  fontSize={10}
+                  stroke="#475569"
+                  interval={0}
+                  angle={-25}
+                  textAnchor="end"
+                  height={42}
+                />
                 <YAxis fontSize={11} stroke="#475569" unit="$" />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />

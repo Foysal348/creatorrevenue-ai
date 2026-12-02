@@ -293,10 +293,18 @@ export default function BenchmarkPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={learningCurveData}
-                  margin={{ top: 8, right: 16, left: 0, bottom: 10 }}
+                  margin={{ top: 8, right: 14, left: -8, bottom: 8 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="roundLabel" fontSize={11} stroke="#475569" interval={0} />
+                  <XAxis
+                    dataKey="roundLabel"
+                    fontSize={10}
+                    stroke="#475569"
+                    interval={0}
+                    angle={-30}
+                    textAnchor="end"
+                    height={42}
+                  />
                   <YAxis fontSize={11} stroke="#475569" unit="$" />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -363,10 +371,10 @@ export default function BenchmarkPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={ciChartData}
-                  margin={{ top: 12, right: 16, left: 0, bottom: 12 }}
+                  margin={{ top: 12, right: 14, left: -8, bottom: 8 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="shortName" fontSize={11} stroke="#475569" interval={0} />
+                  <XAxis dataKey="shortName" fontSize={10} stroke="#475569" interval={0} height={34} />
                   <YAxis fontSize={11} stroke="#475569" unit="c" />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <ReferenceLine y={0} stroke="#0f172a" strokeDasharray="3 3" />
