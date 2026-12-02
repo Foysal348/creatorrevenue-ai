@@ -15,8 +15,10 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   await expect(page.getByText("Bot vs Organic Traffic")).toBeVisible();
   await expect(page.getByText("Net Profit per Round")).toBeVisible();
 
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+
   // 2. AI Runs -> 7-stage horizontal pipeline -> Run -> Approve -> Apply -> Measure + Closed-Loop Recommendation
-  await page.getByRole("link", { name: "AI Runs", exact: true }).click();
+  await nav.getByRole("link", { name: "AI Runs", exact: true }).click();
   await expect(page.getByText("Closed-Loop Decision Pipeline")).toBeVisible();
   await expect(page.getByRole("button", { name: /1\. Observe/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /7\. Measure/i })).toBeVisible();
@@ -41,7 +43,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   });
 
   // 3. Storefront -> Price History -> Before/After -> Rollback v2 -> v3
-  await page.getByRole("link", { name: "Storefront", exact: true }).click();
+  await nav.getByRole("link", { name: "Storefront", exact: true }).click();
   await expect(page.getByText("Price History Across Storefront Versions")).toBeVisible();
   await expect(page.getByText(/Current Version: v2/i)).toBeVisible();
   await page.getByRole("button", { name: /Rollback v2/i }).click();
@@ -52,7 +54,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   });
 
   // 4. Benchmark -> Headline + Learning Curve + 95% CI ErrorBar + Collapsible Table
-  await page.getByRole("link", { name: "Benchmark", exact: true }).click();
+  await nav.getByRole("link", { name: "Benchmark", exact: true }).click();
   await expect(page.getByText("Measured Benchmark Findings")).toBeVisible();
   await expect(page.getByText(/Cumulative Net Profit Learning Curve/i)).toBeVisible();
   await expect(page.getByText(/95% Bootstrap CI vs Static/i)).toBeVisible();
@@ -64,7 +66,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   await expect(page.getByText(/E05 · Full System/i)).toBeVisible();
 
   // 5. Architecture -> System SVG diagram
-  await page.getByRole("link", { name: "Architecture", exact: true }).click();
+  await nav.getByRole("link", { name: "Architecture", exact: true }).click();
   await expect(page.getByText("System Architecture Diagram")).toBeVisible();
   const imgComplete = await page.locator('img[src="/architecture.svg"]').evaluate(
     (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
