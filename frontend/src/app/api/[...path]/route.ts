@@ -20,6 +20,7 @@ const ALLOWED_PATH_PREFIXES = [
   "health",
   "v1/demo/state",
   "v1/demo/reset",
+  "v1/demo/failure-case",
   "v1/cycles/run",
   "v1/jobs/",
   "v1/proposals/",

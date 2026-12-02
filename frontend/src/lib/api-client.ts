@@ -2,6 +2,7 @@ import type {
   CoreBenchmarkArtifact,
   DemoStateResponse,
   ExperimentRun,
+  FailureCaseResult,
   HealthResponse,
   OptimizationJob,
   Proposal,
@@ -105,15 +106,18 @@ export function startOptimizationCycle(
   });
 }
 
-export function fetchJobStatus(jobId: string): Promise<OptimizationJob> {
-  return requestJson<OptimizationJob>(`/api/v1/jobs/${encodeURIComponent(jobId)}`);
+export function fetchJobStatus(jobId: string, sessionId?: string): Promise<OptimizationJob> {
+  return requestJson<OptimizationJob>(`/api/v1/jobs/${encodeURIComponent(jobId)}`, {
+    headers: sessionId ? { "X-Demo-Session": sessionId } : undefined,
+  });
 }
 
 export function decideOnProposal(
   proposalId: string,
   decision: "approve" | "reject",
   expectedVersion?: number,
-  visitorsPerArm = 500
+  visitorsPerArm = 500,
+  sessionId?: string
 ): Promise<{
   idempotent_replay: boolean;
   proposal: Proposal;
@@ -123,6 +127,7 @@ export function decideOnProposal(
 }> {
   return requestJson(`/api/v1/proposals/${encodeURIComponent(proposalId)}/decide`, {
     method: "POST",
+    headers: sessionId ? { "X-Demo-Session": sessionId } : undefined,
     body: JSON.stringify({
       decision,
       visitors_per_arm: visitorsPerArm,
@@ -132,7 +137,7 @@ export function decideOnProposal(
   });
 }
 
-export function rollbackAction(actionId: string): Promise<{
+export function rollbackAction(actionId: string, sessionId?: string): Promise<{
   action_id: string;
   restored_from_version: number;
   before_version: number;
@@ -142,6 +147,17 @@ export function rollbackAction(actionId: string): Promise<{
 }> {
   return requestJson(`/api/v1/actions/${encodeURIComponent(actionId)}/rollback`, {
     method: "POST",
+    headers: sessionId ? { "X-Demo-Session": sessionId } : undefined,
+  });
+}
+
+export function triggerDemoFailureCase(
+  sessionId: string,
+  scenario: "forbidden_price" | "stale_version"
+): Promise<FailureCaseResult> {
+  return requestJson<FailureCaseResult>("/api/v1/demo/failure-case", {
+    method: "POST",
+    body: JSON.stringify({ session_id: sessionId, scenario }),
   });
 }
 

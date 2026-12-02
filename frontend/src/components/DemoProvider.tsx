@@ -10,8 +10,14 @@ import {
   resetDemoState,
   rollbackAction,
   startOptimizationCycle,
+  triggerDemoFailureCase,
 } from "@/lib/api-client";
-import type { DemoStateResponse, HealthResponse, OptimizationJob } from "@/lib/types";
+import type {
+  DemoStateResponse,
+  FailureCaseResult,
+  HealthResponse,
+  OptimizationJob,
+} from "@/lib/types";
 
 const SESSION_STORAGE_KEY = "creatorrevenue_demo_session_id";
 
@@ -53,6 +59,9 @@ interface DemoContextValue {
     restoredFrom: number;
     afterVersion: number;
   } | null>;
+  triggerFailureCase: (
+    scenario: "forbidden_price" | "stale_version"
+  ) => Promise<FailureCaseResult | null>;
   resetDemo: () => Promise<void>;
 }
 
@@ -116,7 +125,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setPollingJob(true);
 
         for (let attempt = 0; attempt < 30; attempt++) {
-          const job = await fetchJobStatus(started.job_id);
+          const job = await fetchJobStatus(started.job_id, sessionId);
           setActiveJob(job);
           finalJob = job;
           if (
@@ -153,7 +162,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       setSubmittingDecision(true);
       setError(null);
       try {
-        const result = await decideOnProposal(proposalId, decision, expectedVersion, 500);
+        const result = await decideOnProposal(
+          proposalId,
+          decision,
+          expectedVersion,
+          500,
+          sessionId
+        );
         setDemoState(result.state);
         if (result.state.recent_jobs.length > 0) {
           setActiveJob(result.state.recent_jobs[0]);
@@ -166,26 +181,45 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setSubmittingDecision(false);
       }
     },
-    []
+    [sessionId]
   );
 
-  const rollbackStorefront = useCallback(async (actionId: string) => {
-    setRollingBackActionId(actionId);
-    setError(null);
-    try {
-      const res = await rollbackAction(actionId);
-      setDemoState(res.state);
-      return {
-        restoredFrom: res.restored_from_version,
-        afterVersion: res.after_version,
-      };
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Rollback failed.");
-      return null;
-    } finally {
-      setRollingBackActionId(null);
-    }
-  }, []);
+  const rollbackStorefront = useCallback(
+    async (actionId: string) => {
+      setRollingBackActionId(actionId);
+      setError(null);
+      try {
+        const res = await rollbackAction(actionId, sessionId);
+        setDemoState(res.state);
+        return {
+          restoredFrom: res.restored_from_version,
+          afterVersion: res.after_version,
+        };
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Rollback failed.");
+        return null;
+      } finally {
+        setRollingBackActionId(null);
+      }
+    },
+    [sessionId]
+  );
+
+  const triggerFailureCase = useCallback(
+    async (scenario: "forbidden_price" | "stale_version"): Promise<FailureCaseResult | null> => {
+      if (!sessionId) return null;
+      setError(null);
+      try {
+        const res = await triggerDemoFailureCase(sessionId, scenario);
+        setDemoState(res.state);
+        return res;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failure-case simulation failed.");
+        return null;
+      }
+    },
+    [sessionId]
+  );
 
   const resetDemo = useCallback(async () => {
     if (!sessionId) return;
@@ -222,6 +256,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         runCycle,
         decideProposal,
         rollbackStorefront,
+        triggerFailureCase,
         resetDemo,
       }}
     >

@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import { ApprovalDialog } from "@/components/ApprovalDialog";
 import { useDemo } from "@/components/DemoProvider";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import type { FailureCaseResult } from "@/lib/types";
 import { formatCents, formatPercent } from "@/lib/utils";
 
 const STAGE_LABELS: Record<string, string> = {
@@ -38,10 +40,13 @@ export default function RunsPage() {
     submittingDecision,
     runCycle,
     decideProposal,
+    triggerFailureCase,
   } = useDemo();
 
   const [focusSku, setFocusSku] = useState<string>("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [failureBusy, setFailureBusy] = useState(false);
+  const [failureResult, setFailureResult] = useState<FailureCaseResult | null>(null);
 
   const displayedJob = activeJob || demoState?.recent_jobs[0] || null;
   const activeProposal =
@@ -167,6 +172,9 @@ export default function RunsPage() {
                     <Bot className="h-3 w-3" />
                     {providerLabel}
                     {isFallback ? " · deterministic fallback" : ""}
+                    {typeof displayedJob.llm_metadata?.calls_used === "number"
+                      ? ` · ${displayedJob.llm_metadata.calls_used}/${displayedJob.llm_metadata.max_calls ?? 3} calls`
+                      : ""}
                   </Badge>
                 </div>
               )}
@@ -351,6 +359,64 @@ export default function RunsPage() {
             </div>
           )}
         </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 text-amber-600" />
+                Sandbox Guardrail &amp; Failure-Case Demo
+              </CardTitle>
+              <CardDescription>
+                Trigger allowlisted safety tests to verify deterministic policy refusal and audit logging without mutating the storefront
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={failureBusy}
+                onClick={async () => {
+                  setFailureBusy(true);
+                  const res = await triggerFailureCase("forbidden_price");
+                  if (res) setFailureResult(res);
+                  setFailureBusy(false);
+                }}
+              >
+                Test Forbidden +50% Price
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={failureBusy}
+                onClick={async () => {
+                  setFailureBusy(true);
+                  const res = await triggerFailureCase("stale_version");
+                  if (res) setFailureResult(res);
+                  setFailureBusy(false);
+                }}
+              >
+                Test Stale Version (409)
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        {failureResult && (
+          <CardContent className="space-y-2">
+            <Alert variant="warning">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>
+                  {failureResult.outcome.replaceAll("_", " ").toUpperCase()} (HTTP{" "}
+                  {failureResult.http_equivalent})
+                </strong>
+                <Badge variant="rose">Audit {failureResult.audit_event_id}</Badge>
+              </div>
+              <p className="mt-1">{failureResult.feedback}</p>
+            </Alert>
+          </CardContent>
+        )}
       </Card>
 
       <ApprovalDialog

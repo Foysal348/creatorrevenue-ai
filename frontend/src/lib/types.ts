@@ -158,6 +158,8 @@ export interface OptimizationJob {
     fallback_used?: boolean;
     cached?: boolean;
     reason?: string;
+    calls_used?: number;
+    max_calls?: number;
   };
   result_summary: Record<string, unknown>;
   is_simulated: boolean;
@@ -230,6 +232,22 @@ export interface ExperimentAggregate extends ScenarioAggregateMetrics {
   mean_gmv_cents: number;
   mean_conversion_rate: number;
   by_scenario: Record<string, ScenarioAggregateMetrics>;
+}
+
+export interface FailureCaseResult {
+  session_id: string;
+  scenario: "forbidden_price" | "stale_version";
+  outcome: string;
+  http_equivalent: number;
+  target_sku?: string;
+  current_price_cents?: number;
+  attempted_price_cents?: number;
+  expected_version?: number;
+  current_version?: number;
+  checks: Record<string, boolean>;
+  feedback: string;
+  audit_event_id: string;
+  state: DemoStateResponse;
 }
 
 export interface CoreBenchmarkArtifact {
