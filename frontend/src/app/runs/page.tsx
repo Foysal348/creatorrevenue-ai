@@ -30,6 +30,7 @@ import {
   YAxis,
 } from "recharts";
 import { ApprovalDialog } from "@/components/ApprovalDialog";
+import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { useDemo } from "@/components/DemoProvider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -73,6 +74,7 @@ export default function RunsPage() {
     activeJob,
     setActiveJob,
     loadingInitial,
+    slowLoading,
     runningCycle,
     submittingDecision,
     rollingBackActionId,
@@ -261,7 +263,7 @@ export default function RunsPage() {
   };
 
   if (loadingInitial && !demoState) {
-    return <Card className="h-80 animate-pulse bg-slate-100" />;
+    return slowLoading ? <ColdStartNotice /> : <Card className="h-80 animate-pulse bg-slate-100" />;
   }
 
   return (

@@ -27,6 +27,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { KpiStrip } from "@/components/KpiStrip";
 import { useDemo } from "@/components/DemoProvider";
 import { Badge } from "@/components/ui/badge";
@@ -43,11 +44,14 @@ const TOOLTIP_STYLE = {
 };
 
 export default function OverviewPage() {
-  const { demoState, loadingInitial, activeJob, runCycle, runningCycle, refreshWorkspace } =
+  const { demoState, loadingInitial, slowLoading, activeJob, runCycle, runningCycle, refreshWorkspace } =
     useDemo();
   const [showChannelDetails, setShowChannelDetails] = useState(false);
 
   if (loadingInitial && !demoState) {
+    if (slowLoading) {
+      return <ColdStartNotice />;
+    }
     return (
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

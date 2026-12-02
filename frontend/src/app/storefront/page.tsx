@@ -24,6 +24,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { useDemo } from "@/components/DemoProvider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -75,13 +76,13 @@ function PriceVersionMarker({ cx, cy, payload, stroke = "#0072B2" }: CustomMarke
 }
 
 export default function StorefrontPage() {
-  const { demoState, loadingInitial, rollingBackActionId, rollbackStorefront, refreshWorkspace } =
+  const { demoState, loadingInitial, slowLoading, rollingBackActionId, rollbackStorefront, refreshWorkspace } =
     useDemo();
   const [rollbackBanner, setRollbackBanner] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
 
   if (loadingInitial && !demoState) {
-    return <Card className="h-80 animate-pulse bg-slate-100" />;
+    return slowLoading ? <ColdStartNotice /> : <Card className="h-80 animate-pulse bg-slate-100" />;
   }
 
   if (!demoState) {

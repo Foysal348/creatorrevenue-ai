@@ -41,6 +41,7 @@ interface DemoContextValue {
   activeJob: OptimizationJob | null;
   setActiveJob: React.Dispatch<React.SetStateAction<OptimizationJob | null>>;
   loadingInitial: boolean;
+  slowLoading: boolean;
   runningCycle: boolean;
   pollingJob: boolean;
   submittingDecision: boolean;
@@ -73,6 +74,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [demoState, setDemoState] = useState<DemoStateResponse | null>(null);
   const [activeJob, setActiveJob] = useState<OptimizationJob | null>(null);
   const [loadingInitial, setLoadingInitial] = useState(true);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [runningCycle, setRunningCycle] = useState(false);
   const [pollingJob, setPollingJob] = useState(false);
   const [submittingDecision, setSubmittingDecision] = useState(false);
@@ -108,6 +110,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setSessionId(sid);
     void loadWorkspace(sid);
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (!loadingInitial) {
+      setSlowLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowLoading(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [loadingInitial]);
 
   const refreshWorkspace = useCallback(async () => {
     if (!sessionId) return;
@@ -245,6 +256,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         activeJob,
         setActiveJob,
         loadingInitial,
+        slowLoading,
         runningCycle,
         pollingJob,
         submittingDecision,

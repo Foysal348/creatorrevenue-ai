@@ -24,6 +24,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export default function BenchmarkPage() {
     "all"
   );
   const [loading, setLoading] = useState(true);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFullTable, setShowFullTable] = useState(false);
 
@@ -73,7 +75,19 @@ export default function BenchmarkPage() {
     void loadBenchmark();
   }, [loadBenchmark]);
 
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowLoading(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
   if (loading && !artifact) {
+    if (slowLoading) {
+      return <ColdStartNotice />;
+    }
     return (
       <div className="space-y-4">
         <Card className="h-28 animate-pulse bg-slate-100" />
