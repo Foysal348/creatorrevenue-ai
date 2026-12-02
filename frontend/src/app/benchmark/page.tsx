@@ -154,7 +154,7 @@ export default function BenchmarkPage() {
         )
       : 0;
 
-  const tableRows = EXP_ORDER.map((expId) => {
+  const tableRows = EXP_ORDER.filter((expId) => Boolean(splitAgg[expId])).map((expId) => {
     const exp = splitAgg[expId];
     const metrics = scenario === "all" ? exp : exp.by_scenario[scenario];
     return {

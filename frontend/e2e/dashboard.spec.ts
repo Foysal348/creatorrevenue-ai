@@ -5,13 +5,16 @@ const ARTIFACT_DIR =
   "C:\\Users\\hp\\.gemini\\antigravity\\brain\\a6fa2093-bd14-40f6-8d73-51feb36d1336";
 
 test("Full visual-first judge journey, 390px mobile check, and screenshots", async ({ page }) => {
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 860 });
 
   // 1. Overview
   await page.goto("/");
   await expect(page.getByText("CreatorRevenue AI")).toBeVisible();
   await expect(page.getByText(/SIMULATION · LearnLab/i)).toBeVisible();
-  await expect(page.getByText("Storefront Conversion Funnel")).toBeVisible();
+  await expect(page.getByText("Storefront Conversion Funnel")).toBeVisible({
+    timeout: 45_000,
+  });
   await expect(page.getByText("Bot vs Organic Traffic")).toBeVisible();
   await expect(page.getByText("Net Profit per Round")).toBeVisible();
 
@@ -25,7 +28,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
 
   await page.getByRole("button", { name: /Run AI Optimization/i }).first().click();
   await expect(page.getByRole("button", { name: /Review & Approve Change/i })).toBeVisible({
-    timeout: 20_000,
+    timeout: 60_000,
   });
 
   await page.getByRole("button", { name: /Review & Approve Change/i }).click();

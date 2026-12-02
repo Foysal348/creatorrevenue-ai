@@ -135,7 +135,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const started = await startOptimizationCycle(sessionId, focusSku);
         setPollingJob(true);
 
-        for (let attempt = 0; attempt < 30; attempt++) {
+        for (let attempt = 0; attempt < 90; attempt++) {
           const job = await fetchJobStatus(started.job_id, sessionId);
           setActiveJob(job);
           finalJob = job;
@@ -147,7 +147,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           ) {
             break;
           }
-          await new Promise((resolve) => setTimeout(resolve, 500));
+          await new Promise((resolve) => setTimeout(resolve, 750));
         }
 
         const refreshed = await fetchDemoState(sessionId);
