@@ -14,6 +14,7 @@ import {
   Clock,
   Cpu,
   Play,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   X,
@@ -74,8 +75,10 @@ export default function RunsPage() {
     loadingInitial,
     runningCycle,
     submittingDecision,
+    rollingBackActionId,
     runCycle,
     decideProposal,
+    rollbackStorefront,
     triggerFailureCase,
   } = useDemo();
 
@@ -83,6 +86,7 @@ export default function RunsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [failureBusy, setFailureBusy] = useState(false);
   const [failureResult, setFailureResult] = useState<FailureCaseResult | null>(null);
+  const [rollbackFeedback, setRollbackFeedback] = useState<string | null>(null);
   const [selectedStage, setSelectedStage] = useState<StageKey>("propose");
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [showHistorySection, setShowHistorySection] = useState(false);
@@ -697,6 +701,81 @@ export default function RunsPage() {
                         Storefront <ArrowRight className="h-3 w-3" />
                       </Link>
                     </div>
+
+                    {(() => {
+                      const belowControl =
+                        latestExperiment.treatment_gross_cents <=
+                          latestExperiment.control_gross_cents ||
+                        (latestExperiment.p_value >= 0.05 && latestExperiment.rpv_lift_pct <= 0);
+
+                      const expAction =
+                        demoState?.actions.find(
+                          (a) =>
+                            a.proposal_id === latestExperiment.proposal_id &&
+                            a.action_type === "apply"
+                        ) || matchingAction;
+
+                      const canRollback =
+                        expAction &&
+                        expAction.status === "applied" &&
+                        expAction.after_version === demoState?.current_version;
+
+                      return (
+                        <div
+                          className={`rounded-xl border p-3.5 space-y-2 ${
+                            belowControl
+                              ? "border-amber-300 bg-amber-50/80"
+                              : "border-emerald-300 bg-emerald-50/80"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600 block">
+                                Closed-Loop Agent Recommendation
+                              </span>
+                              <p className="text-xs font-bold text-slate-900">
+                                {belowControl
+                                  ? "Measured result below control → recommend rollback"
+                                  : "Keep change; bandit posterior updated"}
+                              </p>
+                            </div>
+                            {belowControl && canRollback && expAction && (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                disabled={rollingBackActionId === expAction.action_id}
+                                onClick={async () => {
+                                  setRollbackFeedback(null);
+                                  const res = await rollbackStorefront(expAction.action_id);
+                                  if (res) {
+                                    setRollbackFeedback(
+                                      `Rolled back to v${res.restoredFrom} (saved as Storefront v${res.afterVersion}).`
+                                    );
+                                  }
+                                }}
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                {rollingBackActionId === expAction.action_id
+                                  ? "Rolling Back..."
+                                  : `Approve Rollback to v${expAction.before_version}`}
+                              </Button>
+                            )}
+                          </div>
+                          {!belowControl && (
+                            <p className="text-[11px] text-emerald-900">
+                              {isSig
+                                ? "Statistically clear lift confirmed; pricing posterior reinforced."
+                                : "Positive trend observed; posterior updated while collecting additional visits."}
+                            </p>
+                          )}
+                          {rollbackFeedback && (
+                            <p className="text-[11px] font-medium text-[#0072B2]">
+                              {rollbackFeedback}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })()
