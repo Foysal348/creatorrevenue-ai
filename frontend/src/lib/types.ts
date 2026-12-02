@@ -274,6 +274,14 @@ export interface FailureCaseResult {
   state: DemoStateResponse;
 }
 
+export interface LearningCurvePoint {
+  round: number;
+  E01_cents: number;
+  E04_cents: number;
+  E05_cents: number;
+  E06_cents: number;
+}
+
 export interface CoreBenchmarkArtifact {
   label: string;
   is_simulated: boolean;
@@ -308,5 +316,9 @@ export interface CoreBenchmarkArtifact {
   aggregates: {
     dev: Record<string, ExperimentAggregate>;
     held_out: Record<string, ExperimentAggregate>;
+  };
+  learning_curves?: {
+    dev: Record<string, LearningCurvePoint[]>;
+    held_out: Record<string, LearningCurvePoint[]>;
   };
 }

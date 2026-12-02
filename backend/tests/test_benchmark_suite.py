@@ -128,6 +128,11 @@ def test_core_benchmark_suite_runs_all_experiments_scenarios_and_splits(tmp_path
     assert loaded["aggregates"]["held_out"]["E01"]["mean_abs_price_change_pct"] == 0.0
     assert loaded["aggregates"]["held_out"]["E01"]["mean_risky_change_rate"] == 0.0
 
+    for split in ("dev", "held_out"):
+        assert "all" in loaded["learning_curves"][split]
+        assert len(loaded["learning_curves"][split]["all"]) == 4
+        assert "E05_cents" in loaded["learning_curves"][split]["low-data"][0]
+
 
 def test_benchmarks_artifact_file_exists_and_endpoint_serves_simulation(test_client):
     repo_root = Path(__file__).resolve().parents[2]

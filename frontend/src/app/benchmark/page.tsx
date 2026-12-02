@@ -1,12 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, RefreshCw, ShieldAlert } from "lucide-react";
+import {
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+  ShieldAlert,
+  TrendingUp,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  ErrorBar,
   Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,10 +33,17 @@ import type { CoreBenchmarkArtifact } from "@/lib/types";
 
 const EXP_ORDER = ["E01", "E04", "E05", "E06"] as const;
 const EXP_NAMES: Record<string, string> = {
-  E01: "E01 · Static Baseline",
-  E04: "E04 · Bandit Only",
-  E05: "E05 · Full Hybrid System",
-  E06: "E06 · No Verifier (Policy ON)",
+  E01: "Static Baseline",
+  E04: "Bandit Only",
+  E05: "Full System (Hybrid)",
+  E06: "No Verifier",
+};
+
+const TOOLTIP_STYLE = {
+  borderRadius: "12px",
+  border: "1px solid #e2e8f0",
+  boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
+  fontSize: "12px",
 };
 
 export default function BenchmarkPage() {
@@ -35,6 +54,7 @@ export default function BenchmarkPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showFullTable, setShowFullTable] = useState(false);
 
   const loadBenchmark = useCallback(async () => {
     setLoading(true);
@@ -77,51 +97,93 @@ export default function BenchmarkPage() {
   }
 
   const splitAgg = artifact.aggregates[split];
+  const e01Metrics = scenario === "all" ? splitAgg.E01 : splitAgg.E01.by_scenario[scenario];
+  const e04Metrics = scenario === "all" ? splitAgg.E04 : splitAgg.E04.by_scenario[scenario];
+  const e05Metrics = scenario === "all" ? splitAgg.E05 : splitAgg.E05.by_scenario[scenario];
+
+  const liftPctVsStatic =
+    e01Metrics.mean_ncpv_cents > 0
+      ? ((e05Metrics.mean_ncpv_cents - e01Metrics.mean_ncpv_cents) / e01Metrics.mean_ncpv_cents) *
+        100
+      : 0;
+  const e04LiftPct =
+    e01Metrics.mean_ncpv_cents > 0
+      ? ((e04Metrics.mean_ncpv_cents - e01Metrics.mean_ncpv_cents) / e01Metrics.mean_ncpv_cents) *
+        100
+      : 0;
+
+  const lowDataE04 = splitAgg.E04.by_scenario["low-data"];
+  const lowDataE05 = splitAgg.E05.by_scenario["low-data"];
+  const riskyReductionPct =
+    lowDataE04.mean_risky_changes_per_run > 0
+      ? Math.round(
+          ((lowDataE04.mean_risky_changes_per_run - lowDataE05.mean_risky_changes_per_run) /
+            lowDataE04.mean_risky_changes_per_run) *
+            100
+        )
+      : 0;
+  const changeReductionPct =
+    lowDataE04.mean_price_changes_per_run > 0
+      ? Math.round(
+          ((lowDataE04.mean_price_changes_per_run - lowDataE05.mean_price_changes_per_run) /
+            lowDataE04.mean_price_changes_per_run) *
+            100
+        )
+      : 0;
+
   const tableRows = EXP_ORDER.map((expId) => {
     const exp = splitAgg[expId];
     const metrics = scenario === "all" ? exp : exp.by_scenario[scenario];
     return {
       expId,
-      label: EXP_NAMES[expId] || expId,
+      label: `${expId} · ${EXP_NAMES[expId] || expId}`,
       ...metrics,
     };
   });
 
-  const scenarioChartData = (["normal", "low-data", "high-elasticity"] as const).map((sc) => ({
-    scenario: sc,
-    E04: Number(splitAgg.E04.by_scenario[sc].mean_delta_vs_e01_cents.toFixed(2)),
-    E05: Number(splitAgg.E05.by_scenario[sc].mean_delta_vs_e01_cents.toFixed(2)),
-    E06: Number(splitAgg.E06.by_scenario[sc].mean_delta_vs_e01_cents.toFixed(2)),
+  const rawCurve = artifact.learning_curves?.[split]?.[scenario] || [];
+  const learningCurveData = rawCurve.map((pt) => ({
+    roundLabel: `R${pt.round}`,
+    E01: Number((pt.E01_cents / 100).toFixed(2)),
+    E04: Number((pt.E04_cents / 100).toFixed(2)),
+    E05: Number((pt.E05_cents / 100).toFixed(2)),
+    E06: Number((pt.E06_cents / 100).toFixed(2)),
   }));
 
-  const secondaryChartData = (["E04", "E05", "E06"] as const).map((expId) => ({
-    experiment: expId,
-    overallChanges: Number(splitAgg[expId].mean_price_changes_per_run.toFixed(2)),
-    lowDataChanges: Number(splitAgg[expId].by_scenario["low-data"].mean_price_changes_per_run.toFixed(2)),
-    lowDataRiskyPct: Number(
-      (splitAgg[expId].by_scenario["low-data"].mean_risky_change_rate * 100).toFixed(2)
-    ),
-  }));
+  const ciChartData = (["E04", "E05", "E06"] as const).map((expId) => {
+    const metrics =
+      scenario === "all" ? splitAgg[expId] : splitAgg[expId].by_scenario[scenario];
+    const mean = Number(metrics.mean_delta_vs_e01_cents.toFixed(2));
+    const [ciLow, ciHigh] = metrics.paired_95_bootstrap_ci_vs_e01_cents;
+    return {
+      name: `${expId} (${EXP_NAMES[expId]})`,
+      shortName: expId,
+      meanDelta: mean,
+      ciError: [
+        Math.max(0, Number((mean - ciLow).toFixed(2))),
+        Math.max(0, Number((ciHigh - mean).toFixed(2))),
+      ] as [number, number],
+      color: expId === "E05" ? "#009E73" : expId === "E04" ? "#0072B2" : "#E69F00",
+    };
+  });
 
   return (
     <div className="space-y-6">
+      {/* Header & Controls */}
       <Card>
         <CardContent className="p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base sm:text-lg font-bold text-slate-900">
-                Reproducible Core Benchmark ({artifact.label})
+                Measured Benchmark Findings
               </h1>
               <Badge variant="amber">
                 <ShieldAlert className="h-3 w-3" />
                 {artifact.label} · {artifact.data_source}
               </Badge>
-              <Badge variant="sky">Commit {artifact.commit_sha}</Badge>
-              <Badge variant="default">Python {artifact.python_version}</Badge>
             </div>
             <p className="text-xs text-slate-600">
-              Zero-oracle-leakage comparison across LearnLab × 3 scenarios · Dev seeds 1–5 & Held-Out
-              seeds 101–120 · Shared α_UCB={artifact.config.shared_bandit_hyperparameters.alpha_ucb}
+              Paired zero-leakage comparison across 3 scenarios (Dev seeds 1–5 &amp; frozen Held-Out seeds 101–120)
             </p>
           </div>
 
@@ -171,100 +233,111 @@ export default function BenchmarkPage() {
         </CardContent>
       </Card>
 
-      <Alert variant="warning">
-        <strong>{artifact.label} Disclaimer:</strong> {artifact.disclaimer}
-      </Alert>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-teal-600" />
-            Aggregate Primary & Secondary Metrics ({split === "held_out" ? "Held-Out 101–120" : "Dev 1–5"} ·{" "}
-            {scenario === "all" ? "All Scenarios" : scenario})
-          </CardTitle>
-          <CardDescription>
-            Net contribution per visitor (cents), paired 95% bootstrap CI vs E01, price volatility, and risky-change rate
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="pb-2 pr-3 font-medium">Experiment</th>
-                  <th className="pb-2 pr-3 font-medium">Mean NCPV</th>
-                  <th className="pb-2 pr-3 font-medium">Δ vs E01</th>
-                  <th className="pb-2 pr-3 font-medium">Paired 95% Bootstrap CI</th>
-                  <th className="pb-2 pr-3 font-medium">Changes / Run</th>
-                  <th className="pb-2 pr-3 font-medium">Mean |Δ%|</th>
-                  <th className="pb-2 pr-3 font-medium">Risky-Change Rate</th>
-                  <th className="pb-2 pr-3 font-medium">Risky-Round Rate</th>
-                  <th className="pb-2 font-medium text-right">Violations</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {tableRows.map((row) => (
-                  <tr key={row.expId} className="hover:bg-slate-50">
-                    <td className="py-3 pr-3 font-semibold text-slate-900 whitespace-nowrap">
-                      {row.label}
-                    </td>
-                    <td className="py-3 pr-3 font-mono text-slate-800">
-                      {row.mean_ncpv_cents.toFixed(2)}c
-                    </td>
-                    <td className="py-3 pr-3 font-mono font-semibold text-teal-700">
-                      {row.mean_delta_vs_e01_cents >= 0 ? "+" : ""}
-                      {row.mean_delta_vs_e01_cents.toFixed(2)}c
-                    </td>
-                    <td className="py-3 pr-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
-                      [{row.paired_95_bootstrap_ci_vs_e01_cents[0].toFixed(2)},{" "}
-                      {row.paired_95_bootstrap_ci_vs_e01_cents[1].toFixed(2)}]
-                    </td>
-                    <td className="py-3 pr-3 font-mono text-slate-800">
-                      {row.mean_price_changes_per_run.toFixed(2)}
-                    </td>
-                    <td className="py-3 pr-3 font-mono text-slate-800">
-                      {row.mean_abs_price_change_pct.toFixed(2)}%
-                    </td>
-                    <td className="py-3 pr-3 font-mono text-slate-800">
-                      {(row.mean_risky_change_rate * 100).toFixed(2)}%
-                    </td>
-                    <td className="py-3 pr-3 font-mono text-slate-800">
-                      {(row.mean_risky_round_rate * 100).toFixed(2)}%
-                    </td>
-                    <td className="py-3 text-right">
-                      <Badge variant={row.applied_policy_violation_rate === 0 ? "emerald" : "rose"}>
-                        {row.applied_policy_violation_rate.toFixed(1)}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* a) Dynamic Key-Finding Headline Card (Computed from Artifact) */}
+      <Card className="border-emerald-200 bg-gradient-to-br from-white to-emerald-50/40">
+        <CardContent className="p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Badge variant="emerald">Key Finding · Computed from Artifact</Badge>
+            <Badge variant="amber">SIMULATION</Badge>
+          </div>
+          <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug">
+            Similar Net profit per visitor lift as bandit-only ({liftPctVsStatic >= 0 ? "+" : ""}
+            {liftPctVsStatic.toFixed(1)}% vs {e04LiftPct >= 0 ? "+" : ""}
+            {e04LiftPct.toFixed(1)}%), with {riskyReductionPct}% fewer risky changes in low-data conditions
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-3 text-xs tabular-nums">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <span className="text-slate-500 block">E05 Net profit per visitor Lift</span>
+              <span className="text-base font-bold text-[#009E73]">
+                {e05Metrics.mean_delta_vs_e01_cents >= 0 ? "+" : ""}
+                {e05Metrics.mean_delta_vs_e01_cents.toFixed(2)}c ({liftPctVsStatic >= 0 ? "+" : ""}
+                {liftPctVsStatic.toFixed(1)}%)
+              </span>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <span className="text-slate-500 block">Low-Data Risky Changes Cut</span>
+              <span className="text-base font-bold text-[#0072B2]">
+                {lowDataE04.mean_risky_changes_per_run.toFixed(2)} →{" "}
+                {lowDataE05.mean_risky_changes_per_run.toFixed(2)} (-{riskyReductionPct}%)
+              </span>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <span className="text-slate-500 block">Low-Data Price Churn Reduction</span>
+              <span className="text-base font-bold text-slate-900">
+                -{changeReductionPct}% changes ({lowDataE05.applied_policy_violation_rate} violations)
+              </span>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+      {/* b) Hero Cumulative Learning Curve + c) 95% CI Error-Bar Chart */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Net Contribution Lift vs E01 by Scenario (SIMULATION)</CardTitle>
-            <CardDescription>
-              Mean Δ NCPV (cents) across normal, low-data, and high-elasticity scenarios
-            </CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-[#009E73]" />
+                  Cumulative Net Profit Learning Curve
+                </CardTitle>
+                <CardDescription>
+                  Mean cumulative net profit ($) across 12 rounds ({split === "held_out" ? "Held-Out 101–120" : "Dev 1–5"} · {scenario})
+                </CardDescription>
+              </div>
+              <Badge variant="amber">SIMULATION</Badge>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="h-64 w-full">
+            <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={scenarioChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <LineChart
+                  data={learningCurveData}
+                  margin={{ top: 8, right: 16, left: 0, bottom: 10 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="scenario" fontSize={11} stroke="#475569" />
-                  <YAxis fontSize={11} stroke="#475569" unit="c" />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="E04" name="E04 (Bandit Only)" fill="#0284c7" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="E05" name="E05 (Full System)" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="E06" name="E06 (No Verifier)" fill="#64748b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                </BarChart>
+                  <XAxis dataKey="roundLabel" fontSize={11} stroke="#475569" interval={0} />
+                  <YAxis fontSize={11} stroke="#475569" unit="$" />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Legend wrapperStyle={{ fontSize: "11px" }} />
+                  <Line
+                    type="monotone"
+                    dataKey="E01"
+                    name="E01 Static"
+                    stroke="#64748b"
+                    strokeWidth={2}
+                    strokeDasharray="4 4"
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="E04"
+                    name="E04 Bandit Only"
+                    stroke="#0072B2"
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="E06"
+                    name="E06 No Verifier"
+                    stroke="#E69F00"
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="E05"
+                    name="E05 Full System"
+                    stroke="#009E73"
+                    strokeWidth={3}
+                    dot={{ r: 3 }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
@@ -272,23 +345,48 @@ export default function BenchmarkPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Verifier Impact: Price Volatility & Risky-Change Rate (SIMULATION)</CardTitle>
-            <CardDescription>
-              Comparing price changes/run and low-data risky-change rate (%) across E04, E05, E06
-            </CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-[#0072B2]" />
+                  95% Bootstrap CI vs Static
+                </CardTitle>
+                <CardDescription>
+                  Δ Net profit per visitor (cents) with paired 95% confidence bars
+                </CardDescription>
+              </div>
+              <Badge variant="amber">SIMULATION</Badge>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="h-64 w-full">
+            <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={secondaryChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <BarChart
+                  data={ciChartData}
+                  margin={{ top: 12, right: 16, left: 0, bottom: 12 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="experiment" fontSize={11} stroke="#475569" />
-                  <YAxis fontSize={11} stroke="#475569" />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="overallChanges" name="Price Changes/Run" fill="#0f172a" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="lowDataChanges" name="Low-Data Changes/Run" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="lowDataRiskyPct" name="Low-Data Risky Rate %" fill="#d97706" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <XAxis dataKey="shortName" fontSize={11} stroke="#475569" interval={0} />
+                  <YAxis fontSize={11} stroke="#475569" unit="c" />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <ReferenceLine y={0} stroke="#0f172a" strokeDasharray="3 3" />
+                  <Bar
+                    dataKey="meanDelta"
+                    name="Δ Net profit per visitor (c)"
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  >
+                    {ciChartData.map((entry) => (
+                      <Cell key={entry.shortName} fill={entry.color} />
+                    ))}
+                    <ErrorBar
+                      dataKey="ciError"
+                      width={6}
+                      strokeWidth={2}
+                      stroke="#0f172a"
+                      direction="y"
+                    />
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -296,34 +394,91 @@ export default function BenchmarkPage() {
         </Card>
       </div>
 
+      {/* d) Collapsible Full Benchmark Data Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Honest Benchmark Findings (SIMULATION)</CardTitle>
-          <CardDescription>Summary documented in docs/BENCHMARK.md</CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-sm">
+                Full Benchmark Table &amp; Simulation Provenance
+              </CardTitle>
+              <CardDescription>
+                Net profit per visitor, paired 95% bootstrap intervals, volatility, and risky-change breakdown (Commit {artifact.commit_sha})
+              </CardDescription>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => setShowFullTable((v) => !v)}>
+              {showFullTable ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  Hide Table
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  Inspect Full Table
+                </>
+              )}
+            </Button>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-2 text-xs text-slate-700 leading-relaxed">
-          <p>
-            <strong>1. Revenue lift comes from shared bandit learning:</strong> On held-out seeds
-            101–120, E04 (+3.97c), E05 (+3.95c), and E06 (+3.80c) achieve similar net contribution
-            gains over E01 (101.30c) under identical hyperparameters (α_UCB=0.45) and hard §06 bounds.
-          </p>
-          <p>
-            <strong>2. Verifier role measured by secondary metrics:</strong> In the noisy{" "}
-            <code>low-data</code> regime, E05 reduces price changes per run from{" "}
-            {splitAgg.E04.by_scenario["low-data"].mean_price_changes_per_run.toFixed(2)} (E04) /{" "}
-            {splitAgg.E06.by_scenario["low-data"].mean_price_changes_per_run.toFixed(2)} (E06) to{" "}
-            <strong>
-              {splitAgg.E05.by_scenario["low-data"].mean_price_changes_per_run.toFixed(2)}
-            </strong>
-            , and cuts low-data risky-round rate from{" "}
-            {(splitAgg.E04.by_scenario["low-data"].mean_risky_round_rate * 100).toFixed(1)}% /{" "}
-            {(splitAgg.E06.by_scenario["low-data"].mean_risky_round_rate * 100).toFixed(1)}% down to{" "}
-            <strong>
-              {(splitAgg.E05.by_scenario["low-data"].mean_risky_round_rate * 100).toFixed(1)}%
-            </strong>{" "}
-            with zero policy violations.
-          </p>
-        </CardContent>
+
+        {showFullTable && (
+          <CardContent className="space-y-4">
+            <Alert variant="warning">
+              <strong>{artifact.label} Disclaimer:</strong> {artifact.disclaimer}
+            </Alert>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="pb-2 pr-3 font-medium">Experiment</th>
+                    <th className="pb-2 pr-3 font-medium">Net profit per visitor</th>
+                    <th className="pb-2 pr-3 font-medium">Δ vs E01</th>
+                    <th className="pb-2 pr-3 font-medium">Paired 95% CI</th>
+                    <th className="pb-2 pr-3 font-medium">Changes / Run</th>
+                    <th className="pb-2 pr-3 font-medium">Mean |Δ%|</th>
+                    <th className="pb-2 pr-3 font-medium">Risky-Change Rate</th>
+                    <th className="pb-2 font-medium text-right">Violations</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {tableRows.map((row) => (
+                    <tr key={row.expId} className="hover:bg-slate-50">
+                      <td className="py-3 pr-3 font-semibold text-slate-900 whitespace-nowrap">
+                        {row.label}
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-slate-800">
+                        {row.mean_ncpv_cents.toFixed(2)}c
+                      </td>
+                      <td className="py-3 pr-3 font-mono font-semibold text-[#009E73]">
+                        {row.mean_delta_vs_e01_cents >= 0 ? "+" : ""}
+                        {row.mean_delta_vs_e01_cents.toFixed(2)}c
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        [{row.paired_95_bootstrap_ci_vs_e01_cents[0].toFixed(2)},{" "}
+                        {row.paired_95_bootstrap_ci_vs_e01_cents[1].toFixed(2)}]
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-slate-800">
+                        {row.mean_price_changes_per_run.toFixed(2)}
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-slate-800">
+                        {row.mean_abs_price_change_pct.toFixed(2)}%
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-slate-800">
+                        {(row.mean_risky_change_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="py-3 text-right">
+                        <Badge variant={row.applied_policy_violation_rate === 0 ? "emerald" : "rose"}>
+                          {row.applied_policy_violation_rate.toFixed(1)}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        )}
       </Card>
     </div>
   );

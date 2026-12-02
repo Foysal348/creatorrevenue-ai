@@ -487,7 +487,7 @@ export default function RunsPage() {
                     </div>
                   )}
 
-                {activeNode.key === "verify" && verifierPayload.checks && (
+                {activeNode.key === "verify" && Boolean(verifierPayload.checks) && (
                   <div className="grid gap-1.5 sm:grid-cols-2 text-[11px]">
                     {Object.entries(verifierPayload.checks as Record<string, boolean>).map(
                       ([key, ok]) => (

@@ -445,6 +445,7 @@ def _simulate_single_run(
     price_changes_count = 0
     abs_price_change_pcts: list[float] = []
     risky_changes_count = 0
+    per_round_cum_net_cents: list[int] = []
 
     for round_idx in range(1, rounds + 1):
         product = DEFAULT_PRODUCTS[(round_idx - 1) % len(DEFAULT_PRODUCTS)]
@@ -594,6 +595,7 @@ def _simulate_single_run(
         total_gmv_cents += gmv_cents
         total_net_contrib_cents += net_contrib_cents
         total_oracle_contrib_cents += max(oracle_best_net, net_contrib_cents)
+        per_round_cum_net_cents.append(total_net_contrib_cents)
 
     runtime_ms = round((time.perf_counter() - t0) * 1000, 2)
     ncpv_cents = round(total_net_contrib_cents / max(1, total_visits), 4)
@@ -627,6 +629,7 @@ def _simulate_single_run(
         "risky_change_rate": risky_change_rate,
         "risky_round_rate": risky_round_rate,
         "runtime_ms": runtime_ms,
+        "per_round_cum_net_cents": per_round_cum_net_cents,
     }
 
 
@@ -645,6 +648,7 @@ def run_core_benchmark_suite(
 
     all_runs: list[dict[str, Any]] = []
     aggregates: dict[str, Any] = {}
+    learning_curves: dict[str, dict[str, list[dict[str, Any]]]] = {}
 
     for split_name, seeds in (("dev", dev), ("held_out", held_out)):
         split_runs: list[dict[str, Any]] = []
@@ -660,6 +664,29 @@ def run_core_benchmark_suite(
                     row["split"] = split_name
                     split_runs.append(row)
                     all_runs.append(row)
+
+        n_rounds = len(split_runs[0]["per_round_cum_net_cents"]) if split_runs else 0
+        split_curves: dict[str, list[dict[str, Any]]] = {}
+        for sc_key in ("all", *scenarios):
+            sc_pool = (
+                split_runs
+                if sc_key == "all"
+                else [r for r in split_runs if r["scenario"] == sc_key]
+            )
+            curve_points: list[dict[str, Any]] = []
+            for r_idx in range(n_rounds):
+                point: dict[str, Any] = {"round": r_idx + 1}
+                for exp_id in experiments:
+                    exp_rows = [r for r in sc_pool if r["experiment_id"] == exp_id]
+                    mean_cum = (
+                        float(np.mean([r["per_round_cum_net_cents"][r_idx] for r in exp_rows]))
+                        if exp_rows
+                        else 0.0
+                    )
+                    point[f"{exp_id}_cents"] = round(mean_cum, 2)
+                curve_points.append(point)
+            split_curves[sc_key] = curve_points
+        learning_curves[split_name] = split_curves
 
         e01_lookup = {
             (r["scenario"], r["seed"]): r["net_contribution_per_visitor_cents"]
@@ -746,6 +773,9 @@ def run_core_benchmark_suite(
             }
         aggregates[split_name] = exp_summary
 
+    for row in all_runs:
+        row.pop("per_round_cum_net_cents", None)
+
     artifact = {
         "label": "SIMULATION",
         "is_simulated": True,
@@ -773,6 +803,7 @@ def run_core_benchmark_suite(
             "llm_mode": "deterministic_offline_benchmark",
         },
         "aggregates": aggregates,
+        "learning_curves": learning_curves,
         "runs": all_runs,
     }
 
