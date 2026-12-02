@@ -1,6 +1,6 @@
 # CreatorRevenue AI — System Architecture
 
-**CreatorRevenue AI** is an autonomous, closed-loop multi-agent revenue optimization system designed for **Zyrelyx's creator monetization ecosystem**. Unlike a passive chatbot, it continuously observes storefront and Superlink signals, filters out synthetic/inflated traffic, optimizes pricing and storefront placement via a Contextual Bandit + Scikit-learn elasticity model, verifies safety and Zyrelyx policy compliance, awaits creator approval, runs controlled A/B experiments, and updates its bandit posteriors from realized outcomes.
+**CreatorRevenue AI** is an autonomous, closed-loop multi-agent revenue optimization system designed for **Zyrelyx's creator monetization model** (Superlink, Storefront, Intelligence, and 90/10 protected payouts). All storefront telemetry, simulated A/B experiments, and benchmarks run inside an isolated synthetic LearnLab sandbox clearly labeled `SIMULATION`.
 
 ---
 
@@ -8,19 +8,19 @@
 
 ```mermaid
 flowchart TB
-    User["Creator / Hackathon Judge (Browser)"] -->|HTTPS Same-Origin| VercelUI["Vercel: Next.js + TypeScript\nTailwind CSS + shadcn/ui + Recharts\nIsolated Public Demo Mode"]
-    VercelUI -->|"/api/* Same-Origin Requests"| Proxy["Vercel Next.js API Gateway\n/api/[...path]/route.ts\nServer-side X-Gateway-Secret + Cold-Start Retries"]
+    User["Creator / Hackathon Judge (Browser)"] -->|HTTPS Same-Origin| VercelUI["Vercel: Next.js 15 + TypeScript\nTailwind CSS + shadcn/ui + Recharts\nIsolated Public Demo Mode"]
+    VercelUI -->|"/api/v1/* + X-Demo-Session"| Proxy["Vercel Next.js API Gateway\n/api/[...path]/route.ts\nServer X-Gateway-Secret · Anti-Compression · GET Retries"]
 
-    Proxy -->|"Primary: HTTPS Proxy\n(Async Job + Polling < 120s)"| HF["Hugging Face Docker Spaces\nPython 3.12 + FastAPI (Port 7860)"]
+    Proxy -->|"Primary: HTTPS Proxy\n(Async Job + Polling < 120s)"| HF["Hugging Face Docker Spaces\nPython 3.14 + FastAPI (Port 7860)"]
     Proxy -.->|"Backup Deployment"| VF["Vercel Python Functions\nbackend/api/index.py\n(Inline Job Execution Mode)"]
 
     subgraph Backend["FastAPI Backend & Reliability Layer"]
-        MW["Rate Limiter (Sliding Window)\nTTL Cache · Pydantic Validation"]
-        Jobs["Persistent Job Service\nQueued -> Running -> Awaiting Approval -> Completed"]
-        LG["LangGraph Orchestrator\nState Management · Guardrail Loop · Recovery"]
-        ML["Scikit-learn Elasticity\n+ LinUCB / Thompson Sampling Bandit"]
-        Sim["Zyrelyx Storefront Simulator\n(90/10 Payouts, 7-Day Hold, Bot Filter)"]
-        LLM["Provider-Independent LLMAdapter\nPrimary: Gemini Flash -> Fallback: Gemini Flash-Lite\n-> Deterministic Offline Fallback"]
+        MW["Sliding-Window Rate Limiter\nTTL Cache · Pydantic Validation · X-Demo-Session Guard"]
+        Jobs["Persistent Job Service & Versioning\nrecover_stuck_jobs · expected_version (409) · Rollback"]
+        LG["LangGraph StateGraph Orchestrator\nAudience -> Pricing -> Verifier Loop (Max 2 Revisions)"]
+        ML["Scikit-learn Observed-History Ridge\n+ LinUCB / Thompson Sampling Bandit (5 Arms)"]
+        Sim["LearnLab Storefront Simulator\n(Integer Cents, 90/10 Payouts, Bot Filter)"]
+        LLM["BudgetedLLMAdapter (Max 3 Calls/Run)\nGemini Flash -> Flash-Lite (HTTP Timeout)\n-> Deterministic Offline Fallback"]
     end
 
     HF --> Backend
@@ -31,7 +31,7 @@ flowchart TB
     LG --> LLM
     Jobs --> LG
 
-    Backend -->|"SQLAlchemy 2.0 + Retry/Pool Pre-Ping"| Neon["Neon PostgreSQL\n(+ Optional pgvector)"]
+    Backend -->|"SQLAlchemy 2.0 + Pre-Ping + Backoff"| Neon["Neon PostgreSQL\n(+ Optional pgvector) / Local SQLite"]
     LLM -->|"Server-Side GEMINI_API_KEY"| Gemini["Google Gemini API"]
 ```
 
@@ -41,72 +41,68 @@ flowchart TB
 
 ```mermaid
 stateDiagram-v2
-    [*] --> audience_node: OptimizationJob Started
-    audience_node --> pricing_node: AudienceDiagnosis (Bot traffic filtered, bottleneck identified)
-    pricing_node --> verifier_node: PricingProposal (Bandit + Elasticity + LLM rationale)
+    [*] --> audience_node: OptimizationJob Queued (202) -> Running
+    audience_node --> pricing_node: AudienceDiagnosis (Bot clicks filtered, bottleneck SKU selected)
+    pricing_node --> verifier_node: PricingProposal (Bandit + Observed Ridge + Candidate Comparison)
     verifier_node --> pricing_node: Guardrail Failed (revision_count < 2)
-    verifier_node --> awaiting_approval: Guardrail Passed (Safety + Zyrelyx Margin Verified)
+    verifier_node --> awaiting_approval: Passed §06 Policy (Reversible Snapshot Ready)
     verifier_node --> rejected_by_guardrail: Max Revisions Exhausted
-    awaiting_approval --> execution_node: Creator Approves Proposal
-    awaiting_approval --> rejected_by_user: Creator Rejects Proposal
-    execution_node --> [*]: A/B Split Test Completed & Bandit Posteriors Updated
+    awaiting_approval --> execution_node: Explicit Approval (expected_version + idempotency_key)
+    awaiting_approval --> rejected_by_user: Creator Rejects
+    execution_node --> [*]: Versioned Snapshot (v+1), Simulated A/B & Bandit Update
 ```
 
-### Agent Responsibilities
+### Implemented Node & Service Contracts
 
 1. **Audience Agent (`audience_node`):**
-   - Inspects Zyrelyx Superlink clickstreams and Storefront product conversion funnels.
-   - Detects and filters synthetic/bot click anomalies before computing conversion rates — directly aligned with Zyrelyx's strict anti-inflated-analytics policies.
-   - Outputs a structured `AudienceDiagnosis` identifying the highest-leverage bottleneck product and target audience segment.
-2. **Pricing & Merchandising Agent (`pricing_node`):**
-   - Queries `ContextualBanditEngine` (combining Scikit-learn log-linear price elasticity estimation with LinUCB contextual scoring and Beta-Bernoulli Thompson Sampling).
-   - Evaluates candidate actions (`price_optimization`, `bundle_offer`, `superlink_reorder`, `checkout_offer`) and selects the optimal action via contextual UCB + posterior sampling.
-   - Uses `LLMAdapter` (Gemini Flash primary, Flash-Lite fallback) to synthesize an actionable, creator-friendly `PricingProposal` with projected Revenue Per Visitor (RPV) lift.
-   - If the Verifier Agent rejects a proposal, `pricing_node` receives `verifier_feedback` and tightens the action within policy constraints.
-3. **Verifier Agent (`verifier_node`):**
-   - Enforces deterministic Zyrelyx policy and revenue safety guardrails:
-     - Price adjustment stays strictly within `[-25%, +25%]` of baseline price.
-     - Net creator payout after Zyrelyx's **10% platform fee** remains strictly positive and protects against margin erosion.
-     - Rejects deceptive scarcity, clickbait claims, or unverified/inflated metric assertions.
-     - Enforces minimum confidence score threshold.
-   - Performs an optional LLM policy audit and routes back to `pricing_node` if any check fails (`max_revisions = 2`).
-4. **Execution Agent (`execute_approved_proposal`):**
-   - Runs **only after explicit human-in-the-loop approval** (or rejection).
-   - Executes a reproducible Control vs. Treatment A/B experiment in the `ZyrelyxStorefrontSimulator`.
-   - Computes realized gross revenue, Zyrelyx 10% platform fee, **90% creator net payout** (tracking the 7-day protected payout hold), conversion rate delta, and statistical z-score/p-value.
-   - Updates the Contextual Bandit arm posteriors (`BanditArmState`) in PostgreSQL/SQLite so the next cycle learns from real experiment feedback.
+   - Reads the 3 LearnLab digital SKUs (*Python Starter Kit*, *ML Notebook Bundle*, *Interview Guide*), excludes synthetic bot clicks before scoring organic conversion rates, selects the highest-leverage bottleneck SKU, and produces a structured `AudienceDiagnosis`.
+2. **Pricing Agent (`pricing_node`):**
+   - Scores 5 discrete candidate arms (`0.85×`, `0.925×`, `1.0×`, `1.075×`, `1.15×` of `current_price_cents` across `PRICE_CHANGE` and `NO_CHANGE`) via `score_and_select_arm()`.
+   - Uses `estimate_price_elasticity()` powered by a Scikit-learn Ridge log-log model fitted on **observed session `ExperimentRun` history** once ≥3 distinct price points exist (otherwise cleanly falls back to `elasticity_prior`).
+   - Records all ranked candidates (including `no_change`) in `AgentTrace.payload["candidates"]` so judges can inspect exact counterfactual alternatives alongside UCB and Thompson Sampling scores.
+3. **Verifier Agent (`verifier_node`) & Deterministic `§06` Policy (`app/policy/rules.py`):**
+   - Validates every proposal with integer-cent arithmetic (`Decimal` half-up rounding, basis points):
+     - Positive price within configured product bounds (`min_price_cents` .. `max_price_cents`)
+     - Single-step change strictly within **`±15%`** of `current_price_cents`
+     - Discount from `baseline_price_cents` **`≤ 20%`**
+     - Net contribution margin **`≥ 20%`** after variable `cost_cents` and Zyrelyx's **10% platform fee**
+     - Confidence **`≥ 0.55`** and prompt-injection / deceptive phrase blocklist (`DECEPTIVE_PHRASES`)
+   - Enforced twice: inside the Verifier loop and again inside the approval database transaction (`decide_on_proposal()`).
+4. **Execution, Versioning & Rollback (`app/services/job_service.py`):**
+   - Rejects stale approvals with `409 Conflict` when `expected_version != DemoSession.current_version`, logging `ACTION_STALE_CONFLICT`.
+   - Guarantees idempotent replay via `StorefrontAction` unique `(session_id, idempotency_key)` constraint.
+   - Creates immutable `StorefrontVersion` snapshots on every applied change and supports **one-click rollback** (`POST /api/v1/actions/{id}/rollback`) restoring the prior snapshot as a new incremented version + `AuditEvent`.
 
 ---
 
-## 3. Alignment with Zyrelyx's Creator Monetization Ecosystem
+## 3. Alignment with Zyrelyx's Creator Ecosystem
 
-| Zyrelyx Product / Rule | How CreatorRevenue AI Adds Direct Value |
+| Zyrelyx Concept | Implemented CreatorRevenue AI Behavior |
 |---|---|
-| **Superlink** | Recommends link-order and spotlight placement changes (`superlink_reorder`) for high-intent segments |
-| **Storefront** | Optimizes digital product pricing, bundles, and checkout offers (`price_optimization`, `bundle_offer`, `checkout_offer`) |
-| **Intelligence & Analytics** | Surfaces true conversion signals by separating organic buyer attention from synthetic bot spikes |
-| **Protected Payouts (90/10 Split, 7-Day Hold)** | Computes every revenue optimization and experiment readout in terms of **realized creator net payout (90%)** vs **Zyrelyx platform fee (10%)** |
-| **Anti-Fraud & Analytics Integrity** | Guardrails actively block inflated metrics claims and filter anomalous traffic prior to decision-making |
+| **Superlink & Storefront** | Ranks and prices digital SKUs in integer cents with a live read-only Sandbox Buyer Preview on `/storefront` |
+| **Intelligence & Analytics Integrity** | Filters synthetic click anomalies prior to optimization and blocks deceptive marketing or prompt-injection payloads |
+| **Protected Payouts (90/10 Split, 7-Day Hold)** | Computes all dashboard KPIs and A/B outcomes in `creator_net_payout_cents` (90%), `zyrelyx_platform_fee_cents` (10%), and `protected_hold_cents` |
 
 ---
 
-## 4. Deployment Reliability & Security Design
+## 4. Security, Reliability & Deployment Design
 
-1. **Same-Origin Reverse Proxy (No CORS Exposure, No Client Secrets):**
-   - The browser only calls `/api/*` on the Vercel Next.js origin.
-   - `frontend/src/app/api/[...path]/route.ts` forwards requests server-side to `BACKEND_URL`, injecting `X-Gateway-Secret` (if configured) while keeping `GEMINI_API_KEY` and `DATABASE_URL` strictly server-side.
-2. **Timeout Mitigation (Vercel 120s Proxy Limit):**
-   - `POST /api/v1/cycles/run` immediately persists an `OptimizationJob` (`status=queued`) and returns `202 Accepted` with `job_id` in milliseconds.
-   - The frontend polls `GET /api/v1/jobs/{job_id}` until `awaiting_approval` or terminal completion.
-   - For serverless backup hosting on **Vercel Functions** (`JOB_EXECUTION_MODE=inline`), the backend runs the fast LangGraph pass inline and persists the exact same job and trace rows.
-3. **Cold-Start Resilience (Hugging Face Spaces & Neon Auto Wake-up):**
-   - `app/db/database.py` uses `pool_pre_ping=True`, `pool_recycle=300`, and 3-attempt exponential backoff during startup/queries to survive Neon PostgreSQL auto wake-up latency.
-   - Next.js proxy automatically retries idempotent `GET` requests on `502`/`503`/`504` and returns structured `{ retryable: true }` responses so the UI shows a smooth waking-up state rather than crashing.
-4. **Provider-Independent LLM Adapter:**
-   - `LLMAdapter` abstracts the model vendor behind `generate_structured()`.
-   - Configured via `LLM_PROVIDER`, `LLM_PRIMARY_MODEL` (`gemini-2.5-flash`), and `LLM_FALLBACK_MODEL` (`gemini-2.5-flash-lite`).
-   - Automatic failover on quota/429/timeout plus a deterministic fallback ensures public Demo Mode never fails even without live API quota.
-5. **Isolated Public Demo Mode:**
-   - Each browser session receives a unique `session_id` persisted in `localStorage`.
-   - All storefront products, optimization jobs, proposals, experiments, and bandit states are scoped to `session_id`, allowing multiple hackathon judges to test concurrently without interference.
-   - All simulated metrics and benchmark outputs carry explicit `is_simulated: true` flags and UI badges.
+1. **Same-Origin Proxy & Compression Safety (`frontend/src/app/api/[...path]/route.ts`):**
+   - Forwards only allowlisted `v1/*` and `health` routes with server-side `X-Gateway-Secret`, same-origin `Origin` checks on mutations, `accept-encoding: identity` (preventing double-decompression `ERR_CONTENT_DECODING_FAILED`), and 3-attempt retries on transient `502`/`503`/`504` `GET` failures.
+2. **Cross-Session Isolation & Per-Session Rate Limiting:**
+   - Mandatory `X-Demo-Session` header required on `/api/v1/jobs/{id}`, `/api/v1/proposals/{id}/decide`, and `/api/v1/actions/{id}/rollback` (`401` if absent, `404` if owned by another session).
+   - `api-client.ts` passes `X-Demo-Session` on every session call so `SlidingWindowRateLimiter` partitions concurrent judges independently behind Vercel's proxy IP.
+3. **LLM Budget Cap & Timeout:**
+   - `BudgetedLLMAdapter` enforces `MAX_LLM_CALLS_PER_RUN=3`, `GeminiLLMAdapter` enforces `types.HttpOptions(timeout=timeout_seconds * 1000)`, and failures degrade cleanly to deterministic template synthesis.
+4. **Startup Recovery & Bundled Benchmark Artifact:**
+   - `recover_stuck_jobs()` executes on FastAPI startup to move leftover `queued`/`running` jobs into retryable `failed` state.
+   - Verified benchmark results live in both `benchmarks/results/core_benchmark_latest.json` and `backend/app/data/core_benchmark_latest.json` (with `/tmp` fallback) so `/api/v1/benchmarks` works seamlessly inside Docker and serverless containers.
+
+---
+
+## 5. Planned Future Work (Not Yet Implemented)
+
+- Multi-product `BUNDLE_OFFER` and `LANDING_VARIANT` / `superlink_reorder` action execution with combined margin constraints
+- Creator CSV sales history import (validated & sanitized)
+- Multi-creator storefront presets and real Zyrelyx OAuth storefront adapter
+- Distributed lease-based worker & Redis-backed rate limiting/caching for multi-replica autoscaling
