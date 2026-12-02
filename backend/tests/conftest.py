@@ -32,6 +32,8 @@ def test_client(tmp_path, monkeypatch):
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    monkeypatch.setattr("app.db.database.engine", test_engine)
+    monkeypatch.setattr("app.db.database.SessionLocal", TestingSessionLocal)
     monkeypatch.setattr("app.services.job_service.SessionLocal", TestingSessionLocal)
     monkeypatch.setattr("app.services.job_service.should_run_inline", lambda: True)
     monkeypatch.setattr("app.api.routes.should_run_inline", lambda: True)
