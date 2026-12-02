@@ -7,6 +7,27 @@ from app.ml.bandit import (
     run_reproducible_benchmark,
     score_and_select_arm,
 )
+from app.simulation.engine import run_ab_experiment
+
+
+def test_ab_experiment_requires_p_below_005_to_declare_winner():
+    res = run_ab_experiment(
+        baseline_price_cents=2900,
+        current_price_cents=2900,
+        proposed_price_cents=2683,
+        cost_cents=300,
+        elasticity=-1.3,
+        action_type="PRICE_CHANGE",
+        segment="youtube_tech_learners",
+        superlink_rank=1,
+        base_cvr=0.038,
+        visitors_per_arm=500,
+        seed=42,
+    )
+    if res.p_value >= 0.05:
+        assert res.winner == "inconclusive"
+    else:
+        assert res.winner in ("treatment", "control", "inconclusive")
 
 
 def test_price_elasticity_estimator_uses_prior_then_observed_ridge_refit():

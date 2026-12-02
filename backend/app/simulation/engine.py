@@ -292,12 +292,15 @@ def run_ab_experiment(
     z_score = abs((treatment_conv - control_conv) / max(1, visitors_per_arm)) / se
     p_value = round(max(0.0001, min(1.0, 2.0 * (1.0 - _normal_cdf(z_score)))), 4)
 
-    if treatment_gross_cents > control_gross_cents:
-        winner = "treatment"
-    elif treatment_gross_cents < control_gross_cents:
-        winner = "control"
+    if p_value < 0.05:
+        if treatment_gross_cents > control_gross_cents:
+            winner = "treatment"
+        elif treatment_gross_cents < control_gross_cents:
+            winner = "control"
+        else:
+            winner = "inconclusive"
     else:
-        winner = "tie"
+        winner = "inconclusive"
 
     bandit_reward = round(min(1.0, max(0.0, 0.5 + (rpv_lift_pct / 40.0))), 4)
 

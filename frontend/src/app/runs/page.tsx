@@ -18,6 +18,16 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { ApprovalDialog } from "@/components/ApprovalDialog";
 import { useDemo } from "@/components/DemoProvider";
 import { Alert } from "@/components/ui/alert";
@@ -584,57 +594,112 @@ export default function RunsPage() {
                 Approve a recommendation to run the controlled simulated A/B test.
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">
-                    Creator Net Payout (90%):{" "}
-                    {formatCents(latestExperiment.creator_net_payout_cents)}
-                  </span>
-                  <Badge
-                    variant={
-                      latestExperiment.winner === "treatment"
-                        ? "emerald"
-                        : latestExperiment.winner === "control"
-                        ? "rose"
-                        : "amber"
-                    }
-                  >
-                    Winner: {latestExperiment.winner}
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-lg border border-slate-200 bg-white p-2.5">
-                    <span className="text-[11px] text-slate-500 block">Original Price</span>
-                    <span className="text-sm font-bold text-slate-900">
-                      {latestExperiment.control_conversions}/{latestExperiment.visitors_per_arm} sales
-                    </span>
-                    <span className="text-[11px] text-slate-600 block">
-                      {formatCents(latestExperiment.control_gross_cents)} gross
-                    </span>
+              (() => {
+                const isSig = latestExperiment.p_value < 0.05;
+                const treatmentWon =
+                  isSig && latestExperiment.treatment_gross_cents > latestExperiment.control_gross_cents;
+                const controlWon =
+                  isSig && latestExperiment.control_gross_cents > latestExperiment.treatment_gross_cents;
+                const outcomeLabel = treatmentWon
+                  ? "Winner: New Price"
+                  : controlWon
+                  ? "Winner: Original Price"
+                  : "Inconclusive — not enough evidence";
+                const outcomeVariant = treatmentWon
+                  ? "emerald"
+                  : controlWon
+                  ? "rose"
+                  : "amber";
+
+                const abChartData = [
+                  {
+                    group: "Original",
+                    grossDollars: Number((latestExperiment.control_gross_cents / 100).toFixed(2)),
+                    color: "#0072B2",
+                  },
+                  {
+                    group: "New Price",
+                    grossDollars: Number((latestExperiment.treatment_gross_cents / 100).toFixed(2)),
+                    color: "#009E73",
+                  },
+                ];
+
+                return (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        Creator Net Payout (90%):{" "}
+                        {formatCents(latestExperiment.creator_net_payout_cents)}
+                      </span>
+                      <Badge variant={outcomeVariant}>{outcomeLabel}</Badge>
+                    </div>
+
+                    <div className="h-32 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={abChartData}
+                          margin={{ top: 6, right: 12, left: 0, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis dataKey="group" fontSize={11} stroke="#475569" />
+                          <YAxis fontSize={11} stroke="#475569" unit="$" />
+                          <Tooltip
+                            contentStyle={{
+                              borderRadius: "12px",
+                              border: "1px solid #e2e8f0",
+                              boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
+                              fontSize: "12px",
+                            }}
+                          />
+                          <Bar
+                            dataKey="grossDollars"
+                            name="Gross Revenue ($)"
+                            radius={[6, 6, 0, 0]}
+                            isAnimationActive={false}
+                          >
+                            {abChartData.map((entry) => (
+                              <Cell key={entry.group} fill={entry.color} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+                      <div className="rounded-lg border border-slate-200 bg-white p-2.5">
+                        <span className="text-[11px] text-slate-500 block">Original Price</span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {latestExperiment.control_conversions}/{latestExperiment.visitors_per_arm} sales
+                        </span>
+                        <span className="text-[11px] text-slate-600 block">
+                          {formatCents(latestExperiment.control_gross_cents)} gross
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 bg-white p-2.5">
+                        <span className="text-[11px] text-slate-500 block">New Price</span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {latestExperiment.treatment_conversions}/{latestExperiment.visitors_per_arm} sales
+                        </span>
+                        <span className="text-[11px] text-slate-600 block">
+                          {formatCents(latestExperiment.treatment_gross_cents)} gross
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
+                      <span>
+                        Revenue/visit change: {formatPercent(latestExperiment.rpv_lift_pct, true)} (p=
+                        {latestExperiment.p_value})
+                      </span>
+                      <Link
+                        href="/storefront"
+                        className="inline-flex items-center gap-1 font-semibold text-[#0072B2] hover:underline"
+                      >
+                        Storefront <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
                   </div>
-                  <div className="rounded-lg border border-slate-200 bg-white p-2.5">
-                    <span className="text-[11px] text-slate-500 block">New Price</span>
-                    <span className="text-sm font-bold text-slate-900">
-                      {latestExperiment.treatment_conversions}/{latestExperiment.visitors_per_arm} sales
-                    </span>
-                    <span className="text-[11px] text-slate-600 block">
-                      {formatCents(latestExperiment.treatment_gross_cents)} gross
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-600">
-                  <span>
-                    Revenue/visit change: {formatPercent(latestExperiment.rpv_lift_pct, true)} (p=
-                    {latestExperiment.p_value})
-                  </span>
-                  <Link
-                    href="/storefront"
-                    className="inline-flex items-center gap-1 font-semibold text-[#0072B2] hover:underline"
-                  >
-                    Storefront <ArrowRight className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
+                );
+              })()
             )}
           </CardContent>
         </Card>
