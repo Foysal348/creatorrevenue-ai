@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="CreatorRevenue AI System Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#f1f5f9" />
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.07" />
+    </filter>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0072B2" />
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#009E73" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E69F00" />
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    </marker>
+    <style>
+      text { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12.5px; fill: #475569; }
+      .boxTitle { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .boxSub { font-size: 11.5px; fill: #475569; }
+      .pill { font-size: 10.5px; font-weight: 700; fill: #ffffff; }
+      .sectionLabel { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; fill: #0072B2; text-transform: uppercase; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="620" rx="20" fill="url(#bgGrad)" />
+
+  <!-- Header -->
+  <text x="44" y="44" class="title">CreatorRevenue AI — System Architecture</text>
+  <text x="44" y="66" class="subtitle">Same-Origin Edge Gateway · Closed-Loop LangGraph Agents · Deterministic §06 Policy · Neon PostgreSQL &amp; Gemini Failover</text>
+  <rect x="970" y="26" width="186" height="28" rx="14" fill="#E69F00" />
+  <text x="1063" y="44" text-anchor="middle" class="pill">ISOLATED DEMO · SIMULATION</text>
+
+  <!-- Row 1: Request & Security Boundary -->
+  <rect x="44" y="96" width="290" height="96" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
+  <rect x="58" y="108" width="90" height="20" rx="10" fill="#0f172a" />
+  <text x="103" y="122" text-anchor="middle" class="pill">NEXT.JS 15 UI</text>
+  <text x="58" y="148" class="boxTitle">Creator / Judge Browser</text>
+  <text x="58" y="168" class="boxSub">Overview · AI Runs · Storefront · Benchmark</text>
+  <text x="58" y="183" class="boxSub">Sends X-Demo-Session (No client secrets)</text>
+
+  <line x1="334" y1="144" x2="418" y2="144" stroke="#0072B2" stroke-width="2.5" marker-end="url(#arrowBlue)" />
+  <text x="376" y="135" text-anchor="middle" class="boxSub">/api/v1/*</text>
+
+  <rect x="424" y="96" width="330" height="96" rx="14" fill="#ffffff" stroke="#0072B2" stroke-width="2" filter="url(#cardShadow)" />
+  <rect x="438" y="108" width="144" height="20" rx="10" fill="#0072B2" />
+  <text x="510" y="122" text-anchor="middle" class="pill">VERCEL SAME-ORIGIN PROXY</text>
+  <text x="438" y="148" class="boxTitle">API Gateway (/api/[...path])</text>
+  <text x="438" y="168" class="boxSub">Injects server-side X-Gateway-Secret</text>
+  <text x="438" y="183" class="boxSub">Origin check · Cold-start GET retries · identity encoding</text>
+
+  <line x1="754" y1="144" x2="834" y2="144" stroke="#0072B2" stroke-width="2.5" marker-end="url(#arrowBlue)" />
+  <text x="794" y="135" text-anchor="middle" class="boxSub">HTTPS</text>
+
+  <rect x="840" y="96" width="316" height="96" rx="14" fill="#ffffff" stroke="#0072B2" stroke-width="2" filter="url(#cardShadow)" />
+  <rect x="854" y="108" width="140" height="20" rx="10" fill="#0072B2" />
+  <text x="924" y="122" text-anchor="middle" class="pill">FASTAPI · PYTHON 3.14</text>
+  <text x="854" y="148" class="boxTitle">HF Docker Space / Vercel Functions</text>
+  <text x="854" y="168" class="boxSub">X-Demo-Session 401/404 isolation · Rate limiter</text>
+  <text x="854" y="183" class="boxSub">Async 202 jobs + Startup recover_stuck_jobs()</text>
+
+  <!-- Arrow Down to LangGraph -->
+  <line x1="600" y1="192" x2="600" y2="230" stroke="#009E73" stroke-width="2.5" marker-end="url(#arrowTeal)" />
+
+  <!-- Row 2: LangGraph Closed-Loop Orchestrator -->
+  <rect x="44" y="236" width="1112" height="176" rx="16" fill="#ffffff" stroke="#009E73" stroke-width="2" filter="url(#cardShadow)" />
+  <text x="64" y="260" class="sectionLabel">LangGraph Closed-Loop StateGraph Orchestrator</text>
+
+  <!-- Node 1: Audience -->
+  <rect x="64" y="276" width="194" height="106" rx="12" fill="#f0fdf4" stroke="#009E73" stroke-width="1.5" />
+  <text x="78" y="298" class="boxTitle">1. Audience Agent</text>
+  <text x="78" y="318" class="boxSub">Observe &amp; Diagnose</text>
+  <text x="78" y="336" class="boxSub">Excludes synthetic bot clicks</text>
+  <text x="78" y="354" class="boxSub">Picks bottleneck product</text>
+  <text x="78" y="372" class="boxSub">Structured AudienceDiagnosis</text>
+
+  <line x1="258" y1="329" x2="292" y2="329" stroke="#009E73" stroke-width="2" marker-end="url(#arrowTeal)" />
+
+  <!-- Node 2: Pricing -->
+  <rect x="298" y="276" width="204" height="106" rx="12" fill="#f0f9ff" stroke="#0072B2" stroke-width="1.5" />
+  <text x="312" y="298" class="boxTitle">2. Pricing Agent</text>
+  <text x="312" y="318" class="boxSub">Propose Bounded Action</text>
+  <text x="312" y="336" class="boxSub">LinUCB + Thompson Sampling</text>
+  <text x="312" y="354" class="boxSub">Observed Ridge elasticity</text>
+  <text x="312" y="372" class="boxSub">Ranks 5 discrete safe arms</text>
+
+  <line x1="502" y1="329" x2="536" y2="329" stroke="#0072B2" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+  <!-- Node 3: Verifier -->
+  <rect x="542" y="276" width="198" height="106" rx="12" fill="#fffbeb" stroke="#E69F00" stroke-width="1.5" />
+  <text x="556" y="298" class="boxTitle">3. Verifier Agent</text>
+  <text x="556" y="318" class="boxSub">Deterministic §06 Gate</text>
+  <text x="556" y="336" class="boxSub">±15% step · ≤20% discount</text>
+  <text x="556" y="354" class="boxSub">≥20% margin after 10% fee</text>
+  <text x="556" y="372" class="boxSub">Blocks prompt injections</text>
+
+  <!-- Revision loop arrow -->
+  <path d="M 640 382 L 640 400 L 400 400 L 400 386" fill="none" stroke="#E69F00" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowAmber)" />
+  <text x="520" y="396" text-anchor="middle" class="boxSub">If blocked: revise (max 2)</text>
+
+  <line x1="740" y1="329" x2="774" y2="329" stroke="#009E73" stroke-width="2" marker-end="url(#arrowTeal)" />
+
+  <!-- Node 4: Human Gate -->
+  <rect x="780" y="276" width="154" height="106" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" />
+  <text x="794" y="298" class="boxTitle">4. Human Gate</text>
+  <text x="794" y="318" class="boxSub">Creator Approval</text>
+  <text x="794" y="336" class="boxSub">expected_version</text>
+  <text x="794" y="354" class="boxSub">409 on stale state</text>
+  <text x="794" y="372" class="boxSub">Idempotency keys</text>
+
+  <line x1="934" y1="329" x2="962" y2="329" stroke="#009E73" stroke-width="2" marker-end="url(#arrowTeal)" />
+
+  <!-- Node 5: Execution & Feedback -->
+  <rect x="968" y="276" width="168" height="106" rx="12" fill="#f0fdf4" stroke="#009E73" stroke-width="1.5" />
+  <text x="982" y="298" class="boxTitle">5. Apply &amp; Learn</text>
+  <text x="982" y="318" class="boxSub">Sandbox A/B + Log</text>
+  <text x="982" y="336" class="boxSub">Version snapshot v+1</text>
+  <text x="982" y="354" class="boxSub">One-click Rollback</text>
+  <text x="982" y="372" class="boxSub">Posterior update</text>
+
+  <!-- Row 3: Intelligence, Data & Evaluation -->
+  <line x1="250" y1="412" x2="250" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
+  <line x1="600" y1="412" x2="600" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
+  <line x1="950" y1="412" x2="950" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
+
+  <rect x="44" y="458" width="350" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
+  <rect x="58" y="470" width="152" height="20" rx="10" fill="#56B4E9" />
+  <text x="134" y="484" text-anchor="middle" class="pill">GOOGLE GEMINI ADAPTER</text>
+  <text x="58" y="510" class="boxTitle">BudgetedLLMAdapter (Cap: 3 Calls/Run)</text>
+  <text x="58" y="530" class="boxSub">Primary: gemini-2.5-flash (HTTP timeout enforced)</text>
+  <text x="58" y="546" class="boxSub">Failover: gemini-2.5-flash-lite → Deterministic fallback</text>
+  <text x="58" y="562" class="boxSub">Never overrides deterministic §06 policy bounds</text>
+
+  <rect x="424" y="458" width="352" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
+  <rect x="438" y="470" width="160" height="20" rx="10" fill="#009E73" />
+  <text x="518" y="484" text-anchor="middle" class="pill">SIMULATOR &amp; BENCHMARKS</text>
+  <text x="438" y="510" class="boxTitle">Zero-Leakage Evaluation Harness</text>
+  <text x="438" y="530" class="boxSub">LearnLab 3 SKUs · Integer cents · 90/10 Zyrelyx split</text>
+  <text x="438" y="546" class="boxSub">GuardedScenarioView blocks oracle field access</text>
+  <text x="438" y="562" class="boxSub">E01/E04/E05/E06 · Dev (1–5) &amp; Held-Out (101–120)</text>
+
+  <rect x="806" y="458" width="350" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
+  <rect x="820" y="470" width="144" height="20" rx="10" fill="#0f172a" />
+  <text x="892" y="484" text-anchor="middle" class="pill">PERSISTENCE LAYER</text>
+  <text x="820" y="510" class="boxTitle">Neon PostgreSQL / Local SQLite</text>
+  <text x="820" y="530" class="boxSub">demo_sessions · storefront_versions · actions</text>
+  <text x="820" y="546" class="boxSub">optimization_jobs · agent_traces · audit_events</text>
+  <text x="820" y="562" class="boxSub">pool_pre_ping cold wake-up + bandit_arm_states</text>
+
+  <text x="44" y="600" class="boxSub">CreatorRevenue AI · Open-Source Architecture Diagram (docs/architecture.svg)</text>
+</svg>

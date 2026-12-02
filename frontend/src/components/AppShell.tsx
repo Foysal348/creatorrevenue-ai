@@ -8,6 +8,7 @@ import {
   Cpu,
   Layers,
   LayoutDashboard,
+  Network,
   Play,
   RefreshCw,
   RotateCcw,
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { href: "/runs", label: "AI Runs", icon: Cpu },
   { href: "/storefront", label: "Storefront", icon: Layers },
   { href: "/benchmark", label: "Benchmark", icon: BarChart3 },
+  { href: "/architecture", label: "Architecture", icon: Network },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

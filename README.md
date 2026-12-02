@@ -28,6 +28,8 @@ CreatorRevenue AI is an autonomous, risk-aware multi-agent revenue optimization 
 
 ## Architecture Overview
 
+![CreatorRevenue AI System Architecture](docs/architecture.svg)
+
 See [ARCHITECTURE.md](ARCHITECTURE.md) for full Mermaid diagrams, LangGraph state transitions, database schema, and reliability contracts.
 
 ```text
