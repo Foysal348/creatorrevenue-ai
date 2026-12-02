@@ -1,27 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BarChart3, Cpu, Layers, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowRight,
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
+  Filter,
+  Layers,
+  TrendingUp,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { KpiStrip } from "@/components/KpiStrip";
+import { useDemo } from "@/components/DemoProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { KpiStrip } from "@/components/KpiStrip";
-import { useDemo } from "@/components/DemoProvider";
 import { formatCents, formatPercent } from "@/lib/utils";
+
+const FUNNEL_COLORS = ["#0f172a", "#0072B2", "#56B4E9", "#009E73"];
+const TOOLTIP_STYLE = {
+  borderRadius: "12px",
+  border: "1px solid #e2e8f0",
+  boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
+  fontSize: "12px",
+};
 
 export default function OverviewPage() {
   const { demoState, loadingInitial, activeJob, runCycle, runningCycle, refreshWorkspace } =
     useDemo();
+  const [showChannelDetails, setShowChannelDetails] = useState(false);
 
   if (loadingInitial && !demoState) {
     return (
@@ -51,35 +75,51 @@ export default function OverviewPage() {
     );
   }
 
-  const funnelChartData = demoState.segments.map((seg) => ({
-    segment: seg.segment.replaceAll("_", " "),
-    organicVisitors: seg.organic_visitors,
-    conversions: seg.conversions,
-    cvrPct: seg.conversion_rate_pct,
+  const funnelData = demoState.funnel?.length
+    ? demoState.funnel
+    : [
+        { stage: "Raw Visits", short_stage: "Raw", count: demoState.kpis.total_raw_visitors },
+        { stage: "Bot-Filtered", short_stage: "Clean", count: demoState.kpis.organic_visitors },
+        {
+          stage: "Product Views",
+          short_stage: "Views",
+          count: Math.round(demoState.kpis.organic_visitors * 0.48),
+        },
+        { stage: "Purchases", short_stage: "Bought", count: demoState.kpis.total_conversions },
+      ];
+
+  const donutData = [
+    { name: "Clean Human Visits", value: demoState.kpis.organic_visitors, color: "#009E73" },
+    { name: "Filtered Bot Clicks", value: demoState.kpis.bot_clicks_filtered, color: "#E69F00" },
+  ];
+
+  const profitSeries = (demoState.profit_per_round || []).map((pt) => ({
+    round: pt.round_label,
+    netProfitDollars: Number((pt.net_profit_cents / 100).toFixed(2)),
+    netProfitPerVisitorCents: pt.net_profit_per_visitor_cents,
+    source: pt.source,
   }));
 
-  const productFunnelData = demoState.products.map((prod) => ({
-    name: prod.name,
-    organic: prod.organic_visitors,
-    botsExcluded: prod.bot_clicks,
-    conversions: prod.conversions,
-  }));
+  const cleanPct = (100 - demoState.kpis.bot_traffic_pct).toFixed(1);
 
   return (
     <div className="space-y-6">
       <KpiStrip state={demoState} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+      {/* Hero Visual 1: Conversion Funnel + Bot vs Organic Donut */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-teal-600" />
-                  Audience Segment Funnel (SIMULATION)
+                  <Filter className="h-4 w-4 text-[#0072B2]" />
+                  Storefront Conversion Funnel
                 </CardTitle>
                 <CardDescription>
-                  Clean organic visits vs purchases by LearnLab traffic channel
+                  {demoState.kpis.total_raw_visitors.toLocaleString()} raw visits filter down to{" "}
+                  {demoState.kpis.total_conversions} clean buyer purchases (
+                  {formatPercent(demoState.kpis.organic_conversion_rate_pct)} clean CVR)
                 </CardDescription>
               </div>
               <Badge variant="amber">SIMULATION</Badge>
@@ -88,14 +128,27 @@ export default function OverviewPage() {
           <CardContent>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={funnelChartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <BarChart data={funnelData} margin={{ top: 8, right: 12, left: 0, bottom: 12 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="segment" fontSize={10} stroke="#475569" />
+                  <XAxis dataKey="short_stage" fontSize={11} stroke="#475569" interval={0} />
                   <YAxis fontSize={11} stroke="#475569" />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="organicVisitors" name="Clean Visits" fill="#0f172a" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="conversions" name="Purchases" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    formatter={(val: number, _name, item) => [
+                      val.toLocaleString(),
+                      String(item?.payload?.stage || "Visitors"),
+                    ]}
+                  />
+                  <Bar
+                    dataKey="count"
+                    name="Visitors"
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  >
+                    {funnelData.map((entry, idx) => (
+                      <Cell key={entry.stage} fill={FUNNEL_COLORS[idx % FUNNEL_COLORS.length]} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -104,37 +157,89 @@ export default function OverviewPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-teal-600" />
-                  SKU Traffic Integrity Breakdown (SIMULATION)
-                </CardTitle>
+                <CardTitle>Bot vs Organic Traffic</CardTitle>
                 <CardDescription>
-                  Organic buyer visits separated from synthetic bot clicks before optimization
+                  {cleanPct}% of LearnLab traffic is genuine human buyers
                 </CardDescription>
               </div>
               <Badge variant="amber">SIMULATION</Badge>
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="h-64 w-full">
+          <CardContent className="flex flex-col items-center">
+            <div className="relative h-52 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={productFunnelData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="name" fontSize={11} stroke="#475569" />
-                  <YAxis fontSize={11} stroke="#475569" />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="organic" name="Organic Visits" fill="#0d9488" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="botsExcluded" name="Bots Excluded" fill="#d97706" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                </BarChart>
+                <PieChart>
+                  <Pie
+                    data={donutData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={54}
+                    outerRadius={80}
+                    paddingAngle={3}
+                    isAnimationActive={false}
+                  >
+                    {donutData.map((slice) => (
+                      <Cell key={slice.name} fill={slice.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Legend wrapperStyle={{ fontSize: "11px" }} />
+                </PieChart>
               </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-6">
+                <span className="text-lg font-bold text-slate-900 tabular-nums">{cleanPct}%</span>
+                <span className="text-[10px] text-slate-500">Clean</span>
+              </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
+      {/* Net Profit per Round Line Chart */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#009E73]" />
+                Net Profit per Round
+              </CardTitle>
+              <CardDescription>
+                Baseline simulated rounds (B1–B6) followed by creator-approved optimization cycles
+              </CardDescription>
+            </div>
+            <Badge variant="amber">SIMULATION</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={profitSeries} margin={{ top: 8, right: 16, left: 0, bottom: 12 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="round" fontSize={11} stroke="#475569" interval={0} />
+                <YAxis fontSize={11} stroke="#475569" unit="$" />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend wrapperStyle={{ fontSize: "11px" }} />
+                <Line
+                  type="monotone"
+                  dataKey="netProfitDollars"
+                  name="Net Profit ($)"
+                  stroke="#0072B2"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: "#009E73", stroke: "#ffffff", strokeWidth: 1.5 }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* LearnLab Snapshot + Latest AI Cycle */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -142,17 +247,17 @@ export default function OverviewPage() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-slate-800" />
-                  LearnLab Catalog Snapshot (v{demoState.current_version})
+                  LearnLab Catalog (v{demoState.current_version})
                 </CardTitle>
                 <CardDescription>
-                  3 digital products priced in integer cents with live sandbox state
+                  3 digital products priced safely in sandbox
                 </CardDescription>
               </div>
               <Link
                 href="/storefront"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0072B2] hover:underline"
               >
-                Manage Storefront <ArrowRight className="h-3.5 w-3.5" />
+                Storefront <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </CardHeader>
@@ -160,19 +265,23 @@ export default function OverviewPage() {
             {demoState.products.map((prod) => (
               <div
                 key={prod.sku}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"
               >
                 <div>
                   <div className="font-semibold text-slate-900">
                     #{prod.superlink_rank} {prod.name}
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    {prod.sku} · Clean CVR {formatPercent(prod.organic_cvr_pct)} · {prod.bot_clicks} bots excluded
+                  <div className="text-[11px] text-slate-500 tabular-nums">
+                    Clean CVR {formatPercent(prod.organic_cvr_pct)} · {prod.bot_clicks} bots excluded
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-bold text-slate-900">{formatCents(prod.current_price_cents)}</div>
-                  <div className="text-[11px] text-teal-700">Gross {formatCents(prod.gross_cents)}</div>
+                <div className="text-right tabular-nums">
+                  <div className="font-bold text-slate-900">
+                    {formatCents(prod.current_price_cents)}
+                  </div>
+                  <div className="text-[11px] text-[#009E73]">
+                    {formatCents(prod.gross_cents)} gross
+                  </div>
                 </div>
               </div>
             ))}
@@ -184,16 +293,16 @@ export default function OverviewPage() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-teal-600" />
-                  Latest Multi-Agent Cycle & Next Step
+                  <Cpu className="h-4 w-4 text-[#009E73]" />
+                  Latest AI Decision Cycle
                 </CardTitle>
                 <CardDescription>
-                  Observe → Diagnose → Propose → Verify → Approve → Apply → Measure
+                  Human-approved optimization pipeline
                 </CardDescription>
               </div>
               <Link
                 href="/runs"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0072B2] hover:underline"
               >
                 Open AI Runs <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -201,36 +310,72 @@ export default function OverviewPage() {
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {!activeJob ? (
-              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center space-y-3">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center space-y-3">
                 <p className="text-slate-600">
-                  No optimization run has been started in this session yet.
+                  Start an optimization run to diagnose bottlenecks and test a bounded price move.
                 </p>
-                <Button variant="primary" size="sm" onClick={() => void runCycle()} disabled={runningCycle}>
-                  {runningCycle ? "Running..." : "Start First AI Optimization Run"}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void runCycle()}
+                  disabled={runningCycle}
+                >
+                  {runningCycle ? "Running..." : "Start First AI Run"}
                 </Button>
               </div>
             ) : (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">Job {activeJob.job_id}</span>
+                  <span className="font-semibold text-slate-900">
+                    {activeJob.proposal
+                      ? `${activeJob.proposal.target_product_name}: ${formatCents(activeJob.proposal.current_price_cents)} → ${formatCents(activeJob.proposal.proposed_price_cents)}`
+                      : `Job ${activeJob.job_id}`}
+                  </span>
                   <Badge variant={activeJob.status === "awaiting_approval" ? "amber" : "emerald"}>
                     {activeJob.status.replaceAll("_", " ")}
                   </Badge>
                 </div>
-                <p className="text-slate-600">
-                  Stages completed: <strong>{activeJob.traces.length}</strong> · Provider:{" "}
-                  <strong>{activeJob.llm_metadata?.model || "local-policy-engine"}</strong>
-                </p>
                 {activeJob.proposal && (
-                  <p className="text-slate-700">
-                    Proposed: <strong>{activeJob.proposal.target_product_name}</strong>{" "}
-                    {formatCents(activeJob.proposal.current_price_cents)} →{" "}
-                    {formatCents(activeJob.proposal.proposed_price_cents)} (
-                    {formatPercent(activeJob.proposal.price_delta_pct, true)})
-                  </p>
+                  <p className="text-slate-600 leading-relaxed">{activeJob.proposal.rationale}</p>
                 )}
               </div>
             )}
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowChannelDetails((v) => !v)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                {showChannelDetails ? (
+                  <>
+                    Hide Traffic Channels <ChevronUp className="h-3.5 w-3.5" />
+                  </>
+                ) : (
+                  <>
+                    Inspect Traffic Channels <ChevronDown className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+              {showChannelDetails && (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2 text-[11px] tabular-nums">
+                  {demoState.segments.map((seg) => (
+                    <div
+                      key={seg.segment}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between"
+                    >
+                      <span className="capitalize font-medium text-slate-700">
+                        {seg.segment.replaceAll("_", " ")}
+                      </span>
+                      <span className="text-slate-900 font-semibold">
+                        {seg.conversions}/{seg.organic_visitors} ({seg.conversion_rate_pct}%)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>

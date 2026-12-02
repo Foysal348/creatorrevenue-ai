@@ -338,6 +338,32 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
     organic_cvr_pct = round((session.total_conversions / organic_visitors) * 100.0, 2)
     net_rpv_cents = int(round(session.creator_net_cents / organic_visitors))
     bot_pct = round((session.bot_clicks_filtered / max(1, session.total_visitors)) * 100.0, 2)
+    telemetry = session.telemetry_snapshot or {}
+    base_product_views = int(
+        telemetry.get("product_views") or max(session.total_conversions + 1, int(round(organic_visitors * 0.48)))
+    )
+    funnel = [
+        {"stage": "Raw Visits", "short_stage": "Raw", "count": session.total_visitors},
+        {"stage": "Bot-Filtered", "short_stage": "Clean", "count": organic_visitors},
+        {
+            "stage": "Product Views",
+            "short_stage": "Views",
+            "count": max(session.total_conversions + 1, min(organic_visitors, base_product_views)),
+        },
+        {"stage": "Purchases", "short_stage": "Bought", "count": session.total_conversions},
+    ]
+    profit_per_round = list(telemetry.get("baseline_rounds") or [])
+    for idx, exp in enumerate(reversed(experiments), start=1):
+        profit_per_round.append(
+            {
+                "round_label": f"C{idx}",
+                "net_profit_cents": exp.net_contribution_cents,
+                "net_profit_per_visitor_cents": round(
+                    exp.net_contribution_cents / max(1, exp.visitors_per_arm), 2
+                ),
+                "source": "experiment",
+            }
+        )
 
     return {
         "session_id": session.session_id,
@@ -370,7 +396,9 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
             "organic_conversion_rate_pct": organic_cvr_pct,
             "net_rpv_cents": net_rpv_cents,
         },
-        "segments": (session.telemetry_snapshot or {}).get("segments", []),
+        "segments": telemetry.get("segments", []),
+        "funnel": funnel,
+        "profit_per_round": profit_per_round,
         "products": [
             {
                 "id": p.id,

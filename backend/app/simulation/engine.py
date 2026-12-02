@@ -181,6 +181,41 @@ def generate_initial_storefront(seed: int = 42) -> dict[str, Any]:
             }
         )
 
+    # Separate deterministic sub-RNG so existing storefront draws stay unchanged
+    sub_rng = random.Random(seed + 777)
+    product_views = max(total_conversions + 1, int(round(organic_total * sub_rng.uniform(0.44, 0.54))))
+    baseline_rounds: list[dict[str, Any]] = []
+    for round_idx in range(1, 7):
+        round_clean_visits = 0
+        round_gross = 0
+        round_cost = 0
+        for item in DEFAULT_PRODUCTS:
+            r_clean = 320
+            p_conv = true_conversion_probability(
+                baseline_price_cents=int(item["baseline_price_cents"]),
+                offered_price_cents=int(item["baseline_price_cents"]),
+                elasticity=float(item["elasticity_prior"]),
+                action_type="NO_CHANGE",
+                segment=item["top_segment"],
+                superlink_rank=int(item["superlink_rank"]),
+                base_cvr=float(item["base_cvr"]),
+            )
+            r_conv = sum(1 for _ in range(r_clean) if sub_rng.random() < p_conv)
+            round_clean_visits += r_clean
+            round_gross += r_conv * int(item["baseline_price_cents"])
+            round_cost += r_conv * int(item["cost_cents"])
+        r_fee = compute_platform_fee_cents(round_gross)
+        r_refund = compute_platform_fee_cents(round_gross, fee_bps=200)
+        r_net_profit = round_gross - r_fee - round_cost - r_refund
+        baseline_rounds.append(
+            {
+                "round_label": f"B{round_idx}",
+                "net_profit_cents": r_net_profit,
+                "net_profit_per_visitor_cents": round(r_net_profit / max(1, round_clean_visits), 2),
+                "source": "baseline",
+            }
+        )
+
     return {
         "creator_handle": "LearnLab",
         "superlink_url": "https://zyrelyx.com/learnlab",
@@ -196,6 +231,8 @@ def generate_initial_storefront(seed: int = 42) -> dict[str, Any]:
             "is_simulated": True,
             "payout_hold_days": ZYRELYX_PAYOUT_HOLD_DAYS,
             "platform_fee_rate": ZYRELYX_PLATFORM_FEE_RATE,
+            "product_views": product_views,
+            "baseline_rounds": baseline_rounds,
             "segments": segment_breakdown,
         },
     }

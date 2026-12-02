@@ -216,6 +216,17 @@ export interface DemoStateResponse {
     conversion_rate_pct: number;
     price_sensitivity: number;
   }>;
+  funnel: Array<{
+    stage: string;
+    short_stage: string;
+    count: number;
+  }>;
+  profit_per_round: Array<{
+    round_label: string;
+    net_profit_cents: number;
+    net_profit_per_visitor_cents: number;
+    source: "baseline" | "experiment";
+  }>;
   products: StorefrontProduct[];
   storefront_versions: StorefrontVersion[];
   actions: StorefrontAction[];
