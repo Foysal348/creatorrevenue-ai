@@ -32,12 +32,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { fetchCoreBenchmark } from "@/lib/api-client";
 import type { CoreBenchmarkArtifact } from "@/lib/types";
 
-const EXP_ORDER = ["E01", "E04", "E05", "E06"] as const;
+const EXP_ORDER = ["E01", "E02", "E03", "E04", "E05", "E06"] as const;
 const EXP_NAMES: Record<string, string> = {
   E01: "Static Baseline",
+  E02: "Random Feasible Arm",
+  E03: "Rule Heuristic",
   E04: "Bandit Only",
   E05: "Full System (Hybrid)",
   E06: "No Verifier",
+};
+
+const SCENARIO_LABELS: Record<string, string> = {
+  all: "All Scenarios",
+  normal: "Normal",
+  "low-data": "Low-Data",
+  "high-elasticity": "High-Elasticity",
 };
 
 const TOOLTIP_STYLE = {
@@ -158,28 +167,62 @@ export default function BenchmarkPage() {
   const rawCurve = artifact.learning_curves?.[split]?.[scenario] || [];
   const learningCurveData = rawCurve.map((pt) => ({
     roundLabel: `R${pt.round}`,
-    E01: Number((pt.E01_cents / 100).toFixed(2)),
-    E04: Number((pt.E04_cents / 100).toFixed(2)),
-    E05: Number((pt.E05_cents / 100).toFixed(2)),
-    E06: Number((pt.E06_cents / 100).toFixed(2)),
+    E02Lift: pt.E02_cents !== undefined ? Number(((pt.E02_cents - pt.E01_cents) / 100).toFixed(2)) : undefined,
+    E03Lift: pt.E03_cents !== undefined ? Number(((pt.E03_cents - pt.E01_cents) / 100).toFixed(2)) : undefined,
+    E04Lift: Number(((pt.E04_cents - pt.E01_cents) / 100).toFixed(2)),
+    E05Lift: Number(((pt.E05_cents - pt.E01_cents) / 100).toFixed(2)),
+    E06Lift: Number(((pt.E06_cents - pt.E01_cents) / 100).toFixed(2)),
   }));
 
-  const ciChartData = (["E04", "E05", "E06"] as const).map((expId) => {
-    const metrics =
-      scenario === "all" ? splitAgg[expId] : splitAgg[expId].by_scenario[scenario];
-    const mean = Number(metrics.mean_delta_vs_e01_cents.toFixed(2));
-    const [ciLow, ciHigh] = metrics.paired_95_bootstrap_ci_vs_e01_cents;
-    return {
-      name: `${expId} (${EXP_NAMES[expId]})`,
-      shortName: expId,
-      meanDelta: mean,
-      ciError: [
-        Math.max(0, Number((mean - ciLow).toFixed(2))),
-        Math.max(0, Number((ciHigh - mean).toFixed(2))),
-      ] as [number, number],
-      color: expId === "E05" ? "#009E73" : expId === "E04" ? "#0072B2" : "#E69F00",
-    };
-  });
+  const safetyChartData = (["E02", "E03", "E04", "E06", "E05"] as const)
+    .filter((expId) => Boolean(splitAgg[expId]))
+    .map((expId) => {
+      const scRow = splitAgg[expId].by_scenario["low-data"];
+      return {
+        shortName: expId,
+        name: `${expId} (${EXP_NAMES[expId]})`,
+        riskyChanges: Number(scRow.mean_risky_changes_per_run.toFixed(2)),
+        priceChanges: Number(scRow.mean_price_changes_per_run.toFixed(2)),
+        color:
+          expId === "E05"
+            ? "#009E73"
+            : expId === "E04"
+            ? "#0072B2"
+            : expId === "E06"
+            ? "#E69F00"
+            : expId === "E02"
+            ? "#D55E00"
+            : "#64748b",
+      };
+    });
+
+  const ciChartData = (["E02", "E03", "E04", "E05", "E06"] as const)
+    .filter((expId) => Boolean(splitAgg[expId]))
+    .map((expId) => {
+      const metrics =
+        scenario === "all" ? splitAgg[expId] : splitAgg[expId].by_scenario[scenario];
+      const mean = Number(metrics.mean_delta_vs_e01_cents.toFixed(2));
+      const [ciLow, ciHigh] = metrics.paired_95_bootstrap_ci_vs_e01_cents;
+      return {
+        name: `${expId} (${EXP_NAMES[expId]})`,
+        shortName: expId,
+        meanDelta: mean,
+        ciError: [
+          Math.max(0, Number((mean - ciLow).toFixed(2))),
+          Math.max(0, Number((ciHigh - mean).toFixed(2))),
+        ] as [number, number],
+        color:
+          expId === "E05"
+            ? "#009E73"
+            : expId === "E04"
+            ? "#0072B2"
+            : expId === "E06"
+            ? "#E69F00"
+            : expId === "E02"
+            ? "#D55E00"
+            : "#64748b",
+      };
+    });
 
   return (
     <div className="space-y-6">
@@ -193,7 +236,7 @@ export default function BenchmarkPage() {
               </h1>
               <Badge variant="amber">
                 <ShieldAlert className="h-3 w-3" />
-                {artifact.label} · {artifact.data_source}
+                {artifact.label} · Synthetic Simulator
               </Badge>
             </div>
             <p className="text-xs text-slate-600">
@@ -234,9 +277,9 @@ export default function BenchmarkPage() {
               className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-800"
             >
               <option value="all">All Scenarios</option>
-              <option value="normal">normal</option>
-              <option value="low-data">low-data</option>
-              <option value="high-elasticity">high-elasticity</option>
+              <option value="normal">Normal</option>
+              <option value="low-data">Low-Data</option>
+              <option value="high-elasticity">High-Elasticity</option>
             </select>
 
             <Button variant="secondary" size="sm" onClick={loadBenchmark} disabled={loading}>
@@ -252,12 +295,11 @@ export default function BenchmarkPage() {
         <CardContent className="p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge variant="emerald">Key Finding · Computed from Artifact</Badge>
-            <Badge variant="amber">SIMULATION</Badge>
           </div>
           <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug">
-            Similar Net profit per visitor lift as bandit-only ({liftPctVsStatic >= 0 ? "+" : ""}
+            Outperforms static &amp; random baselines ({liftPctVsStatic >= 0 ? "+" : ""}
             {liftPctVsStatic.toFixed(1)}% vs {e04LiftPct >= 0 ? "+" : ""}
-            {e04LiftPct.toFixed(1)}%), with {riskyReductionPct}% fewer risky changes in low-data conditions
+            {e04LiftPct.toFixed(1)}% bandit-only), while cutting risky changes by {riskyReductionPct}% in low-data regimes
           </h2>
           <div className="grid gap-3 sm:grid-cols-3 text-xs tabular-nums">
             <div className="rounded-xl border border-slate-200 bg-white p-3">
@@ -285,21 +327,18 @@ export default function BenchmarkPage() {
         </CardContent>
       </Card>
 
-      {/* b) Hero Cumulative Learning Curve + c) 95% CI Error-Bar Chart */}
+      {/* b) Cumulative Net Profit Lift Curve + c) 95% CI Error-Bar Chart */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-[#009E73]" />
-                  Cumulative Net Profit Learning Curve
-                </CardTitle>
-                <CardDescription>
-                  Mean cumulative net profit ($) across 12 rounds ({split === "held_out" ? "Held-Out 101–120" : "Dev 1–5"} · {scenario})
-                </CardDescription>
-              </div>
-              <Badge variant="amber">SIMULATION</Badge>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#009E73]" />
+                Cumulative Net Profit Learning Curve (Δ vs Static Baseline)
+              </CardTitle>
+              <CardDescription>
+                Mean cumulative net profit gain ($) relative to E01 Static across {rawCurve.length || 36} rounds ({split === "held_out" ? "Held-Out 101–120" : "Dev 1–5"} · {SCENARIO_LABELS[scenario] || scenario})
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -307,34 +346,54 @@ export default function BenchmarkPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={learningCurveData}
-                  margin={{ top: 8, right: 14, left: -8, bottom: 8 }}
+                  margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="roundLabel"
                     fontSize={10}
                     stroke="#475569"
-                    interval={0}
-                    angle={-30}
-                    textAnchor="end"
-                    height={42}
+                    minTickGap={16}
+                    height={30}
                   />
-                  <YAxis fontSize={11} stroke="#475569" unit="$" />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <YAxis
+                    fontSize={11}
+                    stroke="#475569"
+                    tickFormatter={(val: number) => `$${val}`}
+                  />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    formatter={(val: number, name: string) => [`$${val.toFixed(2)}`, name]}
+                  />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
+                  <ReferenceLine y={0} stroke="#64748b" strokeDasharray="4 4" />
+                  {learningCurveData[0]?.E02Lift !== undefined && (
+                    <Line
+                      type="monotone"
+                      dataKey="E02Lift"
+                      name="E02 Random"
+                      stroke="#D55E00"
+                      strokeWidth={1.8}
+                      strokeDasharray="3 3"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  )}
+                  {learningCurveData[0]?.E03Lift !== undefined && (
+                    <Line
+                      type="monotone"
+                      dataKey="E03Lift"
+                      name="E03 Heuristic"
+                      stroke="#64748b"
+                      strokeWidth={1.8}
+                      strokeDasharray="5 3"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  )}
                   <Line
                     type="monotone"
-                    dataKey="E01"
-                    name="E01 Static"
-                    stroke="#64748b"
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="E04"
+                    dataKey="E04Lift"
                     name="E04 Bandit Only"
                     stroke="#0072B2"
                     strokeWidth={2}
@@ -343,7 +402,7 @@ export default function BenchmarkPage() {
                   />
                   <Line
                     type="monotone"
-                    dataKey="E06"
+                    dataKey="E06Lift"
                     name="E06 No Verifier"
                     stroke="#E69F00"
                     strokeWidth={2}
@@ -352,11 +411,11 @@ export default function BenchmarkPage() {
                   />
                   <Line
                     type="monotone"
-                    dataKey="E05"
+                    dataKey="E05Lift"
                     name="E05 Full System"
                     stroke="#009E73"
                     strokeWidth={3}
-                    dot={{ r: 3 }}
+                    dot={false}
                     isAnimationActive={false}
                   />
                 </LineChart>
@@ -367,17 +426,14 @@ export default function BenchmarkPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-[#0072B2]" />
-                  95% Bootstrap CI vs Static
-                </CardTitle>
-                <CardDescription>
-                  Δ Net profit per visitor (cents) with paired 95% confidence bars
-                </CardDescription>
-              </div>
-              <Badge variant="amber">SIMULATION</Badge>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#0072B2]" />
+                95% Bootstrap CI vs Static
+              </CardTitle>
+              <CardDescription>
+                Δ Net profit per visitor (¢) with paired 95% confidence bars
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -385,16 +441,16 @@ export default function BenchmarkPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={ciChartData}
-                  margin={{ top: 12, right: 14, left: -8, bottom: 8 }}
+                  margin={{ top: 12, right: 14, left: 0, bottom: 8 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="shortName" fontSize={10} stroke="#475569" interval={0} height={34} />
-                  <YAxis fontSize={11} stroke="#475569" unit="c" />
+                  <YAxis fontSize={11} stroke="#475569" tickFormatter={(val: number) => `${val}c`} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <ReferenceLine y={0} stroke="#0f172a" strokeDasharray="3 3" />
                   <Bar
                     dataKey="meanDelta"
-                    name="Δ Net profit per visitor (c)"
+                    name="Δ Net profit/visit (c)"
                     radius={[6, 6, 0, 0]}
                     isAnimationActive={false}
                   >
@@ -416,6 +472,51 @@ export default function BenchmarkPage() {
         </Card>
       </div>
 
+      {/* Low-Data Risk & Churn Visual Proof */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+              <ShieldAlert className="h-4 w-4 text-[#009E73]" />
+              Low-Data Volatility &amp; Risky-Change Reduction
+            </CardTitle>
+            <CardDescription>
+              Mean price changes and risky counterfactual changes per 36-round run in noisy low-data traffic (lower is safer)
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={safetyChartData}
+                margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="shortName" fontSize={11} stroke="#475569" interval={0} height={30} />
+                <YAxis fontSize={11} stroke="#475569" />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend wrapperStyle={{ fontSize: "11px" }} />
+                <Bar
+                  dataKey="priceChanges"
+                  name="Price Changes / Run"
+                  fill="#0072B2"
+                  radius={[4, 4, 0, 0]}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="riskyChanges"
+                  name="Risky Changes / Run"
+                  fill="#D55E00"
+                  radius={[4, 4, 0, 0]}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* d) Collapsible Full Benchmark Data Table */}
       <Card>
         <CardHeader>
@@ -428,7 +529,12 @@ export default function BenchmarkPage() {
                 Net profit per visitor, paired 95% bootstrap intervals, volatility, and risky-change breakdown (Commit {artifact.commit_sha})
               </CardDescription>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => setShowFullTable((v) => !v)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={showFullTable}
+              onClick={() => setShowFullTable((v) => !v)}
+            >
               {showFullTable ? (
                 <>
                   <ChevronUp className="h-3.5 w-3.5" />

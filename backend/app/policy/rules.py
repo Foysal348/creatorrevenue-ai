@@ -106,13 +106,13 @@ def evaluate_price_policy(
 
     if passed:
         feedback = (
-            f"All §06 deterministic policy checks passed "
+            f"All Safety Policy deterministic checks passed "
             f"(contribution margin {contribution_margin_bps / 100:.2f}%)."
         )
     else:
         failed = [k for k, ok in checks.items() if not ok]
         feedback = (
-            f"Policy rejected proposal ({', '.join(failed)}). "
+            f"Safety Policy rejected proposal ({', '.join(failed)}). "
             "Keep change within +-15% of current price, discount <=20% of baseline, and margin >=20%."
         )
 

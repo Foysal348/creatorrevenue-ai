@@ -101,3 +101,62 @@ def test_benchmark_endpoint(test_client):
     assert payload["is_simulated"] is True
     assert payload["rounds"] == 15
     assert "lift_vs_static_pct" in payload["summary"]
+
+
+def test_true_conversion_probability_has_no_free_price_change_bonus():
+    from app.simulation.engine import true_conversion_probability
+
+    p_hold = true_conversion_probability(
+        baseline_price_cents=2900,
+        offered_price_cents=2900,
+        elasticity=-1.3,
+        action_type="NO_CHANGE",
+        segment="youtube_tech_learners",
+        superlink_rank=1,
+        base_cvr=0.038,
+    )
+    p_change_same = true_conversion_probability(
+        baseline_price_cents=2900,
+        offered_price_cents=2900,
+        elasticity=-1.3,
+        action_type="PRICE_CHANGE",
+        segment="youtube_tech_learners",
+        superlink_rank=1,
+        base_cvr=0.038,
+    )
+    assert p_hold == p_change_same
+
+
+def test_ab_experiment_uses_net_contribution_welch_test():
+    # +15% price hike where conversion drops vs control -> still evaluated on net contribution
+    res = run_ab_experiment(
+        baseline_price_cents=2900,
+        current_price_cents=2900,
+        proposed_price_cents=3335,
+        cost_cents=300,
+        elasticity=-0.6,
+        action_type="PRICE_CHANGE",
+        segment="linkedin_indie_founders",
+        superlink_rank=3,
+        base_cvr=0.04,
+        visitors_per_arm=800,
+        seed=11,
+    )
+    assert 0.0001 <= res.p_value <= 1.0
+    if res.p_value >= 0.05:
+        assert res.winner == "inconclusive"
+
+
+def test_ridge_elasticity_keeps_zero_conversion_rounds():
+    observed = [
+        {"offered_price_cents": 2465, "clean_visits": 200, "conversions": 12},
+        {"offered_price_cents": 2900, "clean_visits": 200, "conversions": 8},
+        {"offered_price_cents": 3335, "clean_visits": 200, "conversions": 0},
+    ]
+    slope = estimate_price_elasticity(
+        baseline_price_cents=2900,
+        prior_elasticity=-1.0,
+        observed_history=observed,
+    )
+    # Zero-conversion round at highest price pulls elasticity steeper (more negative) than prior
+    assert slope < -1.0

@@ -85,6 +85,9 @@ class StorefrontProduct(Base):
     """Digital storefront product with integer-cent prices, costs, and bounds."""
 
     __tablename__ = "storefront_products"
+    __table_args__ = (
+        UniqueConstraint("session_id", "sku", name="uq_product_session_sku"),
+    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("prod"))
     session_id: Mapped[str] = mapped_column(
@@ -301,6 +304,9 @@ class BanditArmState(Base):
     """Persistent Contextual Bandit + Thompson Sampling posterior parameters per session."""
 
     __tablename__ = "bandit_arm_states"
+    __table_args__ = (
+        UniqueConstraint("session_id", "arm_id", name="uq_bandit_session_arm"),
+    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("arm"))
     session_id: Mapped[str] = mapped_column(

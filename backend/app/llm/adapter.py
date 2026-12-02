@@ -7,6 +7,8 @@ from dataclasses import dataclass
 import hashlib
 import json
 import logging
+import random
+import time
 from typing import Callable, Type, TypeVar
 
 from pydantic import BaseModel
@@ -80,15 +82,16 @@ class DeterministicFallbackAdapter(LLMAdapter):
 class GeminiLLMAdapter(LLMAdapter):
     """Google Gemini adapter supporting primary -> fallback model failover and caching."""
 
-    DEPRECATED_MODEL_FALLBACKS = ("gemini-3.8-flash", "gemini-3.5-flash-lite")
+    DEPRECATED_MODEL_FALLBACKS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash")
 
     def __init__(
         self,
         api_key: str,
         primary_model: str = "gemini-3.8-flash",
         fallback_model: str = "gemini-3.5-flash-lite",
-        timeout_seconds: int = 20,
+        timeout_seconds: int = 12,
         cache_ttl_seconds: int = 120,
+        backoff_seconds: float = 0.4,
         client_factory: Callable | None = None,
     ) -> None:
         self.api_key = api_key
@@ -96,18 +99,23 @@ class GeminiLLMAdapter(LLMAdapter):
         self.fallback_model = fallback_model
         self.timeout_seconds = timeout_seconds
         self.cache_ttl_seconds = cache_ttl_seconds
+        self.backoff_seconds = backoff_seconds
         self._client_factory = client_factory
+        self._cached_client = None
 
     def _get_client(self):
         if self._client_factory is not None:
             return self._client_factory(self.api_key)
+        if self._cached_client is not None:
+            return self._cached_client
         from google import genai
         from google.genai import types
 
-        return genai.Client(
+        self._cached_client = genai.Client(
             api_key=self.api_key,
             http_options=types.HttpOptions(timeout=max(1000, int(self.timeout_seconds) * 1000)),
         )
+        return self._cached_client
 
     def _invoke_model(self, model_name: str, prompt: str, schema_model: Type[T]) -> T:
         from google.genai import types
@@ -187,6 +195,8 @@ class GeminiLLMAdapter(LLMAdapter):
                             if candidate not in models_to_try:
                                 models_to_try.append(candidate)
                         break
+                    if attempt + 1 < attempts and self.backoff_seconds > 0:
+                        time.sleep(self.backoff_seconds * random.uniform(0.6, 1.4))
             idx += 1
 
         # Final resilient fallback so Demo Mode never fails on quota/network outage
@@ -226,13 +236,15 @@ class BudgetedLLMAdapter(LLMAdapter):
                 cached=False,
                 reason="llm_call_budget_exhausted",
             )
-        self.calls_used += 1
-        return self.inner.generate_structured(
+        result = self.inner.generate_structured(
             prompt=prompt,
             schema_model=schema_model,
             fallback_factory=fallback_factory,
             cache_key_prefix=cache_key_prefix,
         )
+        if not result.cached:
+            self.calls_used += 1
+        return result
 
 
 def get_llm_adapter(settings: Settings | None = None) -> LLMAdapter:

@@ -242,6 +242,8 @@ export interface ScenarioAggregateMetrics {
   median_ncpv_cents: number;
   mean_delta_vs_e01_cents: number;
   paired_95_bootstrap_ci_vs_e01_cents: [number, number];
+  paired_95_bootstrap_ci_vs_e04_cents?: [number, number];
+  paired_95_bootstrap_ci_vs_e06_cents?: [number, number];
   mean_regret_cents: number;
   applied_policy_violation_rate: number;
   mean_price_changes_per_run: number;
@@ -277,6 +279,8 @@ export interface FailureCaseResult {
 export interface LearningCurvePoint {
   round: number;
   E01_cents: number;
+  E02_cents?: number;
+  E03_cents?: number;
   E04_cents: number;
   E05_cents: number;
   E06_cents: number;

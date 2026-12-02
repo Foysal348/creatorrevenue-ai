@@ -153,3 +153,41 @@ def test_guided_failure_case_endpoint_refuses_mutations_and_logs_audit(test_clie
         json={"session_id": sid, "scenario": "unknown_scenario"},
     )
     assert invalid.status_code == 422
+
+
+def test_apply_policy_violation_returns_422_and_writes_audit_event(test_client):
+    client, TestingSessionLocal = test_client
+    from app.db.models import AuditEvent, Proposal
+
+    sid = "policy_apply_422"
+    client.get(f"/api/v1/demo/state?session_id={sid}")
+    cycle = client.post("/api/v1/cycles/run", json={"session_id": sid}).json()
+    job = client.get(f"/api/v1/jobs/{cycle['job_id']}", headers={"X-Demo-Session": sid}).json()
+    pid = job["proposal"]["proposal_id"]
+
+    # Force a tampered price on proposal before apply to verify transactional Safety Policy returns 422
+    db = TestingSessionLocal()
+    try:
+        prop = db.get(Proposal, pid)
+        prop.proposed_price_cents = 99999
+        db.commit()
+    finally:
+        db.close()
+
+    resp = client.post(
+        f"/api/v1/proposals/{pid}/decide",
+        headers={"X-Demo-Session": sid},
+        json={"decision": "approve", "expected_version": 1},
+    )
+    assert resp.status_code == 422
+
+    db = TestingSessionLocal()
+    try:
+        events = (
+            db.query(AuditEvent)
+            .filter(AuditEvent.session_id == sid, AuditEvent.event_type == "ACTION_POLICY_BLOCKED")
+            .all()
+        )
+        assert len(events) == 1
+    finally:
+        db.close()

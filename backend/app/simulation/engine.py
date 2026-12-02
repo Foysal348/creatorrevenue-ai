@@ -256,8 +256,8 @@ def true_conversion_probability(
 
     action_boost = {
         "NO_CHANGE": 1.00,
-        "PRICE_CHANGE": 1.03,
-        "price_optimization": 1.03,
+        "PRICE_CHANGE": 1.00,
+        "price_optimization": 1.00,
         "bundle_offer": 1.12 * seg["bundle_affinity"] / 1.15,
         "superlink_reorder": 1.10 if superlink_rank > 1 else 1.03,
         "checkout_offer": 1.07,
@@ -316,23 +316,50 @@ def run_ab_experiment(
         treatment_gross_cents - refund_cents - variable_cost_cents - zyrelyx_fee_cents
     )
 
-    control_rpv = control_gross_cents / max(1, visitors_per_arm)
-    treatment_rpv = treatment_gross_cents / max(1, visitors_per_arm)
+    control_fee_cents = compute_platform_fee_cents(control_gross_cents)
+    control_refund_cents = compute_platform_fee_cents(control_gross_cents, fee_bps=200)
+    control_net_contrib_cents = (
+        control_gross_cents
+        - control_refund_cents
+        - (control_conv * cost_cents)
+        - control_fee_cents
+    )
+
+    # Per-visitor net contribution mean & sample variance for Welch's t-test
+    n = max(1, visitors_per_arm)
+    unit_net_c = (
+        current_price_cents
+        - compute_platform_fee_cents(current_price_cents)
+        - compute_platform_fee_cents(current_price_cents, fee_bps=200)
+        - cost_cents
+    )
+    unit_net_t = (
+        proposed_price_cents
+        - compute_platform_fee_cents(proposed_price_cents)
+        - compute_platform_fee_cents(proposed_price_cents, fee_bps=200)
+        - cost_cents
+    )
+    p_hat_c = control_conv / n
+    p_hat_t = treatment_conv / n
+    mu_c = control_net_contrib_cents / n
+    mu_t = net_contribution_cents / n
+    var_c = (n / max(1, n - 1)) * p_hat_c * max(0.0, 1.0 - p_hat_c) * (unit_net_c ** 2)
+    var_t = (n / max(1, n - 1)) * p_hat_t * max(0.0, 1.0 - p_hat_t) * (unit_net_t ** 2)
+
     rpv_lift_pct = (
-        round(((treatment_rpv - control_rpv) / control_rpv) * 100.0, 2)
-        if control_rpv > 0
+        round(((mu_t - mu_c) / mu_c) * 100.0, 2)
+        if mu_c > 0
         else 0.0
     )
 
-    p_pool = (control_conv + treatment_conv) / max(1, 2 * visitors_per_arm)
-    se = math.sqrt(max(1e-9, p_pool * (1.0 - p_pool) * (2.0 / max(1, visitors_per_arm))))
-    z_score = abs((treatment_conv - control_conv) / max(1, visitors_per_arm)) / se
-    p_value = round(max(0.0001, min(1.0, 2.0 * (1.0 - _normal_cdf(z_score)))), 4)
+    se = math.sqrt(max(1e-9, (var_c + var_t) / n))
+    t_score = abs(mu_t - mu_c) / se
+    p_value = round(max(0.0001, min(1.0, 2.0 * (1.0 - _normal_cdf(t_score)))), 4)
 
     if p_value < 0.05:
-        if treatment_gross_cents > control_gross_cents:
+        if net_contribution_cents > control_net_contrib_cents:
             winner = "treatment"
-        elif treatment_gross_cents < control_gross_cents:
+        elif net_contribution_cents < control_net_contrib_cents:
             winner = "control"
         else:
             winner = "inconclusive"

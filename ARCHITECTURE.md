@@ -11,20 +11,20 @@ flowchart TB
     User["Creator / Hackathon Judge (Browser)"] -->|HTTPS Same-Origin| VercelUI["Vercel: Next.js 15 + TypeScript\nTailwind CSS + shadcn/ui + Recharts\nIsolated Public Demo Mode"]
     VercelUI -->|"/api/v1/* + X-Demo-Session"| Proxy["Vercel Next.js API Gateway\n/api/[...path]/route.ts\nServer X-Gateway-Secret · Anti-Compression · GET Retries"]
 
-    Proxy -->|"Primary: HTTPS Proxy\n(Async Job + Polling < 120s)"| HF["Hugging Face Docker Spaces\nPython 3.14 + FastAPI (Port 7860)"]
-    Proxy -.->|"Backup Deployment"| VF["Vercel Python Functions\nbackend/api/index.py\n(Inline Job Execution Mode)"]
+    Proxy -->|"Primary: HTTPS Proxy\n(Async Job + Polling)"| Render["Render Docker Web Service\nPython 3.14 + FastAPI (Port $PORT)"]
+    Proxy -.->|"Alt Targets"| Alt["HF Docker Spaces (7860) /\nVercel Python Functions (inline)"]
 
     subgraph Backend["FastAPI Backend & Reliability Layer"]
-        MW["Sliding-Window Rate Limiter\nTTL Cache · Pydantic Validation · X-Demo-Session Guard"]
-        Jobs["Persistent Job Service & Versioning\nrecover_stuck_jobs · expected_version (409) · Rollback"]
+        MW["Per-IP Sliding-Window Rate Limiter\nTTL Cache · Pydantic Validation · X-Demo-Session Guard"]
+        Jobs["Persistent Job Service & Versioning\nrecover_stuck_jobs · Row Locks · expected_version (409) · Rollback"]
         LG["LangGraph StateGraph Orchestrator\nAudience -> Pricing -> Verifier Loop (Max 2 Revisions)"]
-        ML["Scikit-learn Observed-History Ridge\n+ LinUCB / Thompson Sampling Bandit (5 Arms)"]
+        ML["Scikit-learn Weighted Ridge (alpha=0.05)\n+ 5D LinUCB / Beta TS Bandit (5 Arms)"]
         Sim["LearnLab Storefront Simulator\n(Integer Cents, 90/10 Payouts, Bot Filter)"]
-        LLM["BudgetedLLMAdapter (Max 3 Calls/Run)\nGemini Flash -> Flash-Lite (HTTP Timeout)\n-> Deterministic Offline Fallback"]
+        LLM["BudgetedLLMAdapter (Max 3 Uncached Calls/Run)\nGemini 3.8 Flash -> 3.5 Flash-Lite -> 3.6 Flash\n-> Deterministic Offline Fallback"]
     end
 
-    HF --> Backend
-    VF -.-> Backend
+    Render --> Backend
+    Alt -.-> Backend
 
     LG --> ML
     LG --> Sim
@@ -45,7 +45,7 @@ stateDiagram-v2
     audience_node --> pricing_node: AudienceDiagnosis (Bot clicks filtered, bottleneck SKU selected)
     pricing_node --> verifier_node: PricingProposal (Bandit + Observed Ridge + Candidate Comparison)
     verifier_node --> pricing_node: Guardrail Failed (revision_count < 2)
-    verifier_node --> awaiting_approval: Passed §06 Policy (Reversible Snapshot Ready)
+    verifier_node --> awaiting_approval: Passed Safety Policy (Reversible Snapshot Ready)
     verifier_node --> rejected_by_guardrail: Max Revisions Exhausted
     awaiting_approval --> execution_node: Explicit Approval (expected_version + idempotency_key)
     awaiting_approval --> rejected_by_user: Creator Rejects
@@ -60,7 +60,7 @@ stateDiagram-v2
    - Scores 5 discrete candidate arms (`0.85×`, `0.925×`, `1.0×`, `1.075×`, `1.15×` of `current_price_cents` across `PRICE_CHANGE` and `NO_CHANGE`) via `score_and_select_arm()`.
    - Uses `estimate_price_elasticity()` powered by a Scikit-learn Ridge log-log model fitted on **observed session `ExperimentRun` history** once ≥3 distinct price points exist (otherwise cleanly falls back to `elasticity_prior`).
    - Records all ranked candidates (including `no_change`) in `AgentTrace.payload["candidates"]` so judges can inspect exact counterfactual alternatives alongside UCB and Thompson Sampling scores.
-3. **Verifier Agent (`verifier_node`) & Deterministic `§06` Policy (`app/policy/rules.py`):**
+3. **Verifier Agent (`verifier_node`) & Deterministic Safety Policy (`app/policy/rules.py`):**
    - Validates every proposal with integer-cent arithmetic (`Decimal` half-up rounding, basis points):
      - Positive price within configured product bounds (`min_price_cents` .. `max_price_cents`)
      - Single-step change strictly within **`±15%`** of `current_price_cents`
@@ -88,10 +88,10 @@ stateDiagram-v2
 ## 4. Security, Reliability & Deployment Design
 
 1. **Same-Origin Proxy & Compression Safety (`frontend/src/app/api/[...path]/route.ts`):**
-   - Forwards only allowlisted `v1/*` and `health` routes with server-side `X-Gateway-Secret`, same-origin `Origin` checks on mutations, `accept-encoding: identity` (preventing double-decompression `ERR_CONTENT_DECODING_FAILED`), and 3-attempt retries on transient `502`/`503`/`504` `GET` failures.
-2. **Cross-Session Isolation & Per-Session Rate Limiting:**
+   - Forwards only allowlisted `v1/*` and `health` routes and allowlisted request headers (`content-type`, `accept`, `x-demo-session`, `idempotency-key`), injecting server-side `X-Gateway-Secret`, trusted `X-Real-Client-IP`, same-origin `Origin` checks on mutations, `accept-encoding: identity`, and `50s` cold-start timeout handling (`maxDuration = 60`).
+2. **Cross-Session Isolation & Per-IP Rate Limiting:**
    - Mandatory `X-Demo-Session` header required on `/api/v1/jobs/{id}`, `/api/v1/proposals/{id}/decide`, and `/api/v1/actions/{id}/rollback` (`401` if absent, `404` if owned by another session).
-   - `api-client.ts` passes `X-Demo-Session` on every session call so `SlidingWindowRateLimiter` partitions concurrent judges independently behind Vercel's proxy IP.
+   - `SlidingWindowRateLimiter` partitions traffic strictly by trusted client IP (`X-Real-Client-IP`, immune to `session_id` rotation or `X-Forwarded-For` spoofing) with bounded memory eviction (`max_keys = 10,000`).
 3. **LLM Budget Cap & Timeout:**
    - `BudgetedLLMAdapter` enforces `MAX_LLM_CALLS_PER_RUN=3`, `GeminiLLMAdapter` enforces `types.HttpOptions(timeout=timeout_seconds * 1000)`, and failures degrade cleanly to deterministic template synthesis.
 4. **Startup Recovery & Bundled Benchmark Artifact:**

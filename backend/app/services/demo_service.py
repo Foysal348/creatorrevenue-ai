@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import (
     AuditEvent,
@@ -144,7 +145,14 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
         )
     )
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.get(DemoSession, sid)
+        if existing is not None:
+            return existing
+        raise
     db.refresh(session)
     return session
 
@@ -328,6 +336,7 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
     )
     jobs = (
         db.query(OptimizationJob)
+        .options(selectinload(OptimizationJob.traces), selectinload(OptimizationJob.proposal))
         .filter(OptimizationJob.session_id == session.session_id)
         .order_by(OptimizationJob.created_at.desc())
         .limit(10)

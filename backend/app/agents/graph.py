@@ -12,7 +12,9 @@ from app.agents.state import OptimizationGraphState
 from app.llm.adapter import LLMAdapter, get_llm_adapter
 from app.ml.bandit import score_and_select_arm
 from app.policy.rules import evaluate_price_policy
-from app.simulation.engine import ZYRELYX_CREATOR_PAYOUT_RATE
+from app.simulation.engine import DEFAULT_PRODUCTS, SEGMENT_PROFILES, ZYRELYX_CREATOR_PAYOUT_RATE
+
+_SKU_TOP_SEGMENT = {p["sku"]: str(p["top_segment"]) for p in DEFAULT_PRODUCTS}
 
 
 def _select_bottleneck_product(
@@ -48,11 +50,31 @@ def _deterministic_guardrail_audit(
         confidence=float(proposal["confidence"]),
         rationale=str(proposal["rationale"]),
     )
+    checks = dict(policy.checks)
+    passed = policy.passed
+    feedback = policy.feedback
+
+    # Enforce low-sample abstention guard matching benchmarked E05 verifier
+    recent_clean = max(1, int(target_product.get("visitors", 0)) - int(target_product.get("bot_clicks", 0)))
+    projected_lift = float(proposal.get("projected_rpv_lift_pct", 0.0))
+    sufficient_support = not (
+        recent_clean < 250
+        and str(proposal.get("action_type", "")) != "NO_CHANGE"
+        and projected_lift < 2.0
+    )
+    checks["sufficient_sample_support"] = sufficient_support
+    if not sufficient_support:
+        passed = False
+        feedback = (
+            f"Safety Policy abstained on low clean sample ({recent_clean} clean visits, "
+            f"{projected_lift:+.2f}% projected lift < 2.0% threshold)."
+        )
+
     return VerificationResult(
-        passed=policy.passed,
-        checks=policy.checks,
-        feedback=policy.feedback,
-        policy_notes="Verified against §06 deterministic integer-cent policy and Zyrelyx 90/10 economics.",
+        passed=passed,
+        checks=checks,
+        feedback=feedback,
+        policy_notes="Verified against deterministic Safety Policy integer-cent checks and Zyrelyx 90/10 economics.",
         contribution_margin_bps=policy.contribution_margin_bps,
     )
 
@@ -94,11 +116,17 @@ def build_optimization_graph(
         organic_cvr_pct = round((target["conversions"] / organic_visitors) * 100.0, 2)
 
         segments = state.get("telemetry_snapshot", {}).get("segments") or []
-        top_seg = (
+        store_top_seg = (
             max(segments, key=lambda s: s["organic_visitors"])["segment"]
             if segments
             else "youtube_tech_learners"
         )
+        top_seg = str(
+            target.get("top_segment")
+            or _SKU_TOP_SEGMENT.get(target["sku"])
+            or store_top_seg
+        )
+        allowed_segments = ", ".join(SEGMENT_PROFILES.keys())
 
         def fallback_diagnosis() -> AudienceDiagnosis:
             bot_note = (
@@ -123,10 +151,12 @@ def build_optimization_graph(
             )
 
         prompt = (
-            "You are the Audience Agent for CreatorRevenue AI on Zyrelyx.\n"
-            f"Analyze this LearnLab storefront SKU: {target}\n"
-            f"Organic visitors: {organic_visitors}, bot clicks excluded: {target['bot_clicks']}, "
-            f"organic CVR: {organic_cvr_pct}%, top segment: {top_seg}.\n"
+            "System: You are the Audience Agent for CreatorRevenue AI on Zyrelyx (90/10 payout economics). "
+            "Be concise, factual, and never invent analytics.\n"
+            f"Product: {target['name']} (SKU {target['sku']}), current price ${int(target['current_price_cents']) / 100:.2f}, "
+            f"Superlink rank #{target['superlink_rank']}.\n"
+            f"Clean organic visits: {organic_visitors}, bot clicks excluded: {target['bot_clicks']}, "
+            f"clean CVR: {organic_cvr_pct}%, default segment: {top_seg} (valid segments: {allowed_segments}).\n"
             "Return concise structured diagnosis."
         )
         llm_res = adapter.generate_structured(
@@ -136,12 +166,16 @@ def build_optimization_graph(
             cache_key_prefix="audience",
         )
         diagnosis_dict = llm_res.data.model_dump()
+        if diagnosis_dict.get("target_segment") not in SEGMENT_PROFILES:
+            diagnosis_dict["target_segment"] = top_seg
         diagnosis_dict["target_sku"] = target["sku"]
         diagnosis_dict["target_product_name"] = target["name"]
         diagnosis_dict["bot_clicks_excluded"] = int(target["bot_clicks"])
         diagnosis_dict["organic_conversion_rate_pct"] = organic_cvr_pct
 
         duration_ms = max(1, int((time.perf_counter() - t0) * 1000))
+        llm_nodes = dict(state.get("llm_nodes") or {})
+        llm_nodes["audience_agent"] = llm_res.metadata()
         traces = _emit_trace(
             state,
             agent_name="audience_agent",
@@ -153,7 +187,8 @@ def build_optimization_graph(
         return {
             "diagnosis": diagnosis_dict,
             "traces": traces,
-            "llm_metadata": llm_res.metadata(),
+            "llm_nodes": llm_nodes,
+            "llm_metadata": {**llm_res.metadata(), "nodes": llm_nodes},
         }
 
     def pricing_node(state: OptimizationGraphState) -> dict[str, Any]:
@@ -178,6 +213,7 @@ def build_optimization_graph(
             organic_cvr=organic_cvr,
             segment=diagnosis["target_segment"],
             prior_elasticity=float(target["elasticity_prior"]),
+            cost_cents=int(target.get("cost_cents", 300)),
             observed_history=sku_history,
             excluded_arms=excluded,
             seed=int(state.get("seed", 42)) + int(state.get("revision_count", 0)),
@@ -223,13 +259,13 @@ def build_optimization_graph(
             verifier_note = f"Previous verifier feedback: {state['verification'].get('feedback')}\n"
 
         prompt = (
-            "You are the Pricing & Merchandising Agent for CreatorRevenue AI on Zyrelyx.\n"
+            "System: You are the Pricing Agent for CreatorRevenue AI on Zyrelyx (10% fee, >=20% margin, +-15% step, <=20% max discount). "
+            "Never make hype, viral, or guaranteed-money claims.\n"
             f"{verifier_note}"
-            f"Diagnosis: {diagnosis}\n"
-            f"ML Bandit recommendation: arm={rec.arm_id}, action={rec.action_type}, "
-            f"current_price_cents={current_price_cents}, proposed_price_cents={proposed_price_cents}, "
-            f"elasticity={rec.estimated_elasticity}, projected_rpv_lift_pct={rec.expected_rpv_lift_pct}%.\n"
-            "Write a clear, factual rationale without any deceptive claims."
+            f"Product: {target['name']} ({diagnosis['target_segment']}) · Bottleneck: {diagnosis.get('bottleneck_summary', '')}\n"
+            f"Selected action: {rec.label} (${current_price_cents / 100:.2f} -> ${proposed_price_cents / 100:.2f}, "
+            f"elasticity {rec.estimated_elasticity}, projected net contribution lift {rec.expected_rpv_lift_pct:+.2f}%).\n"
+            "Write a clear 1-2 sentence creator-friendly rationale."
         )
         llm_res = adapter.generate_structured(
             prompt=prompt,
@@ -256,6 +292,8 @@ def build_optimization_graph(
 
         duration_ms = max(1, int((time.perf_counter() - t0) * 1000))
         revision_num = int(state.get("revision_count", 0))
+        llm_nodes = dict(state.get("llm_nodes") or {})
+        llm_nodes["pricing_agent"] = llm_res.metadata()
         traces = _emit_trace(
             state,
             agent_name="pricing_agent",
@@ -263,7 +301,7 @@ def build_optimization_graph(
             summary=(
                 f"Proposed {rec.label} on {target['sku']} "
                 f"(${current_price_cents / 100:.2f} -> ${proposed_price_cents / 100:.2f}, "
-                f"est. {rec.expected_rpv_lift_pct:+.1f}% RPV)"
+                f"est. {rec.expected_rpv_lift_pct:+.1f}% net lift)"
             ),
             payload={
                 "proposal": proposal_dict,
@@ -282,7 +320,8 @@ def build_optimization_graph(
         return {
             "proposal": proposal_dict,
             "traces": traces,
-            "llm_metadata": llm_res.metadata(),
+            "llm_nodes": llm_nodes,
+            "llm_metadata": {**llm_res.metadata(), "nodes": llm_nodes},
         }
 
     def verifier_node(state: OptimizationGraphState) -> dict[str, Any]:
@@ -293,7 +332,10 @@ def build_optimization_graph(
         excluded_arms = list(state.get("excluded_arms") or [])
         revision_count = int(state.get("revision_count", 0))
         if not deterministic.passed:
-            excluded_arms.append(proposal["arm_id"])
+            failed_checks = [k for k, ok in deterministic.checks.items() if not ok]
+            copy_only_failure = failed_checks == ["no_deceptive_or_inflated_analytics_claims"]
+            if not copy_only_failure and proposal["arm_id"] not in excluded_arms:
+                excluded_arms.append(proposal["arm_id"])
             revision_count += 1
 
         max_revisions = int(state.get("max_revisions", 2))

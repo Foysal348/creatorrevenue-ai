@@ -113,7 +113,12 @@ export default function ArchitecturePage() {
                 Inspect exact environment failover, concurrency locks, and timeout guarantees
               </CardDescription>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => setShowSpecs((v) => !v)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={showSpecs}
+              onClick={() => setShowSpecs((v) => !v)}
+            >
               {showSpecs ? (
                 <>
                   <ChevronUp className="h-3.5 w-3.5" />
@@ -134,15 +139,15 @@ export default function ArchitecturePage() {
               <strong className="text-slate-900 block">Timeout &amp; Cold-Start Resilience</strong>
               <p>
                 POST /api/v1/cycles/run returns 202 Accepted immediately; frontend polls status to
-                stay under Vercel&apos;s 120s proxy timeout. Startup recover_stuck_jobs() marks leftover
-                queued/running jobs retryable.
+                stay under proxy timeouts (Render backend + Vercel BFF). Startup recover_stuck_jobs()
+                marks leftover queued/running jobs retryable.
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
               <strong className="text-slate-900 block">LLM Quota &amp; Offline Determinism</strong>
               <p>
-                BudgetedLLMAdapter enforces MAX_LLM_CALLS_PER_RUN=3 across gemini-2.5-flash →
-                gemini-2.5-flash-lite → deterministic fallback with explicit HTTP timeouts.
+                BudgetedLLMAdapter enforces MAX_LLM_CALLS_PER_RUN=3 across gemini-3.8-flash →
+                gemini-3.5-flash-lite → deterministic fallback with explicit HTTP timeouts.
               </p>
             </div>
           </CardContent>

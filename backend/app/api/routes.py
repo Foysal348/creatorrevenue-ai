@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 from pathlib import Path
 import tempfile
+import threading
+import time
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
@@ -28,6 +31,7 @@ from app.services.demo_service import (
     serialize_proposal,
 )
 from app.services.job_service import (
+    PolicyViolationError,
     VersionConflictError,
     create_optimization_job,
     decide_on_proposal,
@@ -38,6 +42,7 @@ from app.services.job_service import (
 )
 
 router = APIRouter()
+_BENCHMARK_RUN_SEM = threading.Semaphore(1)
 
 
 def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -> None:
@@ -49,7 +54,7 @@ def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Gateway secret must be configured in production.",
         )
-    if expected and x_gateway_secret != expected:
+    if expected and not hmac.compare_digest(x_gateway_secret or "", expected):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing gateway secret.",
@@ -109,9 +114,14 @@ class BenchmarkRequest(BaseModel):
 @router.get("/health")
 @router.get("/api/health")
 def health_check():
-    """Health endpoint used by Vercel reverse proxy and cold-start monitors."""
+    """Health endpoint used by Vercel reverse proxy and cold-start monitors (5s DB ping cache)."""
     settings = get_settings()
-    dialect, latency_ms, db_ok = check_db_health()
+    cached_db = shared_cache.get("health:db")
+    if cached_db is not None:
+        dialect, latency_ms, db_ok = cached_db
+    else:
+        dialect, latency_ms, db_ok = check_db_health()
+        shared_cache.set("health:db", (dialect, latency_ms, db_ok), ttl=5)
     return {
         "status": "ok" if db_ok else "degraded",
         "service": settings.app_name,
@@ -178,6 +188,30 @@ def post_run_cycle(
 ):
     """Start an asynchronous multi-agent optimization job and return 202 with job_id."""
     session = ensure_demo_session(db, session_id=body.session_id)
+    active_session_jobs = (
+        db.query(OptimizationJob)
+        .filter(
+            OptimizationJob.session_id == session.session_id,
+            OptimizationJob.status.in_(["queued", "running"]),
+        )
+        .count()
+    )
+    if active_session_jobs >= 1:
+        raise HTTPException(
+            status_code=429,
+            detail="An optimization cycle is already running for this session. Please wait for completion.",
+        )
+    active_global_jobs = (
+        db.query(OptimizationJob)
+        .filter(OptimizationJob.status.in_(["queued", "running"]))
+        .count()
+    )
+    if active_global_jobs >= 4:
+        raise HTTPException(
+            status_code=429,
+            detail="Server optimization queue is busy. Please retry in a few seconds.",
+        )
+
     job = create_optimization_job(
         db,
         session_id=session.session_id,
@@ -236,6 +270,8 @@ def post_proposal_decision(
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PolicyViolationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except VersionConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -263,6 +299,8 @@ def post_rollback_action(
         res = rollback_storefront_action(db, action_id=action_id, caller_session_id=caller_sid)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PolicyViolationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except VersionConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -275,12 +313,19 @@ def post_rollback_action(
 
 @router.get("/api/v1/benchmarks", dependencies=[Depends(verify_gateway_secret)])
 def get_core_benchmark_artifact():
-    """Return verified SIMULATION benchmark artifact for E01, E04, E05, E06."""
+    """Return verified SIMULATION benchmark artifact for E01..E06 (cached in memory)."""
+    cached = shared_cache.get("core_benchmark_artifact")
+    if cached is not None:
+        return cached
     artifact_path = _resolve_benchmark_artifact_path()
     if artifact_path is not None:
-        return json.loads(artifact_path.read_text(encoding="utf-8"))
+        data = json.loads(artifact_path.read_text(encoding="utf-8"))
+        shared_cache.set("core_benchmark_artifact", data, ttl=300)
+        return data
     fallback_tmp = Path(tempfile.gettempdir()) / "core_benchmark_latest.json"
-    return run_core_benchmark_suite(output_path=fallback_tmp)
+    data = run_core_benchmark_suite(output_path=fallback_tmp)
+    shared_cache.set("core_benchmark_artifact", data, ttl=300)
+    return data
 
 
 @router.post("/api/v1/benchmarks/run", dependencies=[Depends(verify_gateway_secret)])
@@ -291,6 +336,14 @@ def post_run_benchmark(body: BenchmarkRequest):
     if cached is not None:
         return {**cached, "cached": True}
 
-    result = run_reproducible_benchmark(rounds=body.rounds, seed=body.seed)
-    shared_cache.set(cache_key, result, ttl=get_settings().cache_ttl_seconds)
-    return {**result, "cached": False}
+    if not _BENCHMARK_RUN_SEM.acquire(blocking=False):
+        raise HTTPException(
+            status_code=429,
+            detail="Another benchmark simulation is currently running. Please retry shortly.",
+        )
+    try:
+        result = run_reproducible_benchmark(rounds=body.rounds, seed=body.seed)
+        shared_cache.set(cache_key, result, ttl=get_settings().cache_ttl_seconds)
+        return {**result, "cached": False}
+    finally:
+        _BENCHMARK_RUN_SEM.release()

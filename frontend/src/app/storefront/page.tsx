@@ -43,6 +43,7 @@ interface PriceHistoryRow {
   versionLabel: string;
   kind: "seed" | "apply" | "rollback";
   reason: string;
+  changedSkus: string[];
   "LEARN-PY-01"?: number;
   "LEARN-ML-02"?: number;
   "LEARN-INT-03"?: number;
@@ -53,13 +54,15 @@ interface CustomMarkerProps {
   cy?: number;
   payload?: PriceHistoryRow;
   stroke?: string;
+  sku?: string;
 }
 
-function PriceVersionMarker({ cx, cy, payload, stroke = "#0072B2" }: CustomMarkerProps) {
+function PriceVersionMarker({ cx, cy, payload, stroke = "#0072B2", sku }: CustomMarkerProps) {
   if (typeof cx !== "number" || typeof cy !== "number" || !payload) {
     return null;
   }
-  if (payload.kind === "rollback") {
+  const skuChangedHere = !sku || payload.changedSkus.includes(sku);
+  if (skuChangedHere && payload.kind === "rollback") {
     return (
       <polygon
         points={`${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`}
@@ -69,10 +72,10 @@ function PriceVersionMarker({ cx, cy, payload, stroke = "#0072B2" }: CustomMarke
       />
     );
   }
-  if (payload.kind === "apply") {
+  if (skuChangedHere && payload.kind === "apply") {
     return <circle cx={cx} cy={cy} r={5} fill={stroke} stroke="#0f172a" strokeWidth={1.5} />;
   }
-  return <circle cx={cx} cy={cy} r={3.5} fill={stroke} stroke="#ffffff" strokeWidth={1} />;
+  return <circle cx={cx} cy={cy} r={2.5} fill={stroke} stroke="#ffffff" strokeWidth={1} />;
 }
 
 export default function StorefrontPage() {
@@ -106,18 +109,26 @@ export default function StorefrontPage() {
   );
 
   const chronologicalVersions = [...demoState.storefront_versions].reverse();
-  const priceHistoryData: PriceHistoryRow[] = chronologicalVersions.map((ver) => {
+  const priceHistoryData: PriceHistoryRow[] = chronologicalVersions.map((ver, idx) => {
     const kind: PriceHistoryRow["kind"] = ver.reason.startsWith("rollback")
       ? "rollback"
       : ver.reason.startsWith("apply")
       ? "apply"
       : "seed";
+    const prevSnapshot = idx > 0 ? chronologicalVersions[idx - 1].snapshot_json : [];
+    const prevPriceBySku = new Map(prevSnapshot.map((item) => [item.sku, item.current_price_cents]));
+    const changedSkus: string[] = [];
     const row: PriceHistoryRow = {
       versionLabel: `v${ver.version}`,
       kind,
       reason: ver.reason,
+      changedSkus,
     };
     for (const item of ver.snapshot_json) {
+      const prevPrice = prevPriceBySku.get(item.sku);
+      if (idx > 0 && prevPrice !== undefined && prevPrice !== item.current_price_cents) {
+        changedSkus.push(item.sku);
+      }
       if (item.sku === "LEARN-PY-01") {
         row["LEARN-PY-01"] = Number((item.current_price_cents / 100).toFixed(2));
       } else if (item.sku === "LEARN-ML-02") {
@@ -162,7 +173,6 @@ export default function StorefrontPage() {
                 LearnLab Sandbox Storefront
               </h1>
               <Badge variant="navy">Current Version: v{demoState.current_version}</Badge>
-              <Badge variant="amber">SIMULATION</Badge>
             </div>
             <p className="text-xs text-slate-600">
               {changedProductsCount === 0
@@ -207,7 +217,6 @@ export default function StorefrontPage() {
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <Badge variant="amber">SIMULATION</Badge>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-slate-700">
                 <span className="h-2 w-2 rounded-full bg-[#009E73] ring-1 ring-slate-900" />
                 Applied Change
@@ -222,18 +231,24 @@ export default function StorefrontPage() {
         <CardContent>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={priceHistoryData} margin={{ top: 10, right: 14, left: -8, bottom: 8 }}>
+              <LineChart data={priceHistoryData} margin={{ top: 12, right: 24, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
                   dataKey="versionLabel"
-                  fontSize={10}
+                  fontSize={11}
                   stroke="#475569"
                   interval={0}
-                  angle={-20}
-                  textAnchor="end"
-                  height={38}
+                  height={30}
                 />
-                <YAxis fontSize={11} stroke="#475569" unit="$" domain={["auto", "auto"]} />
+                <YAxis
+                  fontSize={11}
+                  stroke="#475569"
+                  tickFormatter={(val: number) => `$${val}`}
+                  domain={[
+                    (min: number) => Math.max(0, Math.floor(min - 4)),
+                    (max: number) => Math.ceil(max + 4),
+                  ]}
+                />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Line
@@ -242,7 +257,7 @@ export default function StorefrontPage() {
                   name="Python Kit"
                   stroke="#0072B2"
                   strokeWidth={2.5}
-                  dot={<PriceVersionMarker stroke="#0072B2" />}
+                  dot={<PriceVersionMarker stroke="#0072B2" sku="LEARN-PY-01" />}
                   isAnimationActive={false}
                 />
                 <Line
@@ -251,7 +266,7 @@ export default function StorefrontPage() {
                   name="ML Bundle"
                   stroke="#009E73"
                   strokeWidth={2.5}
-                  dot={<PriceVersionMarker stroke="#009E73" />}
+                  dot={<PriceVersionMarker stroke="#009E73" sku="LEARN-ML-02" />}
                   isAnimationActive={false}
                 />
                 <Line
@@ -260,7 +275,7 @@ export default function StorefrontPage() {
                   name="Interview Guide"
                   stroke="#E69F00"
                   strokeWidth={2.5}
-                  dot={<PriceVersionMarker stroke="#E69F00" />}
+                  dot={<PriceVersionMarker stroke="#E69F00" sku="LEARN-INT-03" />}
                   isAnimationActive={false}
                 />
               </LineChart>
@@ -308,7 +323,7 @@ export default function StorefrontPage() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
                   <span className="text-[11px] text-slate-500 block">Before → Current Price</span>
                   <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <span className={priceChanged ? "text-slate-400 line-through font-medium text-sm" : ""}>
+                    <span className={priceChanged ? "text-slate-500 line-through font-medium text-sm" : ""}>
                       {formatCents(prod.baseline_price_cents)}
                     </span>
                     <ArrowRight className="h-4 w-4 text-[#0072B2] shrink-0" />
@@ -413,7 +428,12 @@ export default function StorefrontPage() {
                 Expand technical provenance, full version history, and arm posterior weights
               </CardDescription>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => setShowDetails((v) => !v)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails((v) => !v)}
+            >
               {showDetails ? (
                 <>
                   <ChevronUp className="h-3.5 w-3.5" />

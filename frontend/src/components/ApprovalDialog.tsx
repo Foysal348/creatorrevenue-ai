@@ -8,6 +8,16 @@ import { Button } from "@/components/ui/button";
 import type { Proposal, StorefrontProduct } from "@/lib/types";
 import { formatCents, formatPercent } from "@/lib/utils";
 
+const CHECK_LABELS: Record<string, string> = {
+  positive_and_within_configured_bounds: "Positive & within product bounds",
+  price_change_within_15pct_of_current: "Single step within ±15%",
+  discount_within_20pct_of_baseline: "Discount within 20% of baseline",
+  contribution_margin_at_least_20pct: "Net margin at least 20%",
+  no_deceptive_or_inflated_analytics_claims: "No deceptive or inflated claims",
+  minimum_confidence_threshold: "Minimum confidence threshold",
+  sufficient_sample_support: "Sufficient clean sample support",
+};
+
 interface ApprovalDialogProps {
   open: boolean;
   proposal: Proposal | null;
@@ -69,11 +79,11 @@ export function ApprovalDialog({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="amber">
                 <ShieldAlert className="h-3 w-3" />
-                SIMULATION · Sandbox Apply
+                Sandbox Apply Preview
               </Badge>
               <Badge variant={allChecksPassed ? "emerald" : "rose"}>
                 <ShieldCheck className="h-3 w-3" />
-                {allChecksPassed ? "§06 Policy Passed" : "Policy Review Required"}
+                {allChecksPassed ? "Safety Policy Passed" : "Policy Review Required"}
               </Badge>
               <Badge variant="sky">Expected v{proposal.expected_version}</Badge>
             </div>
@@ -135,7 +145,7 @@ export function ApprovalDialog({
 
         <div className="space-y-2">
           <span className="text-xs font-semibold text-slate-800 block">
-            Deterministic Policy Checks (§06)
+            Deterministic Safety Policy Checks
           </span>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {Object.entries(proposal.guardrail_checks || {}).map(([key, ok]) => (
@@ -148,7 +158,9 @@ export function ApprovalDialog({
                 ) : (
                   <X className="h-3.5 w-3.5 text-rose-600 shrink-0" />
                 )}
-                <span className="text-slate-700">{key.replaceAll("_", " ")}</span>
+                <span className="text-slate-700">
+                  {CHECK_LABELS[key] || key.replaceAll("_", " ")}
+                </span>
               </div>
             ))}
           </div>

@@ -19,6 +19,13 @@ const HOP_BY_HOP_HEADERS = new Set([
   "content-encoding",
 ]);
 
+const ALLOWED_REQUEST_HEADERS = new Set([
+  "content-type",
+  "accept",
+  "x-demo-session",
+  "idempotency-key",
+]);
+
 const ALLOWED_PATH_PREFIXES = [
   "health",
   "v1/demo/state",
@@ -99,10 +106,19 @@ async function forwardRequest(
 
   const forwardHeaders = new Headers();
   request.headers.forEach((value, key) => {
-    if (!HOP_BY_HOP_HEADERS.has(key.toLowerCase())) {
+    const lower = key.toLowerCase();
+    if (!HOP_BY_HOP_HEADERS.has(lower) && ALLOWED_REQUEST_HEADERS.has(lower)) {
       forwardHeaders.set(key, value);
     }
   });
+
+  // Forward trusted edge client IP to backend rate limiter; never forward spoofable XFF directly
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  const realIp =
+    vercelForwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  forwardHeaders.set("x-real-client-ip", realIp);
 
   // Server-side gateway secret injection (never exposed to browser)
   const gatewaySecret = process.env.GATEWAY_SECRET;
@@ -116,13 +132,13 @@ async function forwardRequest(
   const hasBody = method !== "GET" && method !== "HEAD";
   const bodyBuffer = hasBody ? await request.arrayBuffer() : undefined;
 
-  // Retry idempotent GET requests to handle Hugging Face Spaces / Neon cold wake-up
-  const maxAttempts = method === "GET" ? 3 : 1;
-  let lastError: unknown = null;
+  // Attempt 1 gives Render free-tier cold start up to 50s; GET gets one quick retry inside maxDuration=60
+  const maxAttempts = method === "GET" ? 2 : 1;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const timeoutMs = attempt === 1 ? 50_000 : 8_000;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const upstream = await fetch(targetUrl, {
@@ -154,9 +170,8 @@ async function forwardRequest(
         status: upstream.status,
         headers: responseHeaders,
       });
-    } catch (err) {
+    } catch {
       clearTimeout(timeoutId);
-      lastError = err;
       if (attempt < maxAttempts) {
         await sleep(750 * attempt);
         continue;
@@ -164,13 +179,11 @@ async function forwardRequest(
     }
   }
 
-  const detail =
-    lastError instanceof Error ? lastError.message : "Upstream backend unreachable";
   return NextResponse.json(
     {
       retryable: true,
       message: "Backend is waking up from cold start or temporarily unreachable. Please retry.",
-      detail,
+      detail: "upstream_unavailable",
     },
     { status: 503, headers: { "Cache-Control": "no-store" } }
   );
@@ -184,27 +197,6 @@ export async function GET(
 }
 
 export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
-  return forwardRequest(request, context);
-}
-
-export async function PUT(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
-  return forwardRequest(request, context);
-}
-
-export async function PATCH(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
-  return forwardRequest(request, context);
-}
-
-export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -44,6 +45,7 @@ const TOOLTIP_STYLE = {
 };
 
 export default function OverviewPage() {
+  const router = useRouter();
   const { demoState, loadingInitial, slowLoading, activeJob, runCycle, runningCycle, refreshWorkspace } =
     useDemo();
   const [showChannelDetails, setShowChannelDetails] = useState(false);
@@ -108,25 +110,56 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
+      {/* Compact Judge Hero Guide */}
+      <Card className="border-slate-200 bg-gradient-to-r from-white via-sky-50/40 to-emerald-50/40">
+        <CardContent className="p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <h1 className="text-sm sm:text-base font-bold text-slate-900">
+              Turn Audience Signals into Safe, Verifiable Creator Revenue Decisions
+            </h1>
+            <p className="text-xs text-slate-600">
+              Bot-filtered telemetry, Contextual Bandit pricing, deterministic Safety Policy checks, human approval, and 1-click rollback.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+            <Link
+              href="/runs"
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-700 hover:border-teal-600 hover:text-teal-700"
+            >
+              1. Run AI Cycle
+            </Link>
+            <Link
+              href="/storefront"
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-700 hover:border-teal-600 hover:text-teal-700"
+            >
+              2. Approve &amp; Rollback
+            </Link>
+            <Link
+              href="/benchmark"
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-700 hover:border-teal-600 hover:text-teal-700"
+            >
+              3. Verify Benchmarks
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
       <KpiStrip state={demoState} />
 
       {/* Hero Visual 1: Conversion Funnel + Bot vs Organic Donut */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Filter className="h-4 w-4 text-[#0072B2]" />
-                  Storefront Conversion Funnel
-                </CardTitle>
-                <CardDescription>
-                  {demoState.kpis.total_raw_visitors.toLocaleString()} raw visits filter down to{" "}
-                  {demoState.kpis.total_conversions} clean buyer purchases (
-                  {formatPercent(demoState.kpis.organic_conversion_rate_pct)} clean CVR)
-                </CardDescription>
-              </div>
-              <Badge variant="amber">SIMULATION</Badge>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="h-4 w-4 text-[#0072B2]" />
+                Storefront Conversion Funnel
+              </CardTitle>
+              <CardDescription>
+                {demoState.kpis.total_raw_visitors.toLocaleString()} raw visits filter down to{" "}
+                {demoState.kpis.total_conversions} clean buyer purchases (
+                {formatPercent(demoState.kpis.organic_conversion_rate_pct)} clean CVR)
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -136,12 +169,10 @@ export default function OverviewPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="short_stage"
-                    fontSize={10}
+                    fontSize={11}
                     stroke="#475569"
                     interval={0}
-                    angle={-20}
-                    textAnchor="end"
-                    height={42}
+                    height={32}
                   />
                   <YAxis fontSize={11} stroke="#475569" />
                   <Tooltip
@@ -169,14 +200,11 @@ export default function OverviewPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Bot vs Organic Traffic</CardTitle>
-                <CardDescription>
-                  {cleanPct}% of LearnLab traffic is genuine human buyers
-                </CardDescription>
-              </div>
-              <Badge variant="amber">SIMULATION</Badge>
+            <div>
+              <CardTitle>Bot vs Organic Traffic</CardTitle>
+              <CardDescription>
+                {cleanPct}% of LearnLab traffic is genuine human buyers
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col items-center">
@@ -211,43 +239,49 @@ export default function OverviewPage() {
         </Card>
       </div>
 
-      {/* Net Profit per Round Line Chart */}
+      {/* Net Profit per Round Line Chart (apples-to-apples net contribution cents/visitor) */}
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#009E73]" />
-                Net Profit per Round
-              </CardTitle>
-              <CardDescription>
-                Baseline simulated rounds (B1–B6) followed by creator-approved optimization cycles
-              </CardDescription>
-            </div>
-            <Badge variant="amber">SIMULATION</Badge>
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-[#009E73]" />
+              Net Profit per Round
+            </CardTitle>
+            <CardDescription>
+              Normalized net profit per clean visitor (¢/visit) across baseline rounds (B1–B6) and AI optimization cycles
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={profitSeries} margin={{ top: 8, right: 14, left: -8, bottom: 8 }}>
+              <LineChart data={profitSeries} margin={{ top: 8, right: 14, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
                   dataKey="round"
-                  fontSize={10}
+                  fontSize={11}
                   stroke="#475569"
                   interval={0}
-                  angle={-25}
-                  textAnchor="end"
-                  height={42}
+                  height={30}
                 />
-                <YAxis fontSize={11} stroke="#475569" unit="$" />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <YAxis
+                  fontSize={11}
+                  stroke="#475569"
+                  tickFormatter={(val: number) => `${val}¢`}
+                  domain={["auto", "auto"]}
+                />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  formatter={(val: number, _name, item) => [
+                    `${val}¢ / clean visit`,
+                    item?.payload?.source === "experiment" ? "AI Cycle (A/B)" : "Baseline Round",
+                  ]}
+                />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Line
                   type="monotone"
-                  dataKey="netProfitDollars"
-                  name="Net Profit ($)"
+                  dataKey="netProfitPerVisitorCents"
+                  name="Net Profit / Clean Visit (¢)"
                   stroke="#0072B2"
                   strokeWidth={2.5}
                   dot={{ r: 4, fill: "#009E73", stroke: "#ffffff", strokeWidth: 1.5 }}
@@ -337,7 +371,10 @@ export default function OverviewPage() {
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => void runCycle()}
+                  onClick={() => {
+                    router.push("/runs");
+                    void runCycle();
+                  }}
                   disabled={runningCycle}
                 >
                   {runningCycle ? "Running..." : "Start First AI Run"}
@@ -364,6 +401,7 @@ export default function OverviewPage() {
             <div>
               <button
                 type="button"
+                aria-expanded={showChannelDetails}
                 onClick={() => setShowChannelDetails((v) => !v)}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
               >

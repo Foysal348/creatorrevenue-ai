@@ -17,7 +17,7 @@ from app.simulation.engine import (
     true_conversion_probability,
 )
 
-CONTEXT_DIM = 4  # [normalized_price, bot_ratio, organic_cvr, segment_sensitivity]
+CONTEXT_DIM = 5  # [normalized_price, bot_ratio, organic_cvr, segment_sensitivity, normalized_prior_elasticity]
 
 # Spec 02b #8: Bandit arms = {0.85, 0.925, 1.0, 1.075, 1.15} x current price
 DEFAULT_BANDIT_ARMS: list[dict[str, Any]] = [
@@ -77,6 +77,23 @@ def initial_linucb_matrices() -> tuple[list[list[float]], list[float]]:
     return np.eye(CONTEXT_DIM).tolist(), np.zeros(CONTEXT_DIM).tolist()
 
 
+def _coerce_linucb_state(raw_a: Any, raw_b: Any) -> tuple[np.ndarray, np.ndarray]:
+    """Ensure LinUCB A and b matrices match CONTEXT_DIM (safely upgrading legacy 4D rows)."""
+    a_mat = np.eye(CONTEXT_DIM, dtype=float)
+    b_vec = np.zeros(CONTEXT_DIM, dtype=float)
+    if raw_a:
+        arr_a = np.asarray(raw_a, dtype=float)
+        if arr_a.ndim == 2:
+            k = min(CONTEXT_DIM, arr_a.shape[0], arr_a.shape[1])
+            a_mat[:k, :k] = arr_a[:k, :k]
+    if raw_b:
+        arr_b = np.asarray(raw_b, dtype=float)
+        if arr_b.ndim == 1:
+            k = min(CONTEXT_DIM, arr_b.shape[0])
+            b_vec[:k] = arr_b[:k]
+    return a_mat, b_vec
+
+
 def _valid_observed_points(observed_history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     if not observed_history:
         return []
@@ -84,7 +101,7 @@ def _valid_observed_points(observed_history: list[dict[str, Any]] | None) -> lis
         h
         for h in observed_history
         if int(h.get("clean_visits", 0)) > 0
-        and int(h.get("conversions", 0)) > 0
+        and int(h.get("conversions", 0)) >= 0
         and int(h.get("offered_price_cents", 0)) > 0
     ]
 
@@ -95,7 +112,7 @@ def estimate_price_elasticity(
     observed_history: list[dict[str, Any]] | None = None,
     seed: int = 42,
 ) -> float:
-    """Fit a Scikit-learn Ridge log-log elasticity model strictly from observed history."""
+    """Fit a visit-weighted Scikit-learn Ridge log-log elasticity model from observed history."""
     _ = seed  # Preserved for deterministic interface compatibility
     clamped_prior = round(min(-0.4, max(-2.5, float(prior_elasticity))), 3)
     valid_points = _valid_observed_points(observed_history)
@@ -110,16 +127,18 @@ def estimate_price_elasticity(
         ],
         dtype=float,
     )
+    # Laplace smoothing prevents log(0) without dropping zero-conversion rounds
     y = np.array(
         [
-            math.log(max(1e-4, int(h["conversions"]) / int(h["clean_visits"])))
+            math.log((int(h["conversions"]) + 0.5) / (int(h["clean_visits"]) + 1.0))
             for h in valid_points
         ],
         dtype=float,
     )
+    weights = np.array([max(1.0, float(h["clean_visits"])) for h in valid_points], dtype=float)
     y_centered = y - float(prior_elasticity) * X[:, 0]
-    model = Ridge(alpha=1.0)
-    model.fit(X, y_centered)
+    model = Ridge(alpha=0.05)
+    model.fit(X, y_centered, sample_weight=weights / np.mean(weights))
     slope = float(prior_elasticity) + float(model.coef_[0])
     return round(min(-0.4, max(-2.5, slope)), 3)
 
@@ -131,14 +150,16 @@ def build_context_vector(
     bot_ratio: float,
     organic_cvr: float,
     segment_sensitivity: float,
+    prior_elasticity: float = -1.2,
 ) -> np.ndarray:
-    """Construct normalized 4D feature vector for LinUCB."""
+    """Construct normalized 5D feature vector for LinUCB."""
     return np.array(
         [
             min(1.5, max(0.5, current_price_cents / max(1, baseline_price_cents))),
             min(1.0, max(0.0, bot_ratio)),
             min(0.25, max(0.0, organic_cvr)) * 4.0,
             min(2.0, max(0.5, segment_sensitivity)) / 2.0,
+            min(1.0, max(0.0, abs(float(prior_elasticity)) / 2.5)),
         ],
         dtype=float,
     )
@@ -153,6 +174,7 @@ def score_and_select_arm(
     organic_cvr: float,
     segment: str,
     prior_elasticity: float,
+    cost_cents: int = 300,
     observed_history: list[dict[str, Any]] | None = None,
     excluded_arms: set[str] | None = None,
     seed: int = 42,
@@ -178,19 +200,27 @@ def score_and_select_arm(
         bot_ratio=bot_ratio,
         organic_cvr=organic_cvr,
         segment_sensitivity=seg_info["price_sensitivity"],
+        prior_elasticity=prior_elasticity,
     )
 
     rng = random.Random(seed + sum(int(a.get("pulls", 0)) for a in arm_rows))
     excluded = excluded_arms or set()
     candidates = [a for a in arm_rows if a["arm_id"] not in excluded] or arm_rows
 
+    curr_unit_net = max(
+        1,
+        current_price_cents
+        - compute_platform_fee_cents(current_price_cents)
+        - compute_platform_fee_cents(current_price_cents, fee_bps=200)
+        - int(cost_cents),
+    )
+
     best_rec: ArmRecommendation | None = None
     best_combined_score = -1e9
     evaluated_candidates: list[dict[str, Any]] = []
 
     for arm in candidates:
-        a_mat = np.array(arm.get("linucb_a") or np.eye(CONTEXT_DIM), dtype=float)
-        b_vec = np.array(arm.get("linucb_b") or np.zeros(CONTEXT_DIM), dtype=float)
+        a_mat, b_vec = _coerce_linucb_state(arm.get("linucb_a"), arm.get("linucb_b"))
         a_inv = np.linalg.inv(a_mat)
         theta = a_inv @ b_vec
         ucb = float(theta @ x + alpha_ucb * math.sqrt(max(1e-6, float(x @ a_inv @ x))))
@@ -202,9 +232,15 @@ def score_and_select_arm(
         actual_mult = proposed_price_cents / max(1, current_price_cents)
         delta_pct = round(((proposed_price_cents - current_price_cents) / max(1, current_price_cents)) * 100.0, 2)
         expected_cvr_ratio = actual_mult ** (estimated_elasticity * seg_info["price_sensitivity"])
-        action_boost = 1.03 if arm["action_type"] == "PRICE_CHANGE" else 1.00
-        predicted_rpv_ratio = actual_mult * expected_cvr_ratio * action_boost
-        expected_lift_pct = round((predicted_rpv_ratio - 1.0) * 100.0, 2)
+        prop_unit_net = max(
+            0,
+            proposed_price_cents
+            - compute_platform_fee_cents(proposed_price_cents)
+            - compute_platform_fee_cents(proposed_price_cents, fee_bps=200)
+            - int(cost_cents),
+        )
+        predicted_net_ratio = (prop_unit_net / curr_unit_net) * expected_cvr_ratio
+        expected_lift_pct = round((predicted_net_ratio - 1.0) * 100.0, 2)
 
         combined_score = (
             (0.45 * ucb)
@@ -260,15 +296,22 @@ def update_arm_posterior(
     reward: float,
     won: bool,
 ) -> dict[str, Any]:
-    """Update both Beta-Bernoulli Thompson Sampling and LinUCB matrices."""
-    a_mat = np.array(arm_state.get("linucb_a") or np.eye(CONTEXT_DIM), dtype=float)
-    b_vec = np.array(arm_state.get("linucb_b") or np.zeros(CONTEXT_DIM), dtype=float)
+    """Update both fractional-Bernoulli Beta TS and LinUCB matrices."""
+    _ = won  # Continuous reward in [0, 1] governs conjugate Beta update with unit pseudo-count
+    a_mat, b_vec = _coerce_linucb_state(arm_state.get("linucb_a"), arm_state.get("linucb_b"))
+    ctx = np.asarray(context_vec, dtype=float)
+    if ctx.shape[0] != CONTEXT_DIM:
+        padded = np.zeros(CONTEXT_DIM, dtype=float)
+        k = min(CONTEXT_DIM, ctx.shape[0])
+        padded[:k] = ctx[:k]
+        ctx = padded
 
-    a_mat = a_mat + np.outer(context_vec, context_vec)
-    b_vec = b_vec + reward * context_vec
+    r = min(1.0, max(0.0, float(reward)))
+    a_mat = a_mat + np.outer(ctx, ctx)
+    b_vec = b_vec + r * ctx
 
-    alpha = float(arm_state["alpha"]) + (1.0 if won else 0.25 * reward)
-    beta = float(arm_state["beta"]) + (0.0 if won else (1.0 - 0.5 * reward))
+    alpha = float(arm_state["alpha"]) + r
+    beta = float(arm_state["beta"]) + (1.0 - r)
 
     return {
         "alpha": round(alpha, 4),
@@ -346,6 +389,7 @@ def run_reproducible_benchmark(rounds: int = 30, seed: int = 42) -> dict[str, An
             organic_cvr=product["base_cvr"],
             segment=segment,
             prior_elasticity=product["elasticity_prior"],
+            cost_cents=product["cost_cents"],
             seed=seed + round_idx,
         )
         p_bandit = true_conversion_probability(
@@ -369,6 +413,7 @@ def run_reproducible_benchmark(rounds: int = 30, seed: int = 42) -> dict[str, An
             bot_ratio=product["bot_rate"],
             organic_cvr=product["base_cvr"],
             segment_sensitivity=SEGMENT_PROFILES[segment]["price_sensitivity"],
+            prior_elasticity=product["elasticity_prior"],
         )
         for arm in bandit_arms:
             if arm["arm_id"] == rec.arm_id:

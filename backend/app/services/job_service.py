@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import logging
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.agents.graph import build_optimization_graph
@@ -26,13 +27,26 @@ from app.llm.adapter import BudgetedLLMAdapter, LLMAdapter, get_llm_adapter
 from app.ml.bandit import build_context_vector, update_arm_posterior
 from app.policy.rules import compute_platform_fee_cents, evaluate_price_policy
 from app.services.demo_service import ensure_demo_session, snapshot_products
-from app.simulation.engine import SEGMENT_PROFILES, run_ab_experiment
+from app.simulation.engine import DEFAULT_PRODUCTS, SEGMENT_PROFILES, run_ab_experiment
 
 logger = logging.getLogger(__name__)
+_SKU_BASE_CVR = {p["sku"]: float(p["base_cvr"]) for p in DEFAULT_PRODUCTS}
 
 
 class VersionConflictError(Exception):
     """Raised when expected_version mismatches or rollback conflicts (HTTP 409)."""
+
+
+class PolicyViolationError(ValueError):
+    """Raised when deterministic Safety Policy blocks an apply decision (HTTP 422)."""
+
+
+def _lock_session(db: Session, session_id: str) -> DemoSession | None:
+    """Lock the tenant DemoSession row on PostgreSQL to serialize concurrent mutations."""
+    q = db.query(DemoSession).filter(DemoSession.session_id == session_id)
+    if db.bind is not None and db.bind.dialect.name != "sqlite":
+        q = q.with_for_update()
+    return q.first()
 
 
 def recover_stuck_jobs(session_factory: sessionmaker | None = None) -> int:
@@ -95,7 +109,7 @@ def execute_optimization_job(
     session_factory: sessionmaker | None = None,
     llm_adapter: LLMAdapter | None = None,
 ) -> None:
-    """Execute the LangGraph pipeline for a persisted OptimizationJob with error recovery."""
+    """Execute the LangGraph pipeline for a persisted OptimizationJob without holding DB connections across LLM calls."""
     factory = session_factory or SessionLocal
     db = factory()
     try:
@@ -107,9 +121,16 @@ def execute_optimization_job(
         if demo_session is None:
             job.status = "failed"
             job.current_step = "failed"
-            job.error_message = f"DemoSession '{job.session_id}' not found."
+            job.error_message = "Demo session not found."
             db.commit()
             return
+
+        initial_version = int(demo_session.current_version)
+        session_id_val = demo_session.session_id
+        seed_val = int(demo_session.seed)
+        cycle_count_val = int(demo_session.cycle_count)
+        telemetry_val = dict(demo_session.telemetry_snapshot or {})
+        focus_sku_val = job.focus_product_sku
 
         job.status = "running"
         job.current_step = "audience_agent"
@@ -117,12 +138,12 @@ def execute_optimization_job(
 
         products = (
             db.query(StorefrontProduct)
-            .filter(StorefrontProduct.session_id == demo_session.session_id)
+            .filter(StorefrontProduct.session_id == session_id_val)
             .all()
         )
         bandit_arms = (
             db.query(BanditArmState)
-            .filter(BanditArmState.session_id == demo_session.session_id)
+            .filter(BanditArmState.session_id == session_id_val)
             .all()
         )
 
@@ -161,20 +182,6 @@ def execute_optimization_job(
             for a in bandit_arms
         ]
 
-        def persist_trace(entry: dict) -> None:
-            trace = AgentTrace(
-                job_id=job.job_id,
-                sequence=entry["sequence"],
-                agent_name=entry["agent_name"],
-                status=entry["status"],
-                summary=entry["summary"],
-                payload=entry["payload"],
-                duration_ms=entry["duration_ms"],
-            )
-            db.add(trace)
-            job.current_step = entry["agent_name"]
-            db.commit()
-
         observed_history: dict[str, list[dict]] = {}
         for p in products:
             observed_history[p.sku] = [
@@ -188,7 +195,7 @@ def execute_optimization_job(
         past_experiments = (
             db.query(ExperimentRun, Proposal)
             .join(Proposal, ExperimentRun.proposal_id == Proposal.proposal_id)
-            .filter(ExperimentRun.session_id == demo_session.session_id)
+            .filter(ExperimentRun.session_id == session_id_val)
             .all()
         )
         for exp, prop in past_experiments:
@@ -207,7 +214,44 @@ def execute_optimization_job(
                     "conversions": exp.treatment_conversions,
                 }
             )
+    except Exception as exc:
+        logger.exception("Optimization job %s setup failed", job_id)
+        db.rollback()
+        try:
+            job = db.get(OptimizationJob, job_id)
+            if job is not None:
+                job.status = "failed"
+                job.current_step = "failed"
+                job.error_message = f"{type(exc).__name__}: optimization setup failed."
+                db.commit()
+        except Exception:
+            db.rollback()
+        return
+    finally:
+        db.close()
 
+    def persist_trace(entry: dict) -> None:
+        trace_db = factory()
+        try:
+            trace_job = trace_db.get(OptimizationJob, job_id)
+            if trace_job is None:
+                return
+            trace = AgentTrace(
+                job_id=job_id,
+                sequence=entry["sequence"],
+                agent_name=entry["agent_name"],
+                status=entry["status"],
+                summary=entry["summary"],
+                payload=entry["payload"],
+                duration_ms=entry["duration_ms"],
+            )
+            trace_db.add(trace)
+            trace_job.current_step = entry["agent_name"]
+            trace_db.commit()
+        finally:
+            trace_db.close()
+
+    try:
         budgeted_adapter = BudgetedLLMAdapter(
             inner=llm_adapter or get_llm_adapter(),
             max_calls=get_settings().max_llm_calls_per_run,
@@ -215,12 +259,12 @@ def execute_optimization_job(
         graph = build_optimization_graph(llm_adapter=budgeted_adapter, trace_callback=persist_trace)
         final_state = graph.invoke(
             {
-                "session_id": demo_session.session_id,
-                "job_id": job.job_id,
-                "seed": demo_session.seed + demo_session.cycle_count,
-                "focus_sku": job.focus_product_sku,
+                "session_id": session_id_val,
+                "job_id": job_id,
+                "seed": seed_val + cycle_count_val,
+                "focus_sku": focus_sku_val,
                 "products": product_dicts,
-                "telemetry_snapshot": demo_session.telemetry_snapshot or {},
+                "telemetry_snapshot": telemetry_val,
                 "bandit_arms": arm_dicts,
                 "observed_history": observed_history,
                 "excluded_arms": [],
@@ -234,54 +278,62 @@ def execute_optimization_job(
         verification_data = final_state.get("verification") or {}
         final_status = final_state.get("final_status", "awaiting_approval")
 
-        if proposal_data:
-            proposal = Proposal(
-                job_id=job.job_id,
-                session_id=demo_session.session_id,
-                expected_version=demo_session.current_version,
-                target_sku=proposal_data["target_sku"],
-                target_product_name=proposal_data["target_product_name"],
-                target_segment=proposal_data["target_segment"],
-                action_type=proposal_data["action_type"],
-                arm_id=proposal_data["arm_id"],
-                current_price_cents=int(proposal_data["current_price_cents"]),
-                proposed_price_cents=int(proposal_data["proposed_price_cents"]),
-                price_delta_pct=float(proposal_data["price_delta_pct"]),
-                projected_rpv_lift_pct=float(proposal_data["projected_rpv_lift_pct"]),
-                projected_net_payout_delta_cents=int(proposal_data["projected_net_payout_delta_cents"]),
-                confidence=float(proposal_data["confidence"]),
-                rationale=proposal_data["rationale"],
-                guardrail_checks=verification_data.get("checks", {}),
-                revision_count=int(final_state.get("revision_count", 0)),
-                status="awaiting_approval" if final_status == "awaiting_approval" else "rejected_by_guardrail",
-                is_simulated=True,
-            )
-            db.add(proposal)
+        save_db = factory()
+        try:
+            save_job = save_db.get(OptimizationJob, job_id)
+            if save_job is None:
+                return
+            if proposal_data:
+                proposal = Proposal(
+                    job_id=job_id,
+                    session_id=session_id_val,
+                    expected_version=initial_version,
+                    target_sku=proposal_data["target_sku"],
+                    target_product_name=proposal_data["target_product_name"],
+                    target_segment=proposal_data["target_segment"],
+                    action_type=proposal_data["action_type"],
+                    arm_id=proposal_data["arm_id"],
+                    current_price_cents=int(proposal_data["current_price_cents"]),
+                    proposed_price_cents=int(proposal_data["proposed_price_cents"]),
+                    price_delta_pct=float(proposal_data["price_delta_pct"]),
+                    projected_rpv_lift_pct=float(proposal_data["projected_rpv_lift_pct"]),
+                    projected_net_payout_delta_cents=int(proposal_data["projected_net_payout_delta_cents"]),
+                    confidence=float(proposal_data["confidence"]),
+                    rationale=proposal_data["rationale"],
+                    guardrail_checks=verification_data.get("checks", {}),
+                    revision_count=int(final_state.get("revision_count", 0)),
+                    status="awaiting_approval" if final_status == "awaiting_approval" else "rejected_by_guardrail",
+                    is_simulated=True,
+                )
+                save_db.add(proposal)
 
-        job.status = final_status
-        job.current_step = final_status
-        llm_meta = dict(final_state.get("llm_metadata", {}))
-        llm_meta["calls_used"] = budgeted_adapter.calls_used
-        llm_meta["max_calls"] = budgeted_adapter.max_calls
-        job.llm_metadata = llm_meta
-        job.result_summary = {
-            "diagnosis": final_state.get("diagnosis", {}),
-            "verification": verification_data,
-        }
-        db.commit()
+            save_job.status = final_status
+            save_job.current_step = final_status
+            llm_meta = dict(final_state.get("llm_metadata", {}))
+            llm_meta["calls_used"] = budgeted_adapter.calls_used
+            llm_meta["max_calls"] = budgeted_adapter.max_calls
+            save_job.llm_metadata = llm_meta
+            save_job.result_summary = {
+                "diagnosis": final_state.get("diagnosis", {}),
+                "verification": verification_data,
+            }
+            save_db.commit()
+        finally:
+            save_db.close()
     except Exception as exc:
         logger.exception("Optimization job %s failed", job_id)
+        err_db = factory()
         try:
-            job = db.get(OptimizationJob, job_id)
-            if job is not None:
-                job.status = "failed"
-                job.current_step = "failed"
-                job.error_message = str(exc)
-                db.commit()
+            err_job = err_db.get(OptimizationJob, job_id)
+            if err_job is not None:
+                err_job.status = "failed"
+                err_job.current_step = "failed"
+                err_job.error_message = f"{type(exc).__name__}: optimization failed."
+                err_db.commit()
         except Exception:
-            db.rollback()
-    finally:
-        db.close()
+            err_db.rollback()
+        finally:
+            err_db.close()
 
 
 def decide_on_proposal(
@@ -294,10 +346,15 @@ def decide_on_proposal(
     idempotency_key: str | None = None,
     caller_session_id: str | None = None,
 ) -> tuple[Proposal, ExperimentRun | None, StorefrontAction | None, bool]:
-    """Approve/reject proposal with optimistic expected_version, idempotency, versioning, and audit."""
+    """Approve/reject proposal with row lock, optimistic expected_version, idempotency, and audit."""
     proposal = db.get(Proposal, proposal_id)
     if proposal is None or (caller_session_id and proposal.session_id != caller_session_id):
         raise KeyError(f"Proposal '{proposal_id}' not found")
+
+    demo_session = _lock_session(db, proposal.session_id)
+    if demo_session is None:
+        raise KeyError("Associated demo session missing")
+    db.refresh(proposal)
 
     resolved_idem = idempotency_key or f"apply_{proposal.proposal_id}"
 
@@ -349,7 +406,6 @@ def decide_on_proposal(
         db.refresh(proposal)
         return proposal, None, None, False
 
-    demo_session = db.get(DemoSession, proposal.session_id)
     all_products = (
         db.query(StorefrontProduct)
         .filter(StorefrontProduct.session_id == proposal.session_id)
@@ -357,8 +413,8 @@ def decide_on_proposal(
         .all()
     )
     product = next((p for p in all_products if p.sku == proposal.target_sku), None)
-    if demo_session is None or product is None:
-        raise KeyError("Associated demo session or storefront product missing")
+    if product is None:
+        raise KeyError("Associated storefront product missing")
 
     # Optimistic concurrency / stale version check
     check_version = expected_version if expected_version is not None else proposal.expected_version
@@ -381,7 +437,7 @@ def decide_on_proposal(
             f"current version is v{demo_session.current_version}."
         )
 
-    # Re-enforce deterministic §06 policy in transaction before apply
+    # Re-enforce deterministic Safety Policy in transaction before apply
     policy = evaluate_price_policy(
         baseline_price_cents=product.baseline_price_cents,
         current_price_cents=product.current_price_cents,
@@ -393,10 +449,26 @@ def decide_on_proposal(
         rationale=proposal.rationale,
     )
     if not policy.passed:
-        raise VersionConflictError(policy.feedback)
+        db.add(
+            AuditEvent(
+                session_id=demo_session.session_id,
+                job_id=proposal.job_id,
+                event_type="ACTION_POLICY_BLOCKED",
+                payload_json={
+                    "proposal_id": proposal.proposal_id,
+                    "checks": policy.checks,
+                    "feedback": policy.feedback,
+                },
+            )
+        )
+        db.commit()
+        raise PolicyViolationError(policy.feedback)
 
     organic_visitors = max(1, product.visitors - product.bot_clicks)
-    base_cvr = product.conversions / organic_visitors
+    base_cvr = _SKU_BASE_CVR.get(
+        product.sku,
+        min(0.25, max(0.005, (product.conversions / organic_visitors) / max(0.2, (product.current_price_cents / max(1, product.baseline_price_cents)) ** product.elasticity_prior))),
+    )
 
     ab = run_ab_experiment(
         baseline_price_cents=product.baseline_price_cents,
@@ -515,6 +587,7 @@ def decide_on_proposal(
             bot_ratio=product.bot_clicks / max(1, product.visitors),
             organic_cvr=base_cvr,
             segment_sensitivity=seg_sens,
+            prior_elasticity=product.elasticity_prior,
         )
         updated = update_arm_posterior(
             arm_state={
@@ -562,7 +635,30 @@ def decide_on_proposal(
             )
         )
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        existing_action = (
+            db.query(StorefrontAction)
+            .filter(
+                StorefrontAction.session_id == proposal.session_id,
+                (
+                    (StorefrontAction.proposal_id == proposal.proposal_id)
+                    | (StorefrontAction.idempotency_key == resolved_idem)
+                ),
+                StorefrontAction.action_type == "apply",
+            )
+            .first()
+        )
+        if existing_action is not None:
+            existing_exp = (
+                db.query(ExperimentRun)
+                .filter(ExperimentRun.proposal_id == proposal.proposal_id)
+                .first()
+            )
+            return db.get(Proposal, proposal.proposal_id) or proposal, existing_exp, existing_action, True
+        raise VersionConflictError("Concurrent modification conflicted; please retry.") from exc
     db.refresh(proposal)
     db.refresh(exp)
     db.refresh(action)
@@ -579,14 +675,16 @@ def rollback_storefront_action(
     action = db.get(StorefrontAction, action_id)
     if action is None or (caller_session_id and action.session_id != caller_session_id):
         raise KeyError(f"Action '{action_id}' not found")
+
+    demo_session = _lock_session(db, action.session_id)
+    if demo_session is None:
+        raise KeyError(f"DemoSession '{action.session_id}' not found")
+    db.refresh(action)
+
     if action.action_type != "apply":
         raise VersionConflictError(f"Action '{action_id}' is not an apply action.")
     if action.status != "applied":
         raise VersionConflictError(f"Action '{action_id}' already has status '{action.status}'.")
-
-    demo_session = db.get(DemoSession, action.session_id)
-    if demo_session is None:
-        raise KeyError(f"DemoSession '{action.session_id}' not found")
 
     if demo_session.current_version != action.after_version:
         raise VersionConflictError(
@@ -660,7 +758,11 @@ def rollback_storefront_action(
         },
     )
     db.add(audit)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise VersionConflictError("Concurrent rollback conflict; please refresh and retry.") from exc
     db.refresh(audit)
     db.refresh(rollback_action)
 

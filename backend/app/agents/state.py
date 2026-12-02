@@ -20,4 +20,5 @@ class OptimizationGraphState(TypedDict, total=False):
     max_revisions: int
     traces: list[dict[str, Any]]
     llm_metadata: dict[str, Any]
+    llm_nodes: dict[str, Any]
     final_status: str

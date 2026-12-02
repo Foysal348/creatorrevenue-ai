@@ -16,4 +16,4 @@ COPY --chown=user:user . .
 USER user
 EXPOSE 7860
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --proxy-headers --limit-concurrency 32 --timeout-graceful-shutdown 15"]

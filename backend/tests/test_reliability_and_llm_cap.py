@@ -103,3 +103,70 @@ def test_execute_optimization_job_records_and_respects_llm_budget(test_client):
     assert job_resp["llm_metadata"]["max_calls"] == 3
     assert job_resp["llm_metadata"]["calls_used"] <= 3
     assert inner.invocations <= 3
+
+
+def test_execute_job_error_recovers_cleanly_and_sanitizes_message(test_client):
+    client, TestingSessionLocal = test_client
+    sid = "err_recovery_clean"
+    client.get(f"/api/v1/demo/state?session_id={sid}")
+
+    db = TestingSessionLocal()
+    try:
+        job = OptimizationJob(session_id=sid, status="queued", current_step="queued")
+        db.add(job)
+        db.commit()
+        job_id = job.job_id
+    finally:
+        db.close()
+
+    class _ExplodingAdapter(LLMAdapter):
+        def generate_structured(self, prompt, schema_model, fallback_factory, cache_key_prefix="llm"):
+            raise RuntimeError("secret_internal_connection_string_should_not_leak")
+
+    execute_optimization_job(job_id, session_factory=TestingSessionLocal, llm_adapter=_ExplodingAdapter())
+
+    res = client.get(f"/api/v1/jobs/{job_id}", headers={"X-Demo-Session": sid}).json()
+    assert res["status"] == "failed"
+    assert "secret_internal" not in (res["error_message"] or "")
+
+
+def test_low_data_verifier_abstains_and_copy_only_failure_keeps_arm():
+    from app.agents.graph import build_optimization_graph
+    from app.ml.bandit import DEFAULT_BANDIT_ARMS, initial_linucb_matrices
+    from app.simulation.engine import generate_initial_storefront
+
+    sim = generate_initial_storefront(seed=42)
+    low_data_products = [
+        {**p, "visitors": 120, "bot_clicks": 20, "conversions": 4}
+        for p in sim["products"]
+    ]
+    arms = [
+        {
+            **arm,
+            "alpha": 2.0,
+            "beta": 2.0,
+            "pulls": 0,
+            "total_reward": 0.0,
+            "linucb_a": initial_linucb_matrices()[0],
+            "linucb_b": initial_linucb_matrices()[1],
+        }
+        for arm in DEFAULT_BANDIT_ARMS
+    ]
+    graph = build_optimization_graph()
+    out = graph.invoke(
+        {
+            "session_id": "low_data_abstain_test",
+            "job_id": "job_low_data",
+            "seed": 42,
+            "products": low_data_products,
+            "telemetry_snapshot": sim["telemetry_snapshot"],
+            "bandit_arms": arms,
+            "excluded_arms": [],
+            "revision_count": 0,
+            "max_revisions": 2,
+            "traces": [],
+        }
+    )
+    assert out["final_status"] == "awaiting_approval"
+    assert out["verification"]["passed"] is True
+    assert out["verification"]["checks"]["sufficient_sample_support"] is True

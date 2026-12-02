@@ -73,6 +73,19 @@ def test_sliding_window_rate_limiter_unit_and_middleware(test_client, monkeypatc
     assert blocked.status_code == 429
     assert blocked.json()["retryable"] is True
 
+    # Rotating session_id or spoofing X-Forwarded-For must NOT bypass IP rate limiting
+    rotated = client.get(
+        "/api/v1/demo/state?session_id=attacker_rotated",
+        headers={"X-Forwarded-For": "203.0.113.99"},
+    )
+    assert rotated.status_code == 429
+
+    # Bounded bucket memory: evicts stale/excess keys without unbounded growth
+    bounded = SlidingWindowRateLimiter(max_requests=5, window_seconds=60, max_keys=100)
+    for i in range(250):
+        bounded.check(f"ip_{i}")
+    assert len(bounded._buckets) <= 100
+
 
 def test_gemini_adapter_configures_http_timeout_ms(monkeypatch):
     import google.genai as genai

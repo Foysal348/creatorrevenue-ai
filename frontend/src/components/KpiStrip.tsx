@@ -42,10 +42,10 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
     {
       label: "Bot Traffic Filtered",
       value: `${kpis.bot_clicks_filtered.toLocaleString()} bots removed`,
-      sub: `${cleanPct.toFixed(1)}% of clicks are real human buyers`,
+      sub: `${kpis.bot_traffic_pct.toFixed(1)}% synthetic bots · ${cleanPct.toFixed(1)}% real buyers`,
       icon: Users,
       accent: "text-[#E69F00] bg-amber-50",
-      barPct: cleanPct,
+      barPct: kpis.bot_traffic_pct,
       barColor: "bg-[#E69F00]",
     },
   ];

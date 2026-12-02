@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -68,6 +68,16 @@ const STATUS_BADGE: Record<StageStatus, "emerald" | "sky" | "amber" | "rose" | "
   pending: "default",
 };
 
+const CHECK_LABELS: Record<string, string> = {
+  positive_and_within_configured_bounds: "Positive & within product bounds",
+  price_change_within_15pct_of_current: "Single step within ±15%",
+  discount_within_20pct_of_baseline: "Discount within 20% of baseline",
+  contribution_margin_at_least_20pct: "Net margin at least 20%",
+  no_deceptive_or_inflated_analytics_claims: "No deceptive or inflated claims",
+  minimum_confidence_threshold: "Minimum confidence threshold",
+  sufficient_sample_support: "Sufficient clean sample support",
+};
+
 export default function RunsPage() {
   const {
     demoState,
@@ -82,6 +92,7 @@ export default function RunsPage() {
     decideProposal,
     rollbackStorefront,
     triggerFailureCase,
+    refreshWorkspace,
   } = useDemo();
 
   const [focusSku, setFocusSku] = useState<string>("");
@@ -93,7 +104,7 @@ export default function RunsPage() {
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [showApprovalRationale, setShowApprovalRationale] = useState(false);
   const [showHistorySection, setShowHistorySection] = useState(false);
-  const [showFailureDemo, setShowFailureDemo] = useState(false);
+  const [showFailureDemo, setShowFailureDemo] = useState(true);
 
   const displayedJob = activeJob || demoState?.recent_jobs[0] || null;
   const activeProposal =
@@ -105,10 +116,20 @@ export default function RunsPage() {
   const targetProduct =
     demoState?.products.find((p) => p.sku === activeProposal?.target_sku) || null;
 
-  const latestExperiment =
-    demoState?.experiments.find((e) => e.proposal_id === activeProposal?.proposal_id) ||
-    demoState?.experiments[0] ||
-    null;
+  // Prevent Cycle #2 state bleed from earlier cycles while awaiting approval
+  const latestExperiment = activeProposal
+    ? demoState?.experiments.find((e) => e.proposal_id === activeProposal.proposal_id) || null
+    : demoState?.experiments[0] || null;
+
+  useEffect(() => {
+    setRollbackFeedback(null);
+  }, [displayedJob?.job_id]);
+
+  useEffect(() => {
+    if (activeProposal?.status === "awaiting_approval") {
+      setSelectedStage("approve");
+    }
+  }, [activeProposal?.proposal_id, activeProposal?.status]);
 
   const matchingAction =
     demoState?.actions.find(
@@ -122,7 +143,9 @@ export default function RunsPage() {
   const verifierTrace = displayedJob?.traces.find((t) => t.agent_name === "verifier_agent");
   const executionTrace = displayedJob?.traces.find((t) => t.agent_name === "execution_agent");
 
-  const isFallback = Boolean(displayedJob?.llm_metadata?.fallback_used);
+  const llmProvider = displayedJob?.llm_metadata?.provider;
+  const isLiveGemini = llmProvider === "gemini";
+  const isOfflineFallback = Boolean(displayedJob) && !isLiveGemini;
   const providerLabel = displayedJob?.llm_metadata?.model || "local-policy-engine";
 
   const diagPayload = (audienceTrace?.payload?.diagnosis as Record<string, unknown> | undefined) || {};
@@ -159,7 +182,7 @@ export default function RunsPage() {
       shortDesc: audienceTrace
         ? `${String(diagPayload.organic_conversion_rate_pct ?? 0)}% clean CVR`
         : "Find leak",
-      status: audienceTrace ? (isFallback ? "fallback" : "done") : "pending",
+      status: audienceTrace ? (isOfflineFallback ? "fallback" : "done") : "pending",
       headline: audienceTrace
         ? `${String(diagPayload.target_product_name || "Target product")} converts at ${String(diagPayload.organic_conversion_rate_pct ?? 0)}% with highest opportunity among ${String(diagPayload.target_segment || "learners").replaceAll("_", " ")}.`
         : "Audience agent diagnoses which product has the clearest conversion bottleneck.",
@@ -171,7 +194,7 @@ export default function RunsPage() {
       shortDesc: activeProposal
         ? `${formatPercent(activeProposal.price_delta_pct, true)} step`
         : "Score arms",
-      status: pricingTrace ? (isFallback ? "fallback" : "done") : "pending",
+      status: pricingTrace ? (isOfflineFallback ? "fallback" : "done") : "pending",
       headline: activeProposal
         ? activeProposal.action_type === "NO_CHANGE"
           ? `We recommend holding ${activeProposal.target_product_name} at ${formatCents(activeProposal.current_price_cents)} while gathering more data.`
@@ -267,6 +290,19 @@ export default function RunsPage() {
     return slowLoading ? <ColdStartNotice /> : <Card className="h-80 animate-pulse bg-slate-100" />;
   }
 
+  if (!demoState) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center space-y-3">
+          <p className="text-sm text-slate-700">Unable to load AI Runs workspace.</p>
+          <Button variant="primary" size="sm" onClick={refreshWorkspace}>
+            Retry Connection
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -302,6 +338,7 @@ export default function RunsPage() {
               size="md"
               disabled={runningCycle}
               onClick={() => {
+                setRollbackFeedback(null);
                 setSelectedStage("propose");
                 void runCycle(focusSku || undefined);
               }}
@@ -328,11 +365,9 @@ export default function RunsPage() {
             </div>
             {displayedJob && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="amber">SIMULATION</Badge>
-                <Badge variant={isFallback ? "amber" : "sky"}>
+                <Badge variant={isOfflineFallback ? "amber" : "emerald"}>
                   <Bot className="h-3 w-3" />
-                  {providerLabel}
-                  {isFallback ? " · offline fallback" : ""}
+                  {isLiveGemini ? `Live Gemini · ${providerLabel}` : `${providerLabel} · deterministic policy`}
                 </Badge>
               </div>
             )}
@@ -423,25 +458,33 @@ export default function RunsPage() {
                 </span>
                 <p className="text-sm font-semibold text-slate-900">{activeNode.headline}</p>
               </div>
-              {activeNode.trace && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowTechnicalDetails((v) => !v)}
-                >
-                  {showTechnicalDetails ? (
-                    <>
-                      <ChevronUp className="h-3.5 w-3.5" />
-                      Hide Evidence
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="h-3.5 w-3.5" />
-                      Inspect Evidence
-                    </>
-                  )}
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {activeNode.key === "approve" && activeProposal?.status === "awaiting_approval" && (
+                  <Button variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
+                    Open Approval Modal
+                  </Button>
+                )}
+                {activeNode.trace && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-expanded={showTechnicalDetails}
+                    onClick={() => setShowTechnicalDetails((v) => !v)}
+                  >
+                    {showTechnicalDetails ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" />
+                        Hide Evidence
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" />
+                        Inspect Evidence
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
             </div>
 
             {showTechnicalDetails && activeNode.trace && (
@@ -500,7 +543,7 @@ export default function RunsPage() {
                           ) : (
                             <X className="h-3.5 w-3.5 text-[#D55E00] shrink-0" />
                           )}
-                          <span>{key.replaceAll("_", " ")}</span>
+                          <span>{CHECK_LABELS[key] || key.replaceAll("_", " ")}</span>
                         </div>
                       )
                     )}
@@ -574,6 +617,7 @@ export default function RunsPage() {
                 <div>
                   <button
                     type="button"
+                    aria-expanded={showApprovalRationale}
                     onClick={() => setShowApprovalRationale((v) => !v)}
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
                   >
@@ -612,14 +656,11 @@ export default function RunsPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Simulated A/B Outcome</CardTitle>
-                <CardDescription>
-                  Comparing Control vs New Price across {latestExperiment?.visitors_per_arm ?? 500} visits per arm
-                </CardDescription>
-              </div>
-              <Badge variant="amber">SIMULATION</Badge>
+            <div>
+              <CardTitle>Simulated A/B Outcome</CardTitle>
+              <CardDescription>
+                Comparing Control vs New Price across {latestExperiment?.visitors_per_arm ?? 500} visits per arm
+              </CardDescription>
             </div>
           </CardHeader>
 
@@ -677,7 +718,11 @@ export default function RunsPage() {
                         >
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                           <XAxis dataKey="group" fontSize={10} stroke="#475569" interval={0} height={30} />
-                          <YAxis fontSize={11} stroke="#475569" unit="$" />
+                          <YAxis
+                            fontSize={11}
+                            stroke="#475569"
+                            tickFormatter={(val: number) => `$${val}`}
+                          />
                           <Tooltip
                             contentStyle={{
                               borderRadius: "12px",
@@ -751,10 +796,15 @@ export default function RunsPage() {
                         expAction.status === "applied" &&
                         expAction.after_version === demoState?.current_version;
 
+                      const alreadyRolledBack =
+                        expAction?.status === "rolled_back" || Boolean(rollbackFeedback);
+
                       return (
                         <div
                           className={`rounded-xl border p-3.5 space-y-2 ${
-                            belowControl
+                            alreadyRolledBack
+                              ? "border-emerald-300 bg-emerald-50/80"
+                              : belowControl
                               ? "border-amber-300 bg-amber-50/80"
                               : "border-emerald-300 bg-emerald-50/80"
                           }`}
@@ -765,12 +815,14 @@ export default function RunsPage() {
                                 Closed-Loop Agent Recommendation
                               </span>
                               <p className="text-xs font-bold text-slate-900">
-                                {belowControl
+                                {alreadyRolledBack
+                                  ? "Rolled back cleanly — storefront restored to prior version"
+                                  : belowControl
                                   ? "Measured result below control → recommend rollback"
                                   : "Keep change; bandit posterior updated"}
                               </p>
                             </div>
-                            {belowControl && canRollback && expAction && (
+                            {!alreadyRolledBack && belowControl && canRollback && expAction && (
                               <Button
                                 variant="danger"
                                 size="sm"
@@ -827,6 +879,7 @@ export default function RunsPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                aria-expanded={showHistorySection}
                 onClick={() => setShowHistorySection((v) => !v)}
               >
                 {showHistorySection ? "Hide" : "Show"}
@@ -871,6 +924,7 @@ export default function RunsPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                aria-expanded={showFailureDemo}
                 onClick={() => setShowFailureDemo((v) => !v)}
               >
                 {showFailureDemo ? "Hide" : "Open Tests"}

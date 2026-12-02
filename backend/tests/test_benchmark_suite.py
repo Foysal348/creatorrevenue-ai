@@ -71,7 +71,7 @@ def test_experiments_cannot_access_hidden_scenario_or_ground_truth_fields():
         }
     ]
 
-    for exp_id in ("E01", "E04", "E05", "E06"):
+    for exp_id in ("E01", "E02", "E03", "E04", "E05", "E06"):
         action = select_experiment_action(
             experiment_id=exp_id,
             scenario_view=trap_scenario,
@@ -109,14 +109,16 @@ def test_core_benchmark_suite_runs_all_experiments_scenarios_and_splits(tmp_path
     assert loaded["config"]["dev_seeds"] == DEV_SEEDS
     assert loaded["config"]["held_out_seeds"] == HELD_OUT_SEEDS
     assert set(loaded["config"]["scenarios"].keys()) == {"normal", "low-data", "high-elasticity"}
-    assert set(loaded["config"]["experiments"]) == {"E01", "E04", "E05", "E06"}
-    assert len(loaded["runs"]) == 300
+    assert set(loaded["config"]["experiments"]) == {"E01", "E02", "E03", "E04", "E05", "E06"}
+    assert len(loaded["runs"]) == 450
 
     for split in ("dev", "held_out"):
-        for exp_id in ("E01", "E04", "E05", "E06"):
+        for exp_id in ("E01", "E02", "E03", "E04", "E05", "E06"):
             agg = loaded["aggregates"][split][exp_id]
             assert agg["applied_policy_violation_rate"] == 0.0
             assert len(agg["paired_95_bootstrap_ci_vs_e01_cents"]) == 2
+            assert len(agg["paired_95_bootstrap_ci_vs_e04_cents"]) == 2
+            assert len(agg["paired_95_bootstrap_ci_vs_e06_cents"]) == 2
             assert "mean_price_changes_per_run" in agg
             assert "mean_abs_price_change_pct" in agg
             assert "mean_risky_change_rate" in agg
@@ -147,7 +149,7 @@ def test_benchmarks_artifact_file_exists_and_endpoint_serves_simulation(test_cli
     data = resp.json()
     assert data["label"] == "SIMULATION"
     assert data["is_simulated"] is True
-    assert set(data["aggregates"]["held_out"].keys()) == {"E01", "E04", "E05", "E06"}
+    assert set(data["aggregates"]["held_out"].keys()) == {"E01", "E02", "E03", "E04", "E05", "E06"}
 
 
 def test_bundled_benchmark_fallback_works_when_repo_root_absent(test_client, monkeypatch):
@@ -163,4 +165,4 @@ def test_bundled_benchmark_fallback_works_when_repo_root_absent(test_client, mon
     assert resp.status_code == 200
     payload = resp.json()
     assert payload["label"] == "SIMULATION"
-    assert set(payload["aggregates"]["held_out"].keys()) == {"E01", "E04", "E05", "E06"}
+    assert set(payload["aggregates"]["held_out"].keys()) == {"E01", "E02", "E03", "E04", "E05", "E06"}

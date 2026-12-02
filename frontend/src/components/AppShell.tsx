@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -44,6 +45,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     resetDemo,
   } = useDemo();
 
+  const [resetNotice, setResetNotice] = useState(false);
+
   const dbOk = health?.database?.connected ?? false;
   const dbDialect = health?.database?.dialect ?? "connecting";
 
@@ -52,6 +55,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.push("/runs");
     }
     await runCycle();
+  };
+
+  const handleReset = async () => {
+    setResetNotice(false);
+    await resetDemo();
+    setResetNotice(true);
+    window.setTimeout(() => setResetNotice(false), 3500);
   };
 
   return (
@@ -87,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Badge variant="sky">Storefront v{demoState.current_version}</Badge>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="hidden sm:block text-[11px] text-slate-500">
                 Zyrelyx Creator Revenue OS · Session{" "}
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
                   {sessionId || "initializing"}
@@ -100,21 +110,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={resetDemo}
+                onClick={handleReset}
                 disabled={resetting || runningCycle}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 {resetting ? "Resetting..." : "Reset Demo"}
               </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleHeroRun}
-                disabled={runningCycle || resetting}
-              >
-                <Play className="h-3.5 w-3.5" />
-                {runningCycle ? "Running..." : "Run AI Optimization"}
-              </Button>
+              {pathname !== "/runs" && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleHeroRun}
+                  disabled={runningCycle || resetting}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {runningCycle ? "Running..." : "Run AI Optimization"}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -129,6 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap",
                     active
@@ -146,6 +159,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+        {resetNotice && (
+          <Alert variant="info" className="text-xs">
+            <strong>Sandbox Reset:</strong> Restored LearnLab storefront cleanly to baseline v1.
+          </Alert>
+        )}
         {error && (
           <Alert variant="error" className="flex flex-wrap items-center justify-between gap-3">
             <span>
