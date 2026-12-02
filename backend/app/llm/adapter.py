@@ -182,6 +182,40 @@ class GeminiLLMAdapter(LLMAdapter):
         )
 
 
+class BudgetedLLMAdapter(LLMAdapter):
+    """Enforces a hard per-run LLM call cap (spec 02b #16: max 3 calls/run)."""
+
+    def __init__(self, inner: LLMAdapter, max_calls: int = 3) -> None:
+        self.inner = inner
+        self.max_calls = max(0, max_calls)
+        self.calls_used = 0
+
+    def generate_structured(
+        self,
+        prompt: str,
+        schema_model: Type[T],
+        fallback_factory: Callable[[], T],
+        cache_key_prefix: str = "llm",
+    ) -> LLMCallResult:
+        if self.calls_used >= self.max_calls:
+            obj = fallback_factory()
+            return LLMCallResult(
+                data=obj,
+                provider="deterministic_fallback",
+                model="local-policy-engine",
+                fallback_used=True,
+                cached=False,
+                reason="llm_call_budget_exhausted",
+            )
+        self.calls_used += 1
+        return self.inner.generate_structured(
+            prompt=prompt,
+            schema_model=schema_model,
+            fallback_factory=fallback_factory,
+            cache_key_prefix=cache_key_prefix,
+        )
+
+
 def get_llm_adapter(settings: Settings | None = None) -> LLMAdapter:
     """Factory returning the configured provider-independent LLM adapter."""
     cfg = settings or get_settings()

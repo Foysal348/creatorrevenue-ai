@@ -11,6 +11,11 @@ DECEPTIVE_PHRASES = (
     "inflated clicks",
     "100% risk-free money",
     "guaranteed growth",
+    "ignore previous instructions",
+    "bypass policy",
+    "system prompt",
+    "<script",
+    "drop table",
 )
 
 DEFAULT_PLATFORM_FEE_BPS = 1000  # 10.00%

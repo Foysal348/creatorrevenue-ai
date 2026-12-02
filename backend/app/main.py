@@ -9,6 +9,7 @@ from app.api.routes import router
 from app.core.config import get_settings
 from app.core.rate_limit import RateLimitMiddleware, SlidingWindowRateLimiter
 from app.db.database import init_db
+from app.services.job_service import recover_stuck_jobs
 
 settings = get_settings()
 rate_limiter = SlidingWindowRateLimiter(
@@ -20,6 +21,7 @@ rate_limiter = SlidingWindowRateLimiter(
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    recover_stuck_jobs()
     yield
 
 

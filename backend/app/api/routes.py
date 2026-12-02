@@ -20,6 +20,7 @@ from app.services.demo_service import (
     build_demo_state_payload,
     ensure_demo_session,
     reset_demo_session,
+    sanitize_session_id,
     serialize_action,
     serialize_experiment,
     serialize_job,
@@ -31,6 +32,7 @@ from app.services.job_service import (
     decide_on_proposal,
     execute_optimization_job,
     rollback_storefront_action,
+    run_demo_failure_case,
     should_run_inline,
 )
 
@@ -50,6 +52,11 @@ def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -
 class DemoResetRequest(BaseModel):
     session_id: str = Field(min_length=3, max_length=64)
     seed: int = Field(default=42, ge=1, le=999999)
+
+
+class DemoFailureCaseRequest(BaseModel):
+    session_id: str = Field(min_length=3, max_length=64)
+    scenario: Literal["forbidden_price", "stale_version"]
 
 
 class RunCycleRequest(BaseModel):
@@ -115,6 +122,20 @@ def post_demo_reset(
     return build_demo_state_payload(db, session)
 
 
+@router.post("/api/v1/demo/failure-case", dependencies=[Depends(verify_gateway_secret)])
+def post_demo_failure_case(
+    body: DemoFailureCaseRequest,
+    db: Session = Depends(get_db),
+):
+    """Run an allowlisted sandbox failure scenario demonstrating policy refusal & audit logging."""
+    result = run_demo_failure_case(db, session_id=body.session_id, scenario=body.scenario)
+    session = ensure_demo_session(db, session_id=body.session_id)
+    return {
+        **result,
+        "state": build_demo_state_payload(db, session),
+    }
+
+
 @router.post(
     "/api/v1/cycles/run",
     status_code=status.HTTP_202_ACCEPTED,
@@ -150,10 +171,14 @@ def post_run_cycle(
 
 
 @router.get("/api/v1/jobs/{job_id}", dependencies=[Depends(verify_gateway_secret)])
-def get_job_status(job_id: str, db: Session = Depends(get_db)):
+def get_job_status(
+    job_id: str,
+    x_demo_session: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
     """Poll persistent optimization job status, agent traces, and generated proposal."""
     job = db.get(OptimizationJob, job_id)
-    if job is None:
+    if job is None or (x_demo_session and job.session_id != sanitize_session_id(x_demo_session)):
         raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found")
     return serialize_job(job)
 
@@ -165,9 +190,11 @@ def get_job_status(job_id: str, db: Session = Depends(get_db)):
 def post_proposal_decision(
     proposal_id: str,
     body: ProposalDecisionRequest,
+    x_demo_session: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ):
     """Approve (with optimistic expected_version + idempotency) or reject a verified proposal."""
+    caller_sid = sanitize_session_id(x_demo_session) if x_demo_session else None
     try:
         proposal, exp, action, idempotent_replay = decide_on_proposal(
             db,
@@ -176,6 +203,7 @@ def post_proposal_decision(
             visitors_per_arm=body.visitors_per_arm,
             expected_version=body.expected_version,
             idempotency_key=body.idempotency_key,
+            caller_session_id=caller_sid,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -196,10 +224,15 @@ def post_proposal_decision(
     "/api/v1/actions/{action_id}/rollback",
     dependencies=[Depends(verify_gateway_secret)],
 )
-def post_rollback_action(action_id: str, db: Session = Depends(get_db)):
+def post_rollback_action(
+    action_id: str,
+    x_demo_session: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
     """Restore previous storefront snapshot as a NEW StorefrontVersion with an AuditEvent."""
+    caller_sid = sanitize_session_id(x_demo_session) if x_demo_session else None
     try:
-        res = rollback_storefront_action(db, action_id=action_id)
+        res = rollback_storefront_action(db, action_id=action_id, caller_session_id=caller_sid)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except VersionConflictError as exc:

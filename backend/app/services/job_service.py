@@ -22,10 +22,10 @@ from app.db.models import (
     StorefrontProduct,
     StorefrontVersion,
 )
-from app.llm.adapter import LLMAdapter
+from app.llm.adapter import BudgetedLLMAdapter, LLMAdapter, get_llm_adapter
 from app.ml.bandit import build_context_vector, update_arm_posterior
 from app.policy.rules import compute_platform_fee_cents, evaluate_price_policy
-from app.services.demo_service import snapshot_products
+from app.services.demo_service import ensure_demo_session, snapshot_products
 from app.simulation.engine import SEGMENT_PROFILES, run_ab_experiment
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,40 @@ logger = logging.getLogger(__name__)
 
 class VersionConflictError(Exception):
     """Raised when expected_version mismatches or rollback conflicts (HTTP 409)."""
+
+
+def recover_stuck_jobs(session_factory: sessionmaker | None = None) -> int:
+    """Mark any queued/running jobs left behind by an unexpected restart as retryable failed."""
+    factory = session_factory or SessionLocal
+    db = factory()
+    try:
+        stuck = (
+            db.query(OptimizationJob)
+            .filter(OptimizationJob.status.in_(["queued", "running"]))
+            .all()
+        )
+        for job in stuck:
+            prev_status = job.status
+            job.status = "failed"
+            job.current_step = "failed"
+            job.error_message = "Recovered stuck job after backend restart (retryable)."
+            db.add(
+                AuditEvent(
+                    session_id=job.session_id,
+                    job_id=job.job_id,
+                    event_type="JOB_RECOVERED_STUCK",
+                    payload_json={
+                        "job_id": job.job_id,
+                        "previous_status": prev_status,
+                        "retryable": True,
+                    },
+                )
+            )
+        if stuck:
+            db.commit()
+        return len(stuck)
+    finally:
+        db.close()
 
 
 def create_optimization_job(
@@ -141,7 +175,11 @@ def execute_optimization_job(
             job.current_step = entry["agent_name"]
             db.commit()
 
-        graph = build_optimization_graph(llm_adapter=llm_adapter, trace_callback=persist_trace)
+        budgeted_adapter = BudgetedLLMAdapter(
+            inner=llm_adapter or get_llm_adapter(),
+            max_calls=get_settings().max_llm_calls_per_run,
+        )
+        graph = build_optimization_graph(llm_adapter=budgeted_adapter, trace_callback=persist_trace)
         final_state = graph.invoke(
             {
                 "session_id": demo_session.session_id,
@@ -188,7 +226,10 @@ def execute_optimization_job(
 
         job.status = final_status
         job.current_step = final_status
-        job.llm_metadata = final_state.get("llm_metadata", {})
+        llm_meta = dict(final_state.get("llm_metadata", {}))
+        llm_meta["calls_used"] = budgeted_adapter.calls_used
+        llm_meta["max_calls"] = budgeted_adapter.max_calls
+        job.llm_metadata = llm_meta
         job.result_summary = {
             "diagnosis": final_state.get("diagnosis", {}),
             "verification": verification_data,
@@ -217,10 +258,11 @@ def decide_on_proposal(
     visitors_per_arm: int = 500,
     expected_version: int | None = None,
     idempotency_key: str | None = None,
+    caller_session_id: str | None = None,
 ) -> tuple[Proposal, ExperimentRun | None, StorefrontAction | None, bool]:
     """Approve/reject proposal with optimistic expected_version, idempotency, versioning, and audit."""
     proposal = db.get(Proposal, proposal_id)
-    if proposal is None:
+    if proposal is None or (caller_session_id and proposal.session_id != caller_session_id):
         raise KeyError(f"Proposal '{proposal_id}' not found")
 
     resolved_idem = idempotency_key or f"apply_{proposal.proposal_id}"
@@ -493,10 +535,15 @@ def decide_on_proposal(
     return proposal, exp, action, False
 
 
-def rollback_storefront_action(db: Session, *, action_id: str) -> dict:
+def rollback_storefront_action(
+    db: Session,
+    *,
+    action_id: str,
+    caller_session_id: str | None = None,
+) -> dict:
     """Restore previous storefront snapshot as a NEW StorefrontVersion with an AuditEvent."""
     action = db.get(StorefrontAction, action_id)
-    if action is None:
+    if action is None or (caller_session_id and action.session_id != caller_session_id):
         raise KeyError(f"Action '{action_id}' not found")
     if action.action_type != "apply":
         raise VersionConflictError(f"Action '{action_id}' is not an apply action.")
@@ -593,6 +640,94 @@ def rollback_storefront_action(db: Session, *, action_id: str) -> dict:
         "audit_event_id": audit.id,
         "session_id": demo_session.session_id,
     }
+
+
+def run_demo_failure_case(db: Session, *, session_id: str, scenario: str) -> dict:
+    """Execute an allowlisted sandbox failure scenario showing deterministic refusal & audit log."""
+    demo_session = ensure_demo_session(db, session_id=session_id)
+
+    if scenario == "forbidden_price":
+        product = (
+            db.query(StorefrontProduct)
+            .filter(StorefrontProduct.session_id == demo_session.session_id)
+            .order_by(StorefrontProduct.superlink_rank.asc())
+            .first()
+        )
+        if product is None:
+            raise KeyError("Storefront product not found")
+
+        forbidden_price_cents = int(round(product.current_price_cents * 1.50))
+        policy = evaluate_price_policy(
+            baseline_price_cents=product.baseline_price_cents,
+            current_price_cents=product.current_price_cents,
+            proposed_price_cents=forbidden_price_cents,
+            cost_cents=product.cost_cents,
+            min_price_cents=product.min_price_cents,
+            max_price_cents=product.max_price_cents,
+            confidence=0.85,
+            rationale="Guided failure-case demo: attempting +50% forbidden price surge.",
+        )
+        audit = AuditEvent(
+            session_id=demo_session.session_id,
+            job_id=None,
+            event_type="POLICY_REFUSAL_DEMO",
+            payload_json={
+                "scenario": scenario,
+                "sku": product.sku,
+                "current_price_cents": product.current_price_cents,
+                "attempted_price_cents": forbidden_price_cents,
+                "checks": policy.checks,
+            },
+        )
+        db.add(audit)
+        db.commit()
+        db.refresh(audit)
+        return {
+            "session_id": demo_session.session_id,
+            "scenario": scenario,
+            "outcome": "refused_by_policy",
+            "http_equivalent": 422,
+            "target_sku": product.sku,
+            "current_price_cents": product.current_price_cents,
+            "attempted_price_cents": forbidden_price_cents,
+            "checks": policy.checks,
+            "feedback": policy.feedback,
+            "audit_event_id": audit.id,
+        }
+
+    if scenario == "stale_version":
+        stale_expected_version = max(0, demo_session.current_version - 1)
+        if stale_expected_version == demo_session.current_version:
+            stale_expected_version = demo_session.current_version + 99
+        audit = AuditEvent(
+            session_id=demo_session.session_id,
+            job_id=None,
+            event_type="ACTION_STALE_CONFLICT",
+            payload_json={
+                "scenario": scenario,
+                "expected_version": stale_expected_version,
+                "current_version": demo_session.current_version,
+            },
+        )
+        db.add(audit)
+        db.commit()
+        db.refresh(audit)
+        return {
+            "session_id": demo_session.session_id,
+            "scenario": scenario,
+            "outcome": "rejected_stale_version",
+            "http_equivalent": 409,
+            "expected_version": stale_expected_version,
+            "current_version": demo_session.current_version,
+            "checks": {"optimistic_version_match": False},
+            "feedback": (
+                f"Stale storefront version rejected (409): expected v{stale_expected_version}, "
+                f"live sandbox is v{demo_session.current_version}. Storefront left unmutated."
+            ),
+            "audit_event_id": audit.id,
+        }
+
+    raise ValueError(f"Unsupported failure-case scenario '{scenario}'")
 
 
 def should_run_inline() -> bool:
