@@ -135,6 +135,19 @@ export interface ExperimentRun {
   created_at: string | null;
 }
 
+export interface PricingCandidate {
+  arm_id: string;
+  label: string;
+  action_type: string;
+  proposed_price_cents: number;
+  price_delta_pct: number;
+  expected_rpv_lift_pct: number;
+  ucb_score: number;
+  thompson_sample: number;
+  combined_score: number;
+  selected: boolean;
+}
+
 export interface AgentTrace {
   sequence: number;
   agent_name: string;

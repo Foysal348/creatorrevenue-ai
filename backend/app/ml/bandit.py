@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import random
 from typing import Any
@@ -68,6 +68,8 @@ class ArmRecommendation:
     ucb_score: float
     thompson_sample: float
     confidence: float
+    elasticity_source: str = "catalog_prior"
+    candidates: list[dict[str, Any]] = field(default_factory=list)
 
 
 def initial_linucb_matrices() -> tuple[list[list[float]], list[float]]:
@@ -75,23 +77,51 @@ def initial_linucb_matrices() -> tuple[list[list[float]], list[float]]:
     return np.eye(CONTEXT_DIM).tolist(), np.zeros(CONTEXT_DIM).tolist()
 
 
+def _valid_observed_points(observed_history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    if not observed_history:
+        return []
+    return [
+        h
+        for h in observed_history
+        if int(h.get("clean_visits", 0)) > 0
+        and int(h.get("conversions", 0)) > 0
+        and int(h.get("offered_price_cents", 0)) > 0
+    ]
+
+
 def estimate_price_elasticity(
     baseline_price_cents: int,
     prior_elasticity: float,
+    observed_history: list[dict[str, Any]] | None = None,
     seed: int = 42,
 ) -> float:
-    """Fit a Scikit-learn Ridge log-log elasticity model over historical price points."""
-    rng = np.random.default_rng(seed)
-    multipliers = np.array([0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15])
-    prices = baseline_price_cents * multipliers
-    noise = rng.normal(0.0, 0.025, size=len(multipliers))
-    log_cvr = np.log(0.035) + prior_elasticity * np.log(multipliers) + noise
-    X = np.log(prices / max(1, baseline_price_cents)).reshape(-1, 1)
+    """Fit a Scikit-learn Ridge log-log elasticity model strictly from observed history."""
+    _ = seed  # Preserved for deterministic interface compatibility
+    clamped_prior = round(min(-0.4, max(-2.5, float(prior_elasticity))), 3)
+    valid_points = _valid_observed_points(observed_history)
+    distinct_prices = {int(h["offered_price_cents"]) for h in valid_points}
+    if len(distinct_prices) < 3:
+        return clamped_prior
 
-    model = Ridge(alpha=0.25)
-    model.fit(X, log_cvr)
-    estimated = float(model.coef_[0])
-    return round(min(-0.4, max(-2.5, estimated)), 3)
+    X = np.array(
+        [
+            [math.log(int(h["offered_price_cents"]) / max(1, baseline_price_cents))]
+            for h in valid_points
+        ],
+        dtype=float,
+    )
+    y = np.array(
+        [
+            math.log(max(1e-4, int(h["conversions"]) / int(h["clean_visits"])))
+            for h in valid_points
+        ],
+        dtype=float,
+    )
+    y_centered = y - float(prior_elasticity) * X[:, 0]
+    model = Ridge(alpha=1.0)
+    model.fit(X, y_centered)
+    slope = float(prior_elasticity) + float(model.coef_[0])
+    return round(min(-0.4, max(-2.5, slope)), 3)
 
 
 def build_context_vector(
@@ -123,13 +153,25 @@ def score_and_select_arm(
     organic_cvr: float,
     segment: str,
     prior_elasticity: float,
+    observed_history: list[dict[str, Any]] | None = None,
     excluded_arms: set[str] | None = None,
     seed: int = 42,
     alpha_ucb: float = 0.45,
 ) -> ArmRecommendation:
     """Combine Scikit-learn elasticity + LinUCB + Thompson Sampling to select best arm."""
     seg_info = SEGMENT_PROFILES.get(segment, SEGMENT_PROFILES["youtube_tech_learners"])
-    estimated_elasticity = estimate_price_elasticity(baseline_price_cents, prior_elasticity, seed=seed)
+    valid_points = _valid_observed_points(observed_history)
+    elasticity_source = (
+        "observed_ridge_refit"
+        if len({int(h["offered_price_cents"]) for h in valid_points}) >= 3
+        else "catalog_prior"
+    )
+    estimated_elasticity = estimate_price_elasticity(
+        baseline_price_cents,
+        prior_elasticity,
+        observed_history=observed_history,
+        seed=seed,
+    )
     x = build_context_vector(
         current_price_cents=current_price_cents,
         baseline_price_cents=baseline_price_cents,
@@ -144,6 +186,7 @@ def score_and_select_arm(
 
     best_rec: ArmRecommendation | None = None
     best_combined_score = -1e9
+    evaluated_candidates: list[dict[str, Any]] = []
 
     for arm in candidates:
         a_mat = np.array(arm.get("linucb_a") or np.eye(CONTEXT_DIM), dtype=float)
@@ -157,6 +200,7 @@ def score_and_select_arm(
         mult = float(arm["price_multiplier"])
         proposed_price_cents = compute_arm_price_cents(current_price_cents, mult)
         actual_mult = proposed_price_cents / max(1, current_price_cents)
+        delta_pct = round(((proposed_price_cents - current_price_cents) / max(1, current_price_cents)) * 100.0, 2)
         expected_cvr_ratio = actual_mult ** (estimated_elasticity * seg_info["price_sensitivity"])
         action_boost = 1.03 if arm["action_type"] == "PRICE_CHANGE" else 1.00
         predicted_rpv_ratio = actual_mult * expected_cvr_ratio * action_boost
@@ -166,6 +210,20 @@ def score_and_select_arm(
             (0.45 * ucb)
             + (0.35 * ts_sample)
             + (0.20 * max(-0.2, min(0.4, expected_lift_pct / 50.0)))
+        )
+        evaluated_candidates.append(
+            {
+                "arm_id": arm["arm_id"],
+                "label": arm["label"],
+                "action_type": arm["action_type"],
+                "proposed_price_cents": proposed_price_cents,
+                "price_delta_pct": delta_pct,
+                "expected_rpv_lift_pct": expected_lift_pct,
+                "ucb_score": round(ucb, 4),
+                "thompson_sample": round(ts_sample, 4),
+                "combined_score": round(combined_score, 4),
+                "selected": False,
+            }
         )
         if combined_score > best_combined_score:
             best_combined_score = combined_score
@@ -184,9 +242,14 @@ def score_and_select_arm(
                 ucb_score=round(ucb, 4),
                 thompson_sample=round(ts_sample, 4),
                 confidence=confidence,
+                elasticity_source=elasticity_source,
             )
 
     assert best_rec is not None
+    sorted_candidates = sorted(evaluated_candidates, key=lambda c: c["combined_score"], reverse=True)
+    for item in sorted_candidates:
+        item["selected"] = item["arm_id"] == best_rec.arm_id
+    best_rec.candidates = sorted_candidates
     return best_rec
 
 

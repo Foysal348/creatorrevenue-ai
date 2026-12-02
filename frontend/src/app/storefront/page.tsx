@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { History, Layers, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { ExternalLink, History, Layers, RotateCcw, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
 import { useDemo } from "@/components/DemoProvider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,26 @@ export default function StorefrontPage() {
       a.status === "applied" &&
       a.after_version === demoState.current_version
   );
+
+  const latestVer = demoState.storefront_versions[0];
+  const prevVer = demoState.storefront_versions[1];
+  const versionDiffs =
+    latestVer && prevVer
+      ? latestVer.snapshot_json
+          .map((currItem) => {
+            const prevItem = prevVer.snapshot_json.find((p) => p.sku === currItem.sku);
+            if (!prevItem || prevItem.current_price_cents === currItem.current_price_cents) {
+              return null;
+            }
+            return {
+              sku: currItem.sku,
+              name: currItem.name,
+              oldCents: prevItem.current_price_cents,
+              newCents: currItem.current_price_cents,
+            };
+          })
+          .filter((d): d is NonNullable<typeof d> => d !== null)
+      : [];
 
   const handleRollback = async (actionId: string) => {
     setRollbackBanner(null);
@@ -87,6 +107,97 @@ export default function StorefrontPage() {
           <strong>Rollback Applied:</strong> {rollbackBanner}
         </Alert>
       )}
+
+      {latestVer && prevVer && (
+        <Card>
+          <CardContent className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="sky">
+                Version Diff: v{prevVer.version} → v{latestVer.version}
+              </Badge>
+              <span className="text-slate-600">Reason: {latestVer.reason}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 font-medium text-slate-900">
+              {versionDiffs.length === 0 ? (
+                <span className="text-slate-500">No SKU price difference between v{prevVer.version} and v{latestVer.version}.</span>
+              ) : (
+                versionDiffs.map((diff) => (
+                  <span key={diff.sku} className="rounded-md bg-teal-50 border border-teal-200 px-2.5 py-1 text-teal-900">
+                    {diff.name}: {formatCents(diff.oldCents)} → {formatCents(diff.newCents)}
+                  </span>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <ShoppingBag className="h-4 w-4 text-teal-600" />
+                Live Buyer Superlink Preview (Sandbox — No Payments)
+              </CardTitle>
+              <CardDescription>
+                Read-only visitor view of <span className="font-mono">{demoState.creator_profile.superlink_url}</span> at v{demoState.current_version}
+              </CardDescription>
+            </div>
+            <Badge variant="amber">SIMULATION · Non-Transactional Preview</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-xl border border-slate-200 bg-slate-900 p-4 sm:p-5 text-white space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <p className="text-sm font-bold">{demoState.creator_profile.handle} · Zyrelyx Superlink</p>
+                <p className="text-[11px] text-slate-400">
+                  Educational Digital Products · Instant Access Preview
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-2.5 py-1 text-[11px] font-medium text-teal-300">
+                <ExternalLink className="h-3 w-3" />
+                Sandbox v{demoState.current_version}
+              </span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {demoState.products.map((prod) => {
+                const discounted = prod.current_price_cents < prod.baseline_price_cents;
+                const changed = prod.current_price_cents !== prod.baseline_price_cents;
+                return (
+                  <div
+                    key={prod.sku}
+                    className="rounded-lg border border-slate-800 bg-slate-800/70 p-3 flex flex-col justify-between gap-2"
+                  >
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wide text-teal-300">
+                        #{prod.superlink_rank} {prod.category}
+                      </span>
+                      <p className="text-xs font-semibold text-white mt-0.5">{prod.name}</p>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-1">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-sm font-bold text-white">
+                          {formatCents(prod.current_price_cents)}
+                        </span>
+                        {discounted && (
+                          <span className="text-[11px] line-through text-slate-400">
+                            {formatCents(prod.baseline_price_cents)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[10px] text-slate-300">
+                        {changed ? "Updated" : "Standard"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
         {demoState.products.map((prod) => {

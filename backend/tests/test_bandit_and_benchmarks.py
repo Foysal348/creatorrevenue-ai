@@ -1,11 +1,63 @@
 """Tests for Scikit-learn elasticity, LinUCB/Thompson Sampling bandit, and benchmarks."""
 
-from app.ml.bandit import estimate_price_elasticity, run_reproducible_benchmark
+from app.ml.bandit import (
+    DEFAULT_BANDIT_ARMS,
+    estimate_price_elasticity,
+    initial_linucb_matrices,
+    run_reproducible_benchmark,
+    score_and_select_arm,
+)
 
 
-def test_price_elasticity_estimator_returns_negative_slope():
-    elasticity = estimate_price_elasticity(baseline_price_cents=4900, prior_elasticity=-1.3, seed=42)
-    assert -2.5 <= elasticity <= -0.4
+def test_price_elasticity_estimator_uses_prior_then_observed_ridge_refit():
+    # Fewer than 3 distinct observed prices -> deterministic clamped catalog prior (no random noise)
+    e_prior_1 = estimate_price_elasticity(baseline_price_cents=4900, prior_elasticity=-1.3, seed=1)
+    e_prior_2 = estimate_price_elasticity(baseline_price_cents=4900, prior_elasticity=-1.3, seed=99)
+    assert e_prior_1 == e_prior_2 == -1.3
+
+    # >= 3 distinct observed prices -> Ridge refits slope from actual history
+    observed = [
+        {"offered_price_cents": 4165, "clean_visits": 500, "conversions": 28},
+        {"offered_price_cents": 4900, "clean_visits": 500, "conversions": 18},
+        {"offered_price_cents": 5635, "clean_visits": 500, "conversions": 11},
+    ]
+    e_fitted = estimate_price_elasticity(
+        baseline_price_cents=4900,
+        prior_elasticity=-1.3,
+        observed_history=observed,
+    )
+    assert -2.5 <= e_fitted <= -0.4
+    assert e_fitted != -1.3
+
+
+def test_score_and_select_arm_returns_ranked_candidates_including_no_change():
+    arms = []
+    for arm in DEFAULT_BANDIT_ARMS:
+        a_mat, b_vec = initial_linucb_matrices()
+        arms.append(
+            {
+                **arm,
+                "alpha": 2.0,
+                "beta": 2.0,
+                "pulls": 0,
+                "total_reward": 0.0,
+                "linucb_a": a_mat,
+                "linucb_b": b_vec,
+            }
+        )
+    rec = score_and_select_arm(
+        arm_rows=arms,
+        current_price_cents=4900,
+        baseline_price_cents=4900,
+        bot_ratio=0.15,
+        organic_cvr=0.034,
+        segment="x_ai_builders",
+        prior_elasticity=-1.15,
+    )
+    assert rec.elasticity_source == "catalog_prior"
+    assert len(rec.candidates) == len(DEFAULT_BANDIT_ARMS)
+    assert any(c["arm_id"] == "no_change" for c in rec.candidates)
+    assert sum(1 for c in rec.candidates if c["selected"]) == 1
 
 
 def test_reproducible_benchmark_determinism_and_structure():

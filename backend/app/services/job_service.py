@@ -175,6 +175,39 @@ def execute_optimization_job(
             job.current_step = entry["agent_name"]
             db.commit()
 
+        observed_history: dict[str, list[dict]] = {}
+        for p in products:
+            observed_history[p.sku] = [
+                {
+                    "offered_price_cents": p.current_price_cents,
+                    "clean_visits": max(1, p.visitors - p.bot_clicks),
+                    "conversions": p.conversions,
+                }
+            ]
+
+        past_experiments = (
+            db.query(ExperimentRun, Proposal)
+            .join(Proposal, ExperimentRun.proposal_id == Proposal.proposal_id)
+            .filter(ExperimentRun.session_id == demo_session.session_id)
+            .all()
+        )
+        for exp, prop in past_experiments:
+            sku_hist = observed_history.setdefault(prop.target_sku, [])
+            sku_hist.append(
+                {
+                    "offered_price_cents": prop.current_price_cents,
+                    "clean_visits": exp.visitors_per_arm,
+                    "conversions": exp.control_conversions,
+                }
+            )
+            sku_hist.append(
+                {
+                    "offered_price_cents": prop.proposed_price_cents,
+                    "clean_visits": exp.visitors_per_arm,
+                    "conversions": exp.treatment_conversions,
+                }
+            )
+
         budgeted_adapter = BudgetedLLMAdapter(
             inner=llm_adapter or get_llm_adapter(),
             max_calls=get_settings().max_llm_calls_per_run,
@@ -189,6 +222,7 @@ def execute_optimization_job(
                 "products": product_dicts,
                 "telemetry_snapshot": demo_session.telemetry_snapshot or {},
                 "bandit_arms": arm_dicts,
+                "observed_history": observed_history,
                 "excluded_arms": [],
                 "revision_count": 0,
                 "max_revisions": 2,

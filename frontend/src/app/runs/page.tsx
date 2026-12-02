@@ -5,12 +5,16 @@ import { useState } from "react";
 import {
   ArrowRight,
   Bot,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Cpu,
   Play,
   ShieldAlert,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { ApprovalDialog } from "@/components/ApprovalDialog";
 import { useDemo } from "@/components/DemoProvider";
@@ -19,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import type { FailureCaseResult } from "@/lib/types";
+import type { AgentTrace, FailureCaseResult, PricingCandidate } from "@/lib/types";
 import { formatCents, formatPercent } from "@/lib/utils";
 
 const STAGE_LABELS: Record<string, string> = {
@@ -47,6 +51,130 @@ export default function RunsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [failureBusy, setFailureBusy] = useState(false);
   const [failureResult, setFailureResult] = useState<FailureCaseResult | null>(null);
+  const [expandedTraces, setExpandedTraces] = useState<Record<number, boolean>>({});
+
+  const toggleTrace = (seq: number) => {
+    setExpandedTraces((prev) => ({ ...prev, [seq]: !prev[seq] }));
+  };
+
+  const renderTraceDetails = (trace: AgentTrace) => {
+    const payload = trace.payload || {};
+    if (trace.agent_name === "audience_agent") {
+      const diag = (payload.diagnosis as Record<string, unknown> | undefined) || {};
+      const llm = (payload.llm as Record<string, unknown> | undefined) || {};
+      return (
+        <div className="mt-2.5 grid gap-2 sm:grid-cols-2 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] text-slate-700">
+          <div>
+            <span className="text-slate-500">Target SKU:</span>{" "}
+            <strong>{String(diag.target_sku || "N/A")}</strong>
+          </div>
+          <div>
+            <span className="text-slate-500">Top Segment:</span>{" "}
+            <strong>{String(diag.target_segment || "N/A")}</strong>
+          </div>
+          <div>
+            <span className="text-slate-500">Bot Clicks Excluded:</span>{" "}
+            <strong>{String(diag.bot_clicks_excluded ?? 0)}</strong>
+          </div>
+          <div>
+            <span className="text-slate-500">Clean CVR:</span>{" "}
+            <strong>{String(diag.organic_conversion_rate_pct ?? 0)}%</strong>
+          </div>
+          <div className="sm:col-span-2 text-slate-500">
+            LLM Provenance: <code className="text-slate-800">{String(llm.model || "local-policy-engine")}</code> (
+            {String(llm.provider || "deterministic_fallback")})
+          </div>
+        </div>
+      );
+    }
+
+    if (trace.agent_name === "pricing_agent") {
+      const ml = (payload.ml_metrics as Record<string, unknown> | undefined) || {};
+      const candidates = (payload.candidates as PricingCandidate[] | undefined) || [];
+      return (
+        <div className="mt-2.5 space-y-2 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] text-slate-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              Elasticity: <strong>{String(ml.estimated_elasticity ?? "N/A")}</strong>
+            </span>
+            <Badge variant="sky">{String(ml.elasticity_source || "catalog_prior")}</Badge>
+            <span>
+              Selected UCB: <strong>{String(ml.ucb_score ?? "N/A")}</strong>
+            </span>
+            <span>
+              TS Sample: <strong>{String(ml.thompson_sample ?? "N/A")}</strong>
+            </span>
+          </div>
+          {candidates.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[11px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-1 pr-2 font-medium">Candidate Arm</th>
+                    <th className="py-1 pr-2 font-medium">Price</th>
+                    <th className="py-1 pr-2 font-medium">Δ%</th>
+                    <th className="py-1 pr-2 font-medium">Est. RPV Lift</th>
+                    <th className="py-1 pr-2 font-medium">UCB</th>
+                    <th className="py-1 font-medium">TS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {candidates.map((cand) => (
+                    <tr
+                      key={cand.arm_id}
+                      className={cand.selected ? "bg-teal-50/70 font-semibold text-teal-950" : ""}
+                    >
+                      <td className="py-1 pr-2 whitespace-nowrap">
+                        {cand.label}
+                        {cand.selected ? " ✓" : ""}
+                      </td>
+                      <td className="py-1 pr-2 font-mono">{formatCents(cand.proposed_price_cents)}</td>
+                      <td className="py-1 pr-2 font-mono">{formatPercent(cand.price_delta_pct, true)}</td>
+                      <td className="py-1 pr-2 font-mono">{formatPercent(cand.expected_rpv_lift_pct, true)}</td>
+                      <td className="py-1 pr-2 font-mono">{cand.ucb_score.toFixed(3)}</td>
+                      <td className="py-1 font-mono">{cand.thompson_sample.toFixed(3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (trace.agent_name === "verifier_agent") {
+      const ver = (payload.verification as Record<string, unknown> | undefined) || {};
+      const checks = (ver.checks as Record<string, boolean> | undefined) || {};
+      const marginBps = Number(ver.contribution_margin_bps || 0);
+      return (
+        <div className="mt-2.5 space-y-1.5 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] text-slate-700">
+          <div>
+            Contribution Margin After 10% Zyrelyx Fee:{" "}
+            <strong>{(marginBps / 100).toFixed(2)}%</strong>
+          </div>
+          <div className="grid gap-1 sm:grid-cols-2">
+            {Object.entries(checks).map(([key, ok]) => (
+              <div key={key} className="flex items-center gap-1.5">
+                {ok ? (
+                  <Check className="h-3 w-3 text-teal-600 shrink-0" />
+                ) : (
+                  <X className="h-3 w-3 text-rose-600 shrink-0" />
+                )}
+                <span>{key.replaceAll("_", " ")}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <pre className="mt-2.5 overflow-x-auto rounded-lg border border-slate-200 bg-white p-2.5 text-[10px] text-slate-700">
+        {JSON.stringify(payload, null, 2)}
+      </pre>
+    );
+  };
 
   const displayedJob = activeJob || demoState?.recent_jobs[0] || null;
   const activeProposal =
@@ -198,25 +326,46 @@ export default function RunsPage() {
                   </div>
                 )}
 
-                {displayedJob.traces.map((trace) => (
-                  <div
-                    key={`${trace.sequence}-${trace.agent_name}`}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-3.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-900">
-                        {trace.sequence}. {STAGE_LABELS[trace.agent_name] || trace.agent_name}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={trace.status === "failed_guardrail" ? "amber" : "emerald"}>
-                          {trace.status}
-                        </Badge>
-                        <span className="text-[11px] text-slate-500">{trace.duration_ms}ms</span>
+                {displayedJob.traces.map((trace) => {
+                  const isOpen = Boolean(expandedTraces[trace.sequence]);
+                  return (
+                    <div
+                      key={`${trace.sequence}-${trace.agent_name}`}
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-900">
+                          {trace.sequence}. {STAGE_LABELS[trace.agent_name] || trace.agent_name}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={trace.status === "failed_guardrail" ? "amber" : "emerald"}>
+                            {trace.status}
+                          </Badge>
+                          <span className="text-[11px] text-slate-500">{trace.duration_ms}ms</span>
+                        </div>
                       </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{trace.summary}</p>
+                      <button
+                        type="button"
+                        onClick={() => toggleTrace(trace.sequence)}
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 hover:text-teal-900 cursor-pointer"
+                      >
+                        {isOpen ? (
+                          <>
+                            <ChevronUp className="h-3.5 w-3.5" />
+                            Hide Evidence &amp; ML Signals
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="h-3.5 w-3.5" />
+                            Inspect Evidence &amp; ML Signals
+                          </>
+                        )}
+                      </button>
+                      {isOpen && renderTraceDetails(trace)}
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{trace.summary}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>

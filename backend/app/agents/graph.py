@@ -169,6 +169,7 @@ def build_optimization_graph(
         baseline_price_cents = int(target["baseline_price_cents"])
 
         excluded = set(state.get("excluded_arms") or [])
+        sku_history = (state.get("observed_history") or {}).get(target["sku"])
         rec = score_and_select_arm(
             arm_rows=state["bandit_arms"],
             current_price_cents=current_price_cents,
@@ -177,6 +178,7 @@ def build_optimization_graph(
             organic_cvr=organic_cvr,
             segment=diagnosis["target_segment"],
             prior_elasticity=float(target["elasticity_prior"]),
+            observed_history=sku_history,
             excluded_arms=excluded,
             seed=int(state.get("seed", 42)) + int(state.get("revision_count", 0)),
         )
@@ -189,6 +191,11 @@ def build_optimization_graph(
                 * (rec.expected_rpv_lift_pct / 100.0)
                 * ZYRELYX_CREATOR_PAYOUT_RATE
             )
+        )
+        elasticity_desc = (
+            "observed-history Ridge elasticity"
+            if rec.elasticity_source == "observed_ridge_refit"
+            else "catalog prior elasticity"
         )
 
         def fallback_proposal() -> PricingProposalSchema:
@@ -206,7 +213,7 @@ def build_optimization_graph(
                 confidence=rec.confidence,
                 rationale=(
                     f"Contextual Bandit selected '{rec.label}' (UCB={rec.ucb_score}, TS={rec.thompson_sample}) "
-                    f"using Scikit-learn elasticity {rec.estimated_elasticity} on bot-filtered traffic "
+                    f"using {elasticity_desc} ({rec.estimated_elasticity}) on bot-filtered traffic "
                     f"for segment '{diagnosis['target_segment']}'."
                 ),
             )
@@ -262,9 +269,11 @@ def build_optimization_graph(
                 "proposal": proposal_dict,
                 "ml_metrics": {
                     "estimated_elasticity": rec.estimated_elasticity,
+                    "elasticity_source": rec.elasticity_source,
                     "ucb_score": rec.ucb_score,
                     "thompson_sample": rec.thompson_sample,
                 },
+                "candidates": rec.candidates,
                 "revision": revision_num,
                 "llm": llm_res.metadata(),
             },
