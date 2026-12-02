@@ -91,6 +91,7 @@ export default function RunsPage() {
   const [rollbackFeedback, setRollbackFeedback] = useState<string | null>(null);
   const [selectedStage, setSelectedStage] = useState<StageKey>("propose");
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
+  const [showApprovalRationale, setShowApprovalRationale] = useState(false);
   const [showHistorySection, setShowHistorySection] = useState(false);
   const [showFailureDemo, setShowFailureDemo] = useState(false);
 
@@ -565,7 +566,35 @@ export default function RunsPage() {
                     {formatCents(activeProposal.proposed_price_cents)}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{activeProposal.rationale}</p>
+                <p className="text-xs font-medium text-slate-800 leading-relaxed">
+                  {activeProposal.action_type === "NO_CHANGE"
+                    ? `Hold current price for ${activeProposal.target_product_name} at ${formatCents(activeProposal.current_price_cents)} while gathering more visitor data.`
+                    : `We propose ${activeProposal.price_delta_pct < 0 ? "lowering" : "raising"} ${activeProposal.target_product_name} by ${Math.abs(activeProposal.price_delta_pct).toFixed(1)}% (${formatCents(activeProposal.current_price_cents)} → ${formatCents(activeProposal.proposed_price_cents)}) to test demand safely.`}
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowApprovalRationale((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                  >
+                    {showApprovalRationale ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" />
+                        Hide Technical Rationale
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" />
+                        Inspect Technical Rationale
+                      </>
+                    )}
+                  </button>
+                  {showApprovalRationale && (
+                    <p className="mt-1.5 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] text-slate-600 leading-relaxed">
+                      {activeProposal.rationale}
+                    </p>
+                  )}
+                </div>
                 {activeProposal.status === "awaiting_approval" && (
                   <Button
                     variant="primary"

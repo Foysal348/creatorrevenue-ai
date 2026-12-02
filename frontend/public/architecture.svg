@@ -36,8 +36,8 @@
   <!-- Header -->
   <text x="44" y="44" class="title">CreatorRevenue AI — System Architecture</text>
   <text x="44" y="66" class="subtitle">Same-Origin Edge Gateway · Closed-Loop LangGraph Agents · Deterministic §06 Policy · Neon PostgreSQL &amp; Gemini Failover</text>
-  <rect x="970" y="26" width="186" height="28" rx="14" fill="#E69F00" />
-  <text x="1063" y="44" text-anchor="middle" class="pill">ISOLATED DEMO · SIMULATION</text>
+  <rect x="946" y="26" width="210" height="28" rx="14" fill="#E69F00" />
+  <text x="1051" y="44" text-anchor="middle" class="pill">ISOLATED DEMO · SIMULATION</text>
 
   <!-- Row 1: Request & Security Boundary -->
   <rect x="44" y="96" width="290" height="96" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
@@ -51,8 +51,8 @@
   <text x="376" y="135" text-anchor="middle" class="boxSub">/api/v1/*</text>
 
   <rect x="424" y="96" width="330" height="96" rx="14" fill="#ffffff" stroke="#0072B2" stroke-width="2" filter="url(#cardShadow)" />
-  <rect x="438" y="108" width="144" height="20" rx="10" fill="#0072B2" />
-  <text x="510" y="122" text-anchor="middle" class="pill">VERCEL SAME-ORIGIN PROXY</text>
+  <rect x="438" y="108" width="210" height="20" rx="10" fill="#0072B2" />
+  <text x="543" y="122" text-anchor="middle" class="pill">VERCEL SAME-ORIGIN PROXY</text>
   <text x="438" y="148" class="boxTitle">API Gateway (/api/[...path])</text>
   <text x="438" y="168" class="boxSub">Injects server-side X-Gateway-Secret</text>
   <text x="438" y="183" class="boxSub">Origin check · Cold-start GET retries · identity encoding</text>
@@ -61,8 +61,8 @@
   <text x="794" y="135" text-anchor="middle" class="boxSub">HTTPS</text>
 
   <rect x="840" y="96" width="316" height="96" rx="14" fill="#ffffff" stroke="#0072B2" stroke-width="2" filter="url(#cardShadow)" />
-  <rect x="854" y="108" width="140" height="20" rx="10" fill="#0072B2" />
-  <text x="924" y="122" text-anchor="middle" class="pill">FASTAPI · PYTHON 3.14</text>
+  <rect x="854" y="108" width="176" height="20" rx="10" fill="#0072B2" />
+  <text x="942" y="122" text-anchor="middle" class="pill">FASTAPI · PYTHON 3.14</text>
   <text x="854" y="148" class="boxTitle">HF Docker Space / Vercel Functions</text>
   <text x="854" y="168" class="boxSub">X-Demo-Session 401/404 isolation · Rate limiter</text>
   <text x="854" y="183" class="boxSub">Async 202 jobs + Startup recover_stuck_jobs()</text>
@@ -132,24 +132,24 @@
   <line x1="950" y1="412" x2="950" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
 
   <rect x="44" y="458" width="350" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
-  <rect x="58" y="470" width="152" height="20" rx="10" fill="#56B4E9" />
-  <text x="134" y="484" text-anchor="middle" class="pill">GOOGLE GEMINI ADAPTER</text>
+  <rect x="58" y="470" width="186" height="20" rx="10" fill="#56B4E9" />
+  <text x="151" y="484" text-anchor="middle" class="pill">GOOGLE GEMINI ADAPTER</text>
   <text x="58" y="510" class="boxTitle">BudgetedLLMAdapter (Cap: 3 Calls/Run)</text>
   <text x="58" y="530" class="boxSub">Primary: gemini-2.5-flash (HTTP timeout enforced)</text>
   <text x="58" y="546" class="boxSub">Failover: gemini-2.5-flash-lite → Deterministic fallback</text>
   <text x="58" y="562" class="boxSub">Never overrides deterministic §06 policy bounds</text>
 
   <rect x="424" y="458" width="352" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
-  <rect x="438" y="470" width="160" height="20" rx="10" fill="#009E73" />
-  <text x="518" y="484" text-anchor="middle" class="pill">SIMULATOR &amp; BENCHMARKS</text>
+  <rect x="438" y="470" width="196" height="20" rx="10" fill="#009E73" />
+  <text x="536" y="484" text-anchor="middle" class="pill">SIMULATOR &amp; BENCHMARKS</text>
   <text x="438" y="510" class="boxTitle">Zero-Leakage Evaluation Harness</text>
   <text x="438" y="530" class="boxSub">LearnLab 3 SKUs · Integer cents · 90/10 Zyrelyx split</text>
   <text x="438" y="546" class="boxSub">GuardedScenarioView blocks oracle field access</text>
   <text x="438" y="562" class="boxSub">E01/E04/E05/E06 · Dev (1–5) &amp; Held-Out (101–120)</text>
 
   <rect x="806" y="458" width="350" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
-  <rect x="820" y="470" width="144" height="20" rx="10" fill="#0f172a" />
-  <text x="892" y="484" text-anchor="middle" class="pill">PERSISTENCE LAYER</text>
+  <rect x="820" y="470" width="156" height="20" rx="10" fill="#0f172a" />
+  <text x="898" y="484" text-anchor="middle" class="pill">PERSISTENCE LAYER</text>
   <text x="820" y="510" class="boxTitle">Neon PostgreSQL / Local SQLite</text>
   <text x="820" y="530" class="boxSub">demo_sessions · storefront_versions · actions</text>
   <text x="820" y="546" class="boxSub">optimization_jobs · agent_traces · audit_events</text>

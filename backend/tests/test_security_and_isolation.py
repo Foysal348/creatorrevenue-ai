@@ -96,6 +96,14 @@ def test_gateway_secret_enforced_when_configured(test_client, monkeypatch):
     )
     assert ok.status_code == 200
 
+    # Production mode fails closed even when gateway_secret is omitted
+    monkeypatch.setattr(
+        "app.api.routes.get_settings",
+        lambda: Settings(app_env="production", gateway_secret=None),
+    )
+    assert client.get("/health").status_code == 200
+    assert client.get("/api/v1/demo/state?session_id=sec_test").status_code == 401
+
 
 def test_prompt_injection_strings_blocked_by_deterministic_policy():
     res = evaluate_price_policy(

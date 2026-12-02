@@ -41,8 +41,14 @@ router = APIRouter()
 
 
 def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -> None:
-    """Enforce optional shared secret between Vercel reverse proxy and backend."""
-    expected = get_settings().gateway_secret
+    """Enforce shared secret between Vercel reverse proxy and backend (fail closed in production)."""
+    settings = get_settings()
+    expected = settings.gateway_secret
+    if settings.app_env.lower() == "production" and not expected:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Gateway secret must be configured in production.",
+        )
     if expected and x_gateway_secret != expected:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
