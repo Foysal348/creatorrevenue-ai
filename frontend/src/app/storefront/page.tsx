@@ -25,6 +25,7 @@ import {
   YAxis,
 } from "recharts";
 import { ColdStartNotice } from "@/components/ColdStartNotice";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import { useDemo } from "@/components/DemoProvider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -308,7 +309,12 @@ export default function StorefrontPage() {
           const priceChanged = prod.current_price_cents !== prod.baseline_price_cents;
 
           return (
-            <Card key={prod.sku} className="flex flex-col justify-between">
+            <SpotlightCard
+              key={prod.sku}
+              tilt
+              spotlightColor={priceChanged ? "rgba(16, 185, 129, 0.16)" : "rgba(14, 165, 233, 0.12)"}
+              className="flex flex-col justify-between"
+            >
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="sky">Rank #{prod.superlink_rank}</Badge>
@@ -365,7 +371,7 @@ export default function StorefrontPage() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </SpotlightCard>
           );
         })}
       </div>

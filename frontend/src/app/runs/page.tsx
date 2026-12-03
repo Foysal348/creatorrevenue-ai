@@ -434,7 +434,26 @@ export default function RunsPage() {
                       </Badge>
                     </button>
                     {idx < nodes.length - 1 && (
-                      <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
+                      <div className="flex items-center shrink-0" aria-hidden="true">
+                        <div className="relative h-0.5 w-4 overflow-hidden rounded-full bg-slate-200">
+                          {(node.status === "done" || node.status === "running") && (
+                            <span
+                              className={`energy-beam-pulse absolute inset-y-0 left-0 w-2.5 rounded-full ${
+                                node.status === "running" ? "bg-[#0072B2]" : "bg-[#009E73]"
+                              }`}
+                            />
+                          )}
+                        </div>
+                        <ChevronRight
+                          className={`-ml-1 h-3.5 w-3.5 ${
+                            node.status === "done"
+                              ? "text-[#009E73]"
+                              : node.status === "running"
+                              ? "text-[#0072B2]"
+                              : "text-slate-400"
+                          }`}
+                        />
+                      </div>
                     )}
                   </div>
                 );

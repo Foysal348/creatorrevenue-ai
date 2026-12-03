@@ -24,7 +24,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ColdStartNotice } from "@/components/ColdStartNotice";
+import { RevenueWaveCanvas } from "@/components/RevenueWaveCanvas";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -284,13 +286,22 @@ export default function BenchmarkPage() {
         </CardContent>
       </Card>
 
-      {/* a) Dynamic Key-Finding Headline Card (Computed from Artifact) */}
-      <Card className="border-emerald-200 bg-gradient-to-br from-white to-emerald-50/40">
-        <CardContent className="p-5 sm:p-6 space-y-4">
+      {/* a) Stripe-Inspired Midnight Navy Flowing Ribbon + Giant Gradient Key-Finding Showcase */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0A1628] text-white shadow-xl">
+        <div className="dot-grid-navy pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 opacity-95">
+          <RevenueWaveCanvas variant="benchmark" />
+        </div>
+        <div className="relative z-10 p-5 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="emerald">Key Finding · Computed from Artifact</Badge>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-0.5 text-xs font-medium text-emerald-200 backdrop-blur-sm">
+              Key Finding · Computed from Artifact
+            </span>
+            <span className="text-[11px] font-mono text-slate-300/90">
+              450 paired runs · 0 policy violations
+            </span>
           </div>
-          <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug">
+          <h2 className="text-lg sm:text-2xl font-bold text-white tracking-tight leading-snug max-w-3xl">
             Beats static ({liftPctVsStatic >= 0 ? "+" : ""}
             {liftPctVsStatic.toFixed(1)}%) &amp; random baselines with 0 violations while cutting low-data risky changes by {riskyReductionPct}%
           </h2>
@@ -300,38 +311,49 @@ export default function BenchmarkPage() {
             const deltaVsE04 = e05Metrics.mean_ncpv_cents - e04MetricsRow.mean_ncpv_cents;
             const significantVsE04 = Boolean(ciE04 && ciE04[0] > 0);
             return (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
                 {significantVsE04 && ciE04
                   ? `Paired 95% bootstrap CIs confirm statistically significant net contribution gains over E01 Static, E02 Random, E03 Heuristic, E04 Bandit-Only (+${deltaVsE04.toFixed(2)}¢, 95% CI [+${ciE04[0].toFixed(2)}, +${ciE04[1].toFixed(2)}]¢), and E06 No-Verifier, while cutting low-data churn (-${changeReductionPct}%) and risky changes (-${riskyReductionPct}%).`
                   : `Paired 95% bootstrap CIs show statistically significant net contribution gains over E01 Static & E02 Random while cutting low-data churn (-${changeReductionPct}%) and risky price changes (-${riskyReductionPct}%).`}
               </p>
             );
           })()}
-          <div className="grid gap-3 sm:grid-cols-3 text-xs tabular-nums">
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <span className="text-slate-500 block">E05 Net profit per visitor Lift</span>
-              <span className="text-base font-bold text-[#009E73]">
-                {e05Metrics.mean_delta_vs_e01_cents >= 0 ? "+" : ""}
-                {e05Metrics.mean_delta_vs_e01_cents.toFixed(2)}¢ ({liftPctVsStatic >= 0 ? "+" : ""}
-                {liftPctVsStatic.toFixed(1)}%)
+          <div className="grid gap-4 sm:grid-cols-3 pt-1 tabular-nums">
+            <div className="rounded-xl border border-white/10 bg-[#07101F]/70 p-4 backdrop-blur-md">
+              <span className="text-[11px] text-slate-300 block">E05 Net profit per visitor Lift</span>
+              <span className="mt-1 block text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-amber-300 via-pink-300 to-purple-300 bg-clip-text text-transparent">
+                <AnimatedNumber
+                  value={e05Metrics.mean_delta_vs_e01_cents}
+                  formatter={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}¢`}
+                />
+              </span>
+              <span className="text-xs font-medium text-emerald-300">
+                ({liftPctVsStatic >= 0 ? "+" : ""}
+                {liftPctVsStatic.toFixed(1)}% vs E01 Static)
               </span>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <span className="text-slate-500 block">Low-Data Risky Changes Cut</span>
-              <span className="text-base font-bold text-[#0072B2]">
+            <div className="rounded-xl border border-white/10 bg-[#07101F]/70 p-4 backdrop-blur-md">
+              <span className="text-[11px] text-slate-300 block">Low-Data Risky Changes Cut</span>
+              <span className="mt-1 block text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-pink-300 via-purple-300 to-indigo-300 bg-clip-text text-transparent">
+                -<AnimatedNumber value={riskyReductionPct} formatter={(v) => `${Math.round(v)}%`} />
+              </span>
+              <span className="text-xs font-medium text-sky-200">
                 {lowDataE04.mean_risky_changes_per_run.toFixed(2)} →{" "}
-                {lowDataE05.mean_risky_changes_per_run.toFixed(2)} (-{riskyReductionPct}%)
+                {lowDataE05.mean_risky_changes_per_run.toFixed(2)} risky/run
               </span>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <span className="text-slate-500 block">Low-Data Price Churn Reduction</span>
-              <span className="text-base font-bold text-slate-900">
-                -{changeReductionPct}% changes ({lowDataE05.applied_policy_violation_rate} violations)
+            <div className="rounded-xl border border-white/10 bg-[#07101F]/70 p-4 backdrop-blur-md">
+              <span className="text-[11px] text-slate-300 block">Low-Data Price Churn Reduction</span>
+              <span className="mt-1 block text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-indigo-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
+                -<AnimatedNumber value={changeReductionPct} formatter={(v) => `${Math.round(v)}%`} />
+              </span>
+              <span className="text-xs font-medium text-slate-200">
+                changes ({lowDataE05.applied_policy_violation_rate} violations)
               </span>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* b) Cumulative Net Profit Lift Curve + c) 95% CI Error-Bar Chart */}
       <div className="grid gap-6 lg:grid-cols-3">

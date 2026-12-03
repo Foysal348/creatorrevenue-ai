@@ -11,15 +11,65 @@
 
 body {
   background-color: var(--background);
-  background-image: radial-gradient(
-    ellipse 85% 45% at 50% -10%,
-    rgba(0, 114, 178, 0.06),
-    transparent 60%
-  );
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% -10%, rgba(0, 114, 178, 0.08), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.04) 1px, transparent 0);
+  background-size: 100% 100%, 24px 24px;
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.dot-grid-navy {
+  background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.16) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+@keyframes circuitDash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.circuit-dash {
+  animation: circuitDash 1.4s linear infinite;
+}
+
+@keyframes energyBeam {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.energy-beam-pulse {
+  animation: energyBeam 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circuit-dash,
+  .energy-beam-pulse,
+  .animate-fade-up {
+    animation: none !important;
+  }
 }

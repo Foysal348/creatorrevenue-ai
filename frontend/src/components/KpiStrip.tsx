@@ -1,7 +1,9 @@
 "use client";
 
 import { DollarSign, ShieldCheck, TrendingUp, Users } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { SpotlightCard } from "@/components/SpotlightCard";
+import { CardContent } from "@/components/ui/card";
 import type { DemoStateResponse } from "@/lib/types";
 import { formatCents, formatPercent } from "@/lib/utils";
 
@@ -14,48 +16,56 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
   const cards = [
     {
       label: `Creator Net Payout (${creatorPct}%)`,
-      value: formatCents(kpis.creator_net_payout_cents),
+      numericValue: kpis.creator_net_payout_cents,
+      formatter: (v: number) => formatCents(Math.round(v)),
       sub: `From ${formatCents(kpis.gross_cents)} gross (${payoutPct}% platform fee)`,
       icon: DollarSign,
       accent: "text-[#009E73] bg-emerald-50",
+      spotlight: "rgba(16, 185, 129, 0.14)",
       barPct: creatorPct,
       barColor: "bg-[#009E73]",
     },
     {
       label: "Protected Payout Hold",
-      value: formatCents(kpis.protected_hold_cents),
+      numericValue: kpis.protected_hold_cents,
+      formatter: (v: number) => formatCents(Math.round(v)),
       sub: `${creator_profile.zyrelyx_payout_hold_days}-day Zyrelyx settlement window`,
       icon: ShieldCheck,
       accent: "text-[#0072B2] bg-sky-50",
+      spotlight: "rgba(14, 165, 233, 0.14)",
       barPct: Math.min(100, Math.round((kpis.protected_hold_cents / Math.max(1, kpis.creator_net_payout_cents)) * 100)),
       barColor: "bg-[#0072B2]",
     },
     {
       label: "Creator Payout per Visitor",
-      value: `${formatCents(kpis.net_rpv_cents)}/visit`,
+      numericValue: kpis.net_rpv_cents,
+      formatter: (v: number) => `${formatCents(Math.round(v))}/visit`,
       sub: `${formatPercent(kpis.organic_conversion_rate_pct)} conversion (${kpis.total_conversions} sales)`,
       icon: TrendingUp,
       accent: "text-[#0072B2] bg-indigo-50",
+      spotlight: "rgba(99, 102, 241, 0.14)",
       barPct: Math.min(100, Math.round(kpis.organic_conversion_rate_pct * 10)),
       barColor: "bg-[#56B4E9]",
     },
     {
       label: "Bot Traffic Filtered",
-      value: `${kpis.bot_clicks_filtered.toLocaleString()} bots removed`,
+      numericValue: kpis.bot_clicks_filtered,
+      formatter: (v: number) => `${Math.round(v).toLocaleString()} bots removed`,
       sub: `${kpis.bot_traffic_pct.toFixed(1)}% synthetic bots · ${cleanPct.toFixed(1)}% real buyers`,
       icon: Users,
       accent: "text-[#E69F00] bg-amber-50",
+      spotlight: "rgba(245, 158, 11, 0.14)",
       barPct: kpis.bot_traffic_pct,
       barColor: "bg-[#E69F00]",
     },
   ];
 
   return (
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 animate-fade-up">
       {cards.map((item) => {
         const Icon = item.icon;
         return (
-          <Card key={item.label}>
+          <SpotlightCard key={item.label} spotlightColor={item.spotlight}>
             <CardContent className="p-5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-600">{item.label}</span>
@@ -64,7 +74,7 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
                 </span>
               </div>
               <div className="text-xl font-bold tracking-tight text-slate-900 tabular-nums">
-                {item.value}
+                <AnimatedNumber value={item.numericValue} formatter={item.formatter} />
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                 <div
@@ -74,7 +84,7 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
               </div>
               <p className="text-[11px] text-slate-500 tabular-nums">{item.sub}</p>
             </CardContent>
-          </Card>
+          </SpotlightCard>
         );
       })}
     </section>

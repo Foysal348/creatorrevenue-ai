@@ -85,6 +85,10 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
       { timeout: 15_000 }
     )
     .toBe(true);
+  await page.screenshot({
+    path: path.join(ARTIFACT_DIR, "architecture_v2.png"),
+    fullPage: true,
+  });
 
   // 6. Mobile 390px horizontal scroll check
   await page.setViewportSize({ width: 390, height: 844 });

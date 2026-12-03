@@ -30,6 +30,7 @@ import {
 } from "recharts";
 import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { KpiStrip } from "@/components/KpiStrip";
+import { RevenueWaveCanvas } from "@/components/RevenueWaveCanvas";
 import { useDemo } from "@/components/DemoProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -110,39 +111,53 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* Compact Judge Hero Guide */}
-      <Card className="border-slate-200 bg-gradient-to-r from-white via-sky-50/40 to-emerald-50/40">
-        <CardContent className="p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-sm sm:text-base font-bold text-slate-900">
-              Turn Audience Signals into Safe, Verifiable Creator Revenue Decisions
+      {/* Stripe-Inspired Midnight Navy 3D Silk Wave Hero Stage */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0A1628] text-white shadow-xl">
+        <div className="dot-grid-navy pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 opacity-90">
+          <RevenueWaveCanvas variant="hero" />
+        </div>
+        <div className="relative z-10 p-5 sm:p-7 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium text-emerald-200 backdrop-blur-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              Autonomous Multi-Agent Revenue OS · 5D LinUCB + Local Ridge
+            </div>
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white leading-snug">
+              Turn Audience Signals into{" "}
+              <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-indigo-300 bg-clip-text text-transparent">
+                Safe, Verifiable Creator Revenue Decisions
+              </span>
             </h1>
-            <p className="text-xs text-slate-600">
-              Bot-filtered telemetry, Contextual Bandit pricing, deterministic Safety Policy checks, human approval, and 1-click rollback.
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Bot-filtered telemetry, per-SKU Contextual Bandit pricing, deterministic Safety Policy checks, human approval, and 1-click rollback.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
             <Link
               href="/runs"
-              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-700 hover:border-teal-600 hover:text-teal-700"
+              className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-emerald-100 backdrop-blur-sm transition-all hover:bg-emerald-500/30 hover:border-emerald-300"
             >
               1. Run AI Cycle
             </Link>
             <Link
               href="/storefront"
-              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-700 hover:border-teal-600 hover:text-teal-700"
+              className="rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-slate-100 backdrop-blur-sm transition-all hover:bg-white/20 hover:border-white/30"
             >
               2. Approve &amp; Rollback
             </Link>
             <Link
               href="/benchmark"
-              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-700 hover:border-teal-600 hover:text-teal-700"
+              className="rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-slate-100 backdrop-blur-sm transition-all hover:bg-white/20 hover:border-white/30"
             >
               3. Verify Benchmarks
             </Link>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <KpiStrip state={demoState} />
 

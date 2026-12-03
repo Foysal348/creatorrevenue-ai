@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { LiveOrchestrationGraph } from "@/components/LiveOrchestrationGraph";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +49,9 @@ export default function ArchitecturePage() {
 
   return (
     <div className="space-y-6">
+      {/* Stripe-Inspired Live Animated Orchestration Circuit */}
+      <LiveOrchestrationGraph />
+
       {/* Hero Architecture SVG Card */}
       <Card>
         <CardHeader>
@@ -90,7 +95,7 @@ export default function ArchitecturePage() {
         {pillars.map((item) => {
           const Icon = item.icon;
           return (
-            <Card key={item.title}>
+            <SpotlightCard key={item.title}>
               <CardContent className="p-5 space-y-2.5">
                 <span className={`inline-flex rounded-lg p-2 ${item.accent}`}>
                   <Icon className="h-4 w-4" />
@@ -98,7 +103,7 @@ export default function ArchitecturePage() {
                 <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
               </CardContent>
-            </Card>
+            </SpotlightCard>
           );
         })}
       </div>
