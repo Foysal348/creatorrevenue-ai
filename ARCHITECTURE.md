@@ -15,10 +15,10 @@ flowchart TB
     Proxy -.->|"Alt Targets"| Alt["HF Docker Spaces (7860) /\nVercel Python Functions (inline)"]
 
     subgraph Backend["FastAPI Backend & Reliability Layer"]
-        MW["Per-IP Sliding-Window Rate Limiter\nTTL Cache · Pydantic Validation · X-Demo-Session Guard"]
+        MW["Per-IP SQL-Synced Rate Limiter\nL1+SQL TTL Cache · Pydantic · X-Demo-Session Guard"]
         Jobs["Persistent Job Service & Versioning\nrecover_stuck_jobs · Row Locks · expected_version (409) · Rollback"]
         LG["LangGraph StateGraph Orchestrator\nAudience -> Pricing -> Verifier Loop (Max 2 Revisions)"]
-        ML["Scikit-learn Weighted Ridge (alpha=0.05)\n+ 5D LinUCB / Beta TS Bandit (5 Arms)"]
+        ML["Locally-Weighted Ridge (alpha=0.08)\n+ Per-SKU 5D LinUCB / Beta TS Bandit (15 Rows/Session)"]
         Sim["LearnLab Storefront Simulator\n(Integer Cents, 90/10 Payouts, Bot Filter)"]
         LLM["BudgetedLLMAdapter (Max 3 Uncached Calls/Run)\nGemini 3.8 Flash -> 3.5 Flash-Lite -> 3.6 Flash\n-> Deterministic Offline Fallback"]
     end
@@ -57,8 +57,8 @@ stateDiagram-v2
 1. **Audience Agent (`audience_node`):**
    - Reads the 3 LearnLab digital SKUs (*Python Starter Kit*, *ML Notebook Bundle*, *Interview Guide*), excludes synthetic bot clicks before scoring organic conversion rates, selects the highest-leverage bottleneck SKU, and produces a structured `AudienceDiagnosis`.
 2. **Pricing Agent (`pricing_node`):**
-   - Scores 5 discrete candidate arms (`0.85×`, `0.925×`, `1.0×`, `1.075×`, `1.15×` of `current_price_cents` across `PRICE_CHANGE` and `NO_CHANGE`) via `score_and_select_arm()`.
-   - Uses `estimate_price_elasticity()` powered by a Scikit-learn Ridge log-log model fitted on **observed session `ExperimentRun` history** once ≥3 distinct price points exist (otherwise cleanly falls back to `elasticity_prior`).
+   - Scores 5 discrete candidate arms (`0.85×`, `0.925×`, `1.0×`, `1.075×`, `1.15×` of `current_price_cents` across `PRICE_CHANGE` and `NO_CHANGE`) via `score_and_select_arm()` using **per-SKU isolated `BanditArmState` rows** (`{sku}::{arm_id}`, 15 rows per session).
+   - Uses `estimate_price_elasticity()` powered by a locally-weighted Scikit-learn Ridge log-log model fitted on **observed session `ExperimentRun` history** once ≥2 distinct price points exist (otherwise cleanly falls back to `elasticity_prior`).
    - Records all ranked candidates (including `no_change`) in `AgentTrace.payload["candidates"]` so judges can inspect exact counterfactual alternatives alongside UCB and Thompson Sampling scores.
 3. **Verifier Agent (`verifier_node`) & Deterministic Safety Policy (`app/policy/rules.py`):**
    - Validates every proposal with integer-cent arithmetic (`Decimal` half-up rounding, basis points):
@@ -91,7 +91,7 @@ stateDiagram-v2
    - Forwards only allowlisted `v1/*` and `health` routes and allowlisted request headers (`content-type`, `accept`, `x-demo-session`, `idempotency-key`), injecting server-side `X-Gateway-Secret`, trusted `X-Real-Client-IP`, same-origin `Origin` checks on mutations, `accept-encoding: identity`, and `50s` cold-start timeout handling (`maxDuration = 60`).
 2. **Cross-Session Isolation & Per-IP Rate Limiting:**
    - Mandatory `X-Demo-Session` header required on `/api/v1/jobs/{id}`, `/api/v1/proposals/{id}/decide`, and `/api/v1/actions/{id}/rollback` (`401` if absent, `404` if owned by another session).
-   - `SlidingWindowRateLimiter` partitions traffic strictly by trusted client IP (`X-Real-Client-IP`, immune to `session_id` rotation or `X-Forwarded-For` spoofing) with bounded memory eviction (`max_keys = 10,000`).
+   - `SlidingWindowRateLimiter` and `TTLCache` coordinate across multiple workers via SQL (`RateLimitBucket` & `SharedCacheEntry` tables on Neon PostgreSQL) with bounded L1 memory fallback (`max_keys = 10,000`), and `post_run_cycle` acquires a session row lock (`SELECT ... FOR UPDATE`) before active-job cap checks.
 3. **LLM Budget Cap & Timeout:**
    - `BudgetedLLMAdapter` enforces `MAX_LLM_CALLS_PER_RUN=3`, `GeminiLLMAdapter` enforces `types.HttpOptions(timeout=timeout_seconds * 1000)`, and failures degrade cleanly to deterministic template synthesis.
 4. **Startup Recovery & Bundled Benchmark Artifact:**
@@ -105,4 +105,4 @@ stateDiagram-v2
 - Multi-product `BUNDLE_OFFER` and `LANDING_VARIANT` / `superlink_reorder` action execution with combined margin constraints
 - Creator CSV sales history import (validated & sanitized)
 - Multi-creator storefront presets and real Zyrelyx OAuth storefront adapter
-- Distributed lease-based worker & Redis-backed rate limiting/caching for multi-replica autoscaling
+- Dedicated external Redis cluster for ultra-high-QPS multi-region caching (SQL `RateLimitBucket` & `SharedCacheEntry` already provide multi-worker coordination today)
