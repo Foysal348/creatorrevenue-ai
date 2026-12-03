@@ -17,6 +17,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   });
   await expect(page.getByText("Bot vs Organic Traffic")).toBeVisible();
   await expect(page.getByText("Net Profit per Round")).toBeVisible();
+  await page.waitForTimeout(1200);
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, "overview_v2.png"),
     fullPage: true,
@@ -56,6 +57,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   await expect(page.getByText(/Current Version: v2/i)).toBeVisible();
   await page.getByRole("button", { name: /Rollback v2/i }).click();
   await expect(page.getByText(/Current Version: v3/i)).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, "storefront_v2.png"),
     fullPage: true,
@@ -66,6 +68,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   await expect(page.getByText("Measured Benchmark Findings")).toBeVisible();
   await expect(page.getByText(/Cumulative Net Profit Learning Curve/i)).toBeVisible();
   await expect(page.getByText(/95% Bootstrap CI vs Static/i)).toBeVisible();
+  await page.waitForTimeout(1300);
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, "benchmark_v2.png"),
     fullPage: true,

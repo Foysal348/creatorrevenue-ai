@@ -238,11 +238,6 @@ export default function StorefrontPage() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={priceHistoryData} margin={{ top: 12, right: 24, left: 0, bottom: 8 }}>
-                <defs>
-                  <filter id="priceGlow" x="-10%" y="-20%" width="120%" height="140%">
-                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0072B2" floodOpacity="0.22" />
-                  </filter>
-                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
                   dataKey="versionLabel"
@@ -276,7 +271,6 @@ export default function StorefrontPage() {
                   name="Python Kit"
                   stroke="#0072B2"
                   strokeWidth={3}
-                  filter="url(#priceGlow)"
                   dot={<PriceVersionMarker stroke="#0072B2" sku="LEARN-PY-01" />}
                   isAnimationActive
                   animationDuration={850}
@@ -287,7 +281,6 @@ export default function StorefrontPage() {
                   name="ML Bundle"
                   stroke="#009E73"
                   strokeWidth={3}
-                  filter="url(#priceGlow)"
                   dot={<PriceVersionMarker stroke="#009E73" sku="LEARN-ML-02" />}
                   isAnimationActive
                   animationDuration={950}
