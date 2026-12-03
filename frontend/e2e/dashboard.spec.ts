@@ -10,7 +10,7 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
 
   // 1. Overview
   await page.goto("/");
-  await expect(page.getByText("CreatorRevenue AI")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("CreatorRevenue AI")).toBeVisible();
   await expect(page.getByText(/SIMULATION · LearnLab/i)).toBeVisible();
   await expect(page.getByText("Storefront Conversion Funnel")).toBeVisible({
     timeout: 45_000,

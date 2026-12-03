@@ -7,6 +7,7 @@ import {
   Activity,
   BarChart3,
   Cpu,
+  ExternalLink,
   Layers,
   LayoutDashboard,
   Network,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -178,6 +180,137 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {children}
       </main>
+
+      {/* Stripe-Inspired Midnight Navy Executive Footer */}
+      <footer className="relative mt-14 overflow-hidden border-t border-slate-800/80 bg-[#0A1628] text-slate-300">
+        <div className="dot-grid-navy pointer-events-none absolute inset-0 opacity-65" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent"
+        />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Brand & Live Status */}
+            <div className="space-y-3">
+              <Link href="/" className="inline-flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-400">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <span className="text-base font-bold tracking-tight text-white">
+                  CreatorRevenue AI
+                </span>
+              </Link>
+              <p className="text-xs leading-relaxed text-slate-400">
+                Autonomous Closed-Loop Multi-Agent Revenue OS with deterministic safety guardrails,
+                human approval gates, and 1-click storefront rollback.
+              </p>
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium">
+                <span className="relative flex h-2 w-2">
+                  <span
+                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                      dbOk ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
+                  />
+                  <span
+                    className={`relative inline-flex h-2 w-2 rounded-full ${
+                      dbOk ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
+                  />
+                </span>
+                <span className={dbOk ? "text-emerald-300" : "text-amber-300"}>
+                  {dbOk ? `System Online · ${dbDialect}` : "Connecting to API..."}
+                </span>
+              </div>
+            </div>
+
+            {/* Navigation */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Workspace
+              </h3>
+              <ul className="space-y-2 text-xs">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="text-slate-400 transition-colors hover:text-emerald-300"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Engine & Safety */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Engine &amp; Safety
+              </h3>
+              <ul className="space-y-2 text-xs text-slate-400">
+                <li className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  LangGraph 4-Agent Closed Loop
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  5D LinUCB + Local Ridge Elasticity
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  Deterministic ±15% / ≥20% Margin Lock
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  Zero-Leakage Held-Out Benchmarks
+                </li>
+              </ul>
+            </div>
+
+            {/* Open Source & Sandbox Notice */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Resources
+              </h3>
+              <ul className="space-y-2 text-xs">
+                <li>
+                  <a
+                    href="https://github.com/Foysal348/creatorrevenue-ai"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-400 transition-colors hover:text-sky-300"
+                  >
+                    GitHub Repository
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/architecture.svg"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-400 transition-colors hover:text-sky-300"
+                  >
+                    Animated Architecture SVG
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </li>
+              </ul>
+              <div className="rounded-lg border border-amber-400/25 bg-amber-500/10 p-2.5 text-[11px] leading-snug text-amber-200/90">
+                Isolated LearnLab simulation sandbox · No real buyer charges or external live
+                payments.
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-white/10 pt-5 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+            <p>© 2026 CreatorRevenue AI · Built for Zyrelyx Global AI Hackathon</p>
+            <p className="font-mono text-[10.5px] text-slate-400">
+              Next.js 15 · FastAPI · LangGraph · Gemini · Neon PostgreSQL
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
