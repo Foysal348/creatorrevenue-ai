@@ -23,25 +23,25 @@ All learning variants (`E04`, `E05`, `E06`) call the **exact production `estimat
 
 The **only** differences across experiments are:
 
-| Experiment | Description | Audience Bot Filter | Weighted Ridge Refit (`alpha=0.05`) | Low-Sample Abstention Verifier | Hard Safety Policy |
+| Experiment | Description | Audience Bot Filter | Locally-Weighted Ridge Refit (`alpha=0.08`) | Verifier Abstention & Positive-EV Gate | Hard Safety Policy |
 |---|---|---|---|---|---|
 | **E01** | Static / No-Change Baseline | N/A | N/A | N/A | N/A |
 | **E02** | Random Feasible Arm Baseline | N/A | N/A | N/A | **ON** |
 | **E03** | Fixed Rule Heuristic (`-7.5%` elastic / `+7.5%` inelastic) | N/A | Uses static `prior_elasticity` | N/A | **ON** |
 | **E04** | Bandit Only | **OFF** (observes raw clicks incl. bot bursts) | **OFF** (uses catalog prior) | **OFF** | **ON** |
 | **E06** | Full System minus Verifier | **ON** (filters detected bot bursts) | **ON** | **OFF** | **ON** |
-| **E05** | Full Hybrid Closed-Loop System | **ON** (filters detected bot bursts) | **ON** | **ON** (abstains when `clean_visits < 250` & lift `< +2%`) | **ON** |
+| **E05** | Full Hybrid Closed-Loop System | **ON** (filters detected bot bursts) | **ON** | **ON** (low-sample `<250` & weak observed-Ridge lift `<+0.35%`) | **ON** |
 
 ---
 
 ## 3. Scenarios & Frozen Seed Splits
 
 - **Profile:** `LearnLab` (3 products: *Python Starter Kit*, *ML Notebook Bundle*, *Interview Guide*, all integer cents).
-- **Horizon & Non-Stationarity:** `36` rounds per run (12 rounds per SKU, evolving `current_price_cents`) with stochastic **2.5× synthetic bot bursts** on ~30% of rounds.
+- **Horizon & Non-Stationarity:** `36` rounds per run (12 rounds per SKU, evolving `current_price_cents`) with Marshallian increasing price-sensitivity demand and stochastic **2.5× additive synthetic bot bursts** on ~30% of rounds.
 - **Scenarios:**
-  - `normal`: 1,000 raw visits/round, 36 rounds, `1.0×` elasticity, `1.0×` bot noise.
-  - `low-data`: 220 raw visits/round, 36 rounds, `1.0×` elasticity, `1.25×` bot noise.
-  - `high-elasticity`: 1,000 raw visits/round, 36 rounds, `1.55×` elasticity, `1.0×` bot noise.
+  - `normal`: 1,000 organic visits/round, 36 rounds, `1.0×` elasticity, `1.0×` bot noise.
+  - `low-data`: 220 organic visits/round, 36 rounds, `1.0×` elasticity, `1.35×` bot noise.
+  - `high-elasticity`: 1,000 organic visits/round, 36 rounds, `1.85×` elasticity, `1.15×` bot noise.
 - **Seed Splits:** `dev` = `[1, 2, 3, 4, 5]` (5 seeds), `held_out` = `101..120` (20 seeds, frozen—never tuned on).
 - **Primary Metric:** `net_contribution_per_visitor_cents` (gross sales minus 2% refunds, variable cost, and 10% platform fee, divided by eligible visits).
 
