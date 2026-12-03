@@ -27,11 +27,17 @@ import {
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { RevenueWaveCanvas } from "@/components/RevenueWaveCanvas";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchCoreBenchmark } from "@/lib/api-client";
+import {
+  DARK_TOOLTIP_ITEM_STYLE,
+  DARK_TOOLTIP_LABEL_STYLE,
+  DARK_TOOLTIP_STYLE,
+} from "@/lib/chartTheme";
 import type { CoreBenchmarkArtifact } from "@/lib/types";
 
 const EXP_ORDER = ["E01", "E02", "E03", "E04", "E05", "E06"] as const;
@@ -51,12 +57,7 @@ const SCENARIO_LABELS: Record<string, string> = {
   "high-elasticity": "High-Elasticity",
 };
 
-const TOOLTIP_STYLE = {
-  borderRadius: "12px",
-  border: "1px solid #e2e8f0",
-  boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
-  fontSize: "12px",
-};
+const TOOLTIP_STYLE = DARK_TOOLTIP_STYLE;
 
 export default function BenchmarkPage() {
   const [artifact, setArtifact] = useState<CoreBenchmarkArtifact | null>(null);
@@ -357,11 +358,17 @@ export default function BenchmarkPage() {
 
       {/* b) Cumulative Net Profit Lift Curve + c) 95% CI Error-Bar Chart */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <SpotlightCard
+          className="lg:col-span-2"
+          spotlightColor="rgba(0, 158, 115, 0.22)"
+          accentBar="emerald"
+        >
           <CardHeader>
             <div>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#009E73]" />
+                <span className="rounded-lg bg-emerald-50 p-1.5 text-[#009E73]">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
                 Cumulative Net Profit Learning Curve (Δ vs Static Baseline)
               </CardTitle>
               <CardDescription>
@@ -374,23 +381,34 @@ export default function BenchmarkPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={learningCurveData}
-                  margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
+                  margin={{ top: 10, right: 16, left: 0, bottom: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <defs>
+                    <filter id="e05LineGlow" x="-10%" y="-20%" width="120%" height="140%">
+                      <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#009E73" floodOpacity="0.45" />
+                    </filter>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="roundLabel"
                     fontSize={10}
                     stroke="#475569"
+                    axisLine={false}
+                    tickLine={false}
                     minTickGap={16}
                     height={30}
                   />
                   <YAxis
                     fontSize={11}
                     stroke="#475569"
+                    axisLine={false}
+                    tickLine={false}
                     tickFormatter={(val: number) => `$${val}`}
                   />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
+                    labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                    itemStyle={DARK_TOOLTIP_ITEM_STYLE}
                     formatter={(val: number, name: string) => [`$${val.toFixed(2)}`, name]}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -401,10 +419,11 @@ export default function BenchmarkPage() {
                       dataKey="E02Lift"
                       name="E02 Random"
                       stroke="#D55E00"
-                      strokeWidth={1.8}
+                      strokeWidth={2}
                       strokeDasharray="3 3"
                       dot={false}
-                      isAnimationActive={false}
+                      isAnimationActive
+                      animationDuration={900}
                     />
                   )}
                   {learningCurveData[0]?.E03Lift !== undefined && (
@@ -413,10 +432,11 @@ export default function BenchmarkPage() {
                       dataKey="E03Lift"
                       name="E03 Heuristic"
                       stroke="#64748b"
-                      strokeWidth={1.8}
+                      strokeWidth={2}
                       strokeDasharray="5 3"
                       dot={false}
-                      isAnimationActive={false}
+                      isAnimationActive
+                      animationDuration={950}
                     />
                   )}
                   <Line
@@ -424,39 +444,46 @@ export default function BenchmarkPage() {
                     dataKey="E04Lift"
                     name="E04 Bandit Only"
                     stroke="#0072B2"
-                    strokeWidth={2}
+                    strokeWidth={2.2}
                     dot={false}
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={1000}
                   />
                   <Line
                     type="monotone"
                     dataKey="E06Lift"
                     name="E06 No Verifier"
                     stroke="#E69F00"
-                    strokeWidth={2}
+                    strokeWidth={2.2}
                     dot={false}
-                    isAnimationActive={false}
+                    isAnimationActive
+                    animationDuration={1050}
                   />
                   <Line
                     type="monotone"
                     dataKey="E05Lift"
                     name="E05 Full System"
                     stroke="#009E73"
-                    strokeWidth={3}
+                    strokeWidth={3.5}
+                    filter="url(#e05LineGlow)"
                     dot={false}
-                    isAnimationActive={false}
+                    activeDot={{ r: 6, fill: "#009E73", stroke: "#ffffff", strokeWidth: 2 }}
+                    isAnimationActive
+                    animationDuration={1100}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
-        </Card>
+        </SpotlightCard>
 
-        <Card>
+        <SpotlightCard spotlightColor="rgba(0, 114, 178, 0.22)" accentBar="blue">
           <CardHeader>
             <div>
               <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-[#0072B2]" />
+                <span className="rounded-lg bg-sky-50 p-1.5 text-[#0072B2]">
+                  <BarChart3 className="h-4 w-4" />
+                </span>
                 95% Bootstrap CI vs Static
               </CardTitle>
               <CardDescription>
@@ -471,19 +498,70 @@ export default function BenchmarkPage() {
                   data={ciChartData}
                   margin={{ top: 12, right: 14, left: 0, bottom: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="shortName" fontSize={10} stroke="#475569" interval={0} height={34} />
-                  <YAxis fontSize={11} stroke="#475569" tickFormatter={(val: number) => `${val}¢`} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <defs>
+                    <linearGradient id="ciGradPos" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#34d399" />
+                      <stop offset="100%" stopColor="#009E73" />
+                    </linearGradient>
+                    <linearGradient id="ciGradBlue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38bdf8" />
+                      <stop offset="100%" stopColor="#0072B2" />
+                    </linearGradient>
+                    <linearGradient id="ciGradOrange" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fb923c" />
+                      <stop offset="100%" stopColor="#D55E00" />
+                    </linearGradient>
+                    <linearGradient id="ciGradAmber" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fbbf24" />
+                      <stop offset="100%" stopColor="#E69F00" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis
+                    dataKey="shortName"
+                    fontSize={10}
+                    stroke="#475569"
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    height={34}
+                  />
+                  <YAxis
+                    fontSize={11}
+                    stroke="#475569"
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(val: number) => `${val}¢`}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "rgba(0, 114, 178, 0.06)", radius: 8 }}
+                    contentStyle={TOOLTIP_STYLE}
+                    labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                    itemStyle={DARK_TOOLTIP_ITEM_STYLE}
+                  />
                   <ReferenceLine y={0} stroke="#0f172a" strokeDasharray="3 3" />
                   <Bar
                     dataKey="meanDelta"
                     name="Δ Net profit/visit (¢)"
-                    radius={[6, 6, 0, 0]}
-                    isAnimationActive={false}
+                    radius={[8, 8, 0, 0]}
+                    isAnimationActive
+                    animationDuration={850}
                   >
                     {ciChartData.map((entry) => (
-                      <Cell key={entry.shortName} fill={entry.color} />
+                      <Cell
+                        key={entry.shortName}
+                        fill={
+                          entry.shortName === "E05"
+                            ? "url(#ciGradPos)"
+                            : entry.shortName === "E04"
+                            ? "url(#ciGradBlue)"
+                            : entry.shortName === "E02"
+                            ? "url(#ciGradOrange)"
+                            : entry.shortName === "E06"
+                            ? "url(#ciGradAmber)"
+                            : entry.color
+                        }
+                      />
                     ))}
                     <ErrorBar
                       dataKey="ciError"
@@ -497,15 +575,17 @@ export default function BenchmarkPage() {
               </ResponsiveContainer>
             </div>
           </CardContent>
-        </Card>
+        </SpotlightCard>
       </div>
 
       {/* Low-Data Risk & Churn Visual Proof */}
-      <Card>
+      <SpotlightCard spotlightColor="rgba(0, 158, 115, 0.22)" accentBar="amber">
         <CardHeader>
           <div>
             <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
-              <ShieldAlert className="h-4 w-4 text-[#009E73]" />
+              <span className="rounded-lg bg-emerald-50 p-1.5 text-[#009E73]">
+                <ShieldAlert className="h-4 w-4" />
+              </span>
               Low-Data Volatility &amp; Risky-Change Reduction
             </CardTitle>
             <CardDescription>
@@ -514,36 +594,61 @@ export default function BenchmarkPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="h-56 w-full">
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={safetyChartData}
                 margin={{ top: 8, right: 16, left: 0, bottom: 8 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="shortName" fontSize={11} stroke="#475569" interval={0} height={30} />
-                <YAxis fontSize={11} stroke="#475569" />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <defs>
+                  <linearGradient id="churnBlueGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="#0072B2" />
+                  </linearGradient>
+                  <linearGradient id="riskOrangeGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fb923c" />
+                    <stop offset="100%" stopColor="#D55E00" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis
+                  dataKey="shortName"
+                  fontSize={11}
+                  stroke="#475569"
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  height={30}
+                />
+                <YAxis fontSize={11} stroke="#475569" axisLine={false} tickLine={false} />
+                <Tooltip
+                  cursor={{ fill: "rgba(0, 114, 178, 0.06)", radius: 8 }}
+                  contentStyle={TOOLTIP_STYLE}
+                  labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                  itemStyle={DARK_TOOLTIP_ITEM_STYLE}
+                />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Bar
                   dataKey="priceChanges"
                   name="Price Changes / Run"
-                  fill="#0072B2"
-                  radius={[4, 4, 0, 0]}
-                  isAnimationActive={false}
+                  fill="url(#churnBlueGrad)"
+                  radius={[8, 8, 0, 0]}
+                  isAnimationActive
+                  animationDuration={850}
                 />
                 <Bar
                   dataKey="riskyChanges"
                   name="Risky Changes / Run"
-                  fill="#D55E00"
-                  radius={[4, 4, 0, 0]}
-                  isAnimationActive={false}
+                  fill="url(#riskOrangeGrad)"
+                  radius={[8, 8, 0, 0]}
+                  isAnimationActive
+                  animationDuration={950}
                 />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </CardContent>
-      </Card>
+      </SpotlightCard>
 
       {/* d) Collapsible Full Benchmark Data Table */}
       <Card>

@@ -92,10 +92,21 @@ export default function ArchitecturePage() {
 
       {/* Plain-English Architecture Walkthrough */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {pillars.map((item) => {
+        {pillars.map((item, idx) => {
           const Icon = item.icon;
+          const spotlights = [
+            { color: "rgba(0, 114, 178, 0.28)", bar: "blue" as const },
+            { color: "rgba(0, 158, 115, 0.30)", bar: "emerald" as const },
+            { color: "rgba(230, 159, 0, 0.30)", bar: "amber" as const },
+            { color: "rgba(99, 102, 241, 0.28)", bar: "indigo" as const },
+          ][idx % 4];
           return (
-            <SpotlightCard key={item.title}>
+            <SpotlightCard
+              key={item.title}
+              spotlightColor={spotlights.color}
+              accentBar={spotlights.bar}
+              tilt
+            >
               <CardContent className="p-5 space-y-2.5">
                 <span className={`inline-flex rounded-lg p-2 ${item.accent}`}>
                   <Icon className="h-4 w-4" />

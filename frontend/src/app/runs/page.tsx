@@ -32,10 +32,16 @@ import {
 import { ApprovalDialog } from "@/components/ApprovalDialog";
 import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { useDemo } from "@/components/DemoProvider";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DARK_TOOLTIP_ITEM_STYLE,
+  DARK_TOOLTIP_LABEL_STYLE,
+  DARK_TOOLTIP_STYLE,
+} from "@/lib/chartTheme";
 import type { FailureCaseResult, PricingCandidate } from "@/lib/types";
 import { formatCents, formatPercent } from "@/lib/utils";
 
@@ -416,12 +422,14 @@ export default function RunsPage() {
 
       {/* Decision Action + A/B Outcome Summary */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <SpotlightCard spotlightColor="rgba(0, 158, 115, 0.24)" accentBar="emerald">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#009E73]" />
+                  <span className="rounded-lg bg-emerald-50 p-1.5 text-[#009E73]">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
                   Creator Approval Gate
                 </CardTitle>
                 <CardDescription>
@@ -452,12 +460,12 @@ export default function RunsPage() {
                 No pending recommendation yet.
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/90 p-4 space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-bold text-slate-900">
                     {activeProposal.target_product_name}
                   </span>
-                  <span className="text-sm font-bold text-[#009E73]">
+                  <span className="text-sm font-bold text-[#009E73] tabular-nums">
                     {formatCents(activeProposal.current_price_cents)} →{" "}
                     {formatCents(activeProposal.proposed_price_cents)}
                   </span>
@@ -505,9 +513,9 @@ export default function RunsPage() {
               </div>
             )}
           </CardContent>
-        </Card>
+        </SpotlightCard>
 
-        <Card>
+        <SpotlightCard spotlightColor="rgba(0, 114, 178, 0.24)" accentBar="blue">
           <CardHeader>
             <div>
               <CardTitle>Simulated A/B Outcome</CardTitle>
@@ -555,17 +563,17 @@ export default function RunsPage() {
                   {
                     group: "Original",
                     netDollars: Number((controlNetContribCents / 100).toFixed(2)),
-                    color: "#0072B2",
+                    grad: "url(#abOrigGrad)",
                   },
                   {
                     group: "New Price",
                     netDollars: Number((latestExperiment.net_contribution_cents / 100).toFixed(2)),
-                    color: "#009E73",
+                    grad: "url(#abNewGrad)",
                   },
                 ];
 
                 return (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/90 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900 tabular-nums">
                         Creator Net Contribution:{" "}
@@ -574,35 +582,54 @@ export default function RunsPage() {
                       <Badge variant={outcomeVariant}>{outcomeLabel}</Badge>
                     </div>
 
-                    <div className="h-32 w-full">
+                    <div className="h-36 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                           data={abChartData}
-                          margin={{ top: 6, right: 12, left: -8, bottom: 4 }}
+                          margin={{ top: 8, right: 12, left: -8, bottom: 4 }}
                         >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="group" fontSize={10} stroke="#475569" interval={0} height={30} />
+                          <defs>
+                            <linearGradient id="abOrigGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#38bdf8" />
+                              <stop offset="100%" stopColor="#0072B2" />
+                            </linearGradient>
+                            <linearGradient id="abNewGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#34d399" />
+                              <stop offset="100%" stopColor="#009E73" />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                          <XAxis
+                            dataKey="group"
+                            fontSize={10}
+                            stroke="#475569"
+                            axisLine={false}
+                            tickLine={false}
+                            interval={0}
+                            height={30}
+                          />
                           <YAxis
                             fontSize={11}
                             stroke="#475569"
+                            axisLine={false}
+                            tickLine={false}
                             tickFormatter={(val: number) => `$${val}`}
                           />
                           <Tooltip
-                            contentStyle={{
-                              borderRadius: "12px",
-                              border: "1px solid #e2e8f0",
-                              boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
-                              fontSize: "12px",
-                            }}
+                            cursor={{ fill: "rgba(0, 114, 178, 0.06)", radius: 8 }}
+                            contentStyle={DARK_TOOLTIP_STYLE}
+                            labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                            itemStyle={DARK_TOOLTIP_ITEM_STYLE}
                           />
                           <Bar
                             dataKey="netDollars"
                             name="Net Contribution ($)"
-                            radius={[6, 6, 0, 0]}
-                            isAnimationActive={false}
+                            radius={[10, 10, 0, 0]}
+                            isAnimationActive
+                            animationDuration={800}
                           >
                             {abChartData.map((entry) => (
-                              <Cell key={entry.group} fill={entry.color} />
+                              <Cell key={entry.group} fill={entry.grad} />
                             ))}
                           </Bar>
                         </BarChart>
@@ -729,7 +756,7 @@ export default function RunsPage() {
               })()
             )}
           </CardContent>
-        </Card>
+        </SpotlightCard>
       </div>
 
       {/* Collapsible Run History & Safety Failure Demo */}

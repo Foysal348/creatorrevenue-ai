@@ -31,14 +31,14 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DARK_TOOLTIP_ITEM_STYLE,
+  DARK_TOOLTIP_LABEL_STYLE,
+  DARK_TOOLTIP_STYLE,
+} from "@/lib/chartTheme";
 import { formatCents, formatPercent } from "@/lib/utils";
 
-const TOOLTIP_STYLE = {
-  borderRadius: "12px",
-  border: "1px solid #e2e8f0",
-  boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
-  fontSize: "12px",
-};
+const TOOLTIP_STYLE = DARK_TOOLTIP_STYLE;
 
 interface PriceHistoryRow {
   versionLabel: string;
@@ -208,12 +208,14 @@ export default function StorefrontPage() {
       )}
 
       {/* Hero Visual: Price History Line Chart with Apply & Rollback Markers */}
-      <Card>
+      <SpotlightCard spotlightColor="rgba(0, 114, 178, 0.22)" accentBar="blue">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <History className="h-4 w-4 text-[#0072B2]" />
+                <span className="rounded-lg bg-sky-50 p-1.5 text-[#0072B2]">
+                  <History className="h-4 w-4" />
+                </span>
                 Price History Across Storefront Versions
               </CardTitle>
               <CardDescription>
@@ -236,61 +238,79 @@ export default function StorefrontPage() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={priceHistoryData} margin={{ top: 12, right: 24, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <defs>
+                  <filter id="priceGlow" x="-10%" y="-20%" width="120%" height="140%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0072B2" floodOpacity="0.22" />
+                  </filter>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
                   dataKey="versionLabel"
                   fontSize={11}
                   stroke="#475569"
+                  axisLine={false}
+                  tickLine={false}
                   interval={0}
                   height={30}
                 />
                 <YAxis
                   fontSize={11}
                   stroke="#475569"
+                  axisLine={false}
+                  tickLine={false}
                   tickFormatter={(val: number) => `$${val}`}
                   domain={[
                     (min: number) => Math.max(0, Math.floor(min - 4)),
                     (max: number) => Math.ceil(max + 4),
                   ]}
                 />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                  itemStyle={DARK_TOOLTIP_ITEM_STYLE}
+                />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
                 <Line
                   type="stepAfter"
                   dataKey="LEARN-PY-01"
                   name="Python Kit"
                   stroke="#0072B2"
-                  strokeWidth={2.5}
+                  strokeWidth={3}
+                  filter="url(#priceGlow)"
                   dot={<PriceVersionMarker stroke="#0072B2" sku="LEARN-PY-01" />}
-                  isAnimationActive={false}
+                  isAnimationActive
+                  animationDuration={850}
                 />
                 <Line
                   type="stepAfter"
                   dataKey="LEARN-ML-02"
                   name="ML Bundle"
                   stroke="#009E73"
-                  strokeWidth={2.5}
+                  strokeWidth={3}
+                  filter="url(#priceGlow)"
                   dot={<PriceVersionMarker stroke="#009E73" sku="LEARN-ML-02" />}
-                  isAnimationActive={false}
+                  isAnimationActive
+                  animationDuration={950}
                 />
                 <Line
                   type="stepAfter"
                   dataKey="LEARN-INT-03"
                   name="Interview Guide"
                   stroke="#E69F00"
-                  strokeWidth={2.5}
+                  strokeWidth={3}
                   dot={<PriceVersionMarker stroke="#E69F00" sku="LEARN-INT-03" />}
-                  isAnimationActive={false}
+                  isAnimationActive
+                  animationDuration={1050}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </CardContent>
-      </Card>
+      </SpotlightCard>
 
       {/* Before / After Price Cards with Arrow, % Change & Margin Split */}
       <div className="grid gap-4 md:grid-cols-3">
-        {demoState.products.map((prod) => {
+        {demoState.products.map((prod, idx) => {
           const feeCents = Math.round(prod.current_price_cents * 0.1);
           const marginCents = Math.max(0, prod.current_price_cents - prod.cost_cents - feeCents);
           const marginPct =
@@ -307,12 +327,28 @@ export default function StorefrontPage() {
                 100
               : 0;
           const priceChanged = prod.current_price_cents !== prod.baseline_price_cents;
+          const cardAccent = priceChanged
+            ? ("emerald" as const)
+            : idx === 0
+            ? ("blue" as const)
+            : idx === 1
+            ? ("emerald" as const)
+            : ("indigo" as const);
 
           return (
             <SpotlightCard
               key={prod.sku}
               tilt
-              spotlightColor={priceChanged ? "rgba(16, 185, 129, 0.16)" : "rgba(14, 165, 233, 0.12)"}
+              accentBar={cardAccent}
+              spotlightColor={
+                priceChanged
+                  ? "rgba(0, 158, 115, 0.32)"
+                  : idx === 0
+                  ? "rgba(0, 114, 178, 0.28)"
+                  : idx === 1
+                  ? "rgba(0, 158, 115, 0.28)"
+                  : "rgba(99, 102, 241, 0.28)"
+              }
               className="flex flex-col justify-between"
             >
               <CardHeader>

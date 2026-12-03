@@ -14,13 +14,13 @@ import {
   TrendingUp,
 } from "lucide-react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -31,19 +31,24 @@ import {
 import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { KpiStrip } from "@/components/KpiStrip";
 import { RevenueWaveCanvas } from "@/components/RevenueWaveCanvas";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import { useDemo } from "@/components/DemoProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DARK_TOOLTIP_ITEM_STYLE,
+  DARK_TOOLTIP_LABEL_STYLE,
+  DARK_TOOLTIP_STYLE,
+} from "@/lib/chartTheme";
 import { formatCents, formatPercent } from "@/lib/utils";
 
-const FUNNEL_COLORS = ["#0f172a", "#0072B2", "#56B4E9", "#009E73"];
-const TOOLTIP_STYLE = {
-  borderRadius: "12px",
-  border: "1px solid #e2e8f0",
-  boxShadow: "0 10px 25px -10px rgba(15,23,42,0.15)",
-  fontSize: "12px",
-};
+const FUNNEL_GRADIENTS = [
+  "url(#funnelGrad0)",
+  "url(#funnelGrad1)",
+  "url(#funnelGrad2)",
+  "url(#funnelGrad3)",
+];
 
 export default function OverviewPage() {
   const router = useRouter();
@@ -163,11 +168,17 @@ export default function OverviewPage() {
 
       {/* Hero Visual 1: Conversion Funnel + Bot vs Organic Donut */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <SpotlightCard
+          className="lg:col-span-2"
+          spotlightColor="rgba(0, 114, 178, 0.22)"
+          accentBar="blue"
+        >
           <CardHeader>
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-[#0072B2]" />
+                <span className="rounded-lg bg-sky-50 p-1.5 text-[#0072B2]">
+                  <Filter className="h-4 w-4" />
+                </span>
                 Storefront Conversion Funnel
               </CardTitle>
               <CardDescription>
@@ -180,18 +191,41 @@ export default function OverviewPage() {
           <CardContent>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={funnelData} margin={{ top: 8, right: 12, left: -10, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <BarChart data={funnelData} margin={{ top: 10, right: 14, left: -10, bottom: 8 }}>
+                  <defs>
+                    <linearGradient id="funnelGrad0" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#1e293b" />
+                      <stop offset="100%" stopColor="#0f172a" />
+                    </linearGradient>
+                    <linearGradient id="funnelGrad1" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0ea5e9" />
+                      <stop offset="100%" stopColor="#0072B2" />
+                    </linearGradient>
+                    <linearGradient id="funnelGrad2" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#7dd3fc" />
+                      <stop offset="100%" stopColor="#38bdf8" />
+                    </linearGradient>
+                    <linearGradient id="funnelGrad3" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#34d399" />
+                      <stop offset="100%" stopColor="#009E73" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="short_stage"
                     fontSize={11}
                     stroke="#475569"
+                    axisLine={false}
+                    tickLine={false}
                     interval={0}
                     height={32}
                   />
-                  <YAxis fontSize={11} stroke="#475569" />
+                  <YAxis fontSize={11} stroke="#475569" axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
+                    cursor={{ fill: "rgba(0, 114, 178, 0.06)", radius: 8 }}
+                    contentStyle={DARK_TOOLTIP_STYLE}
+                    labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                    itemStyle={DARK_TOOLTIP_ITEM_STYLE}
                     formatter={(val: number, _name, item) => [
                       val.toLocaleString(),
                       String(item?.payload?.stage || "Visitors"),
@@ -200,20 +234,24 @@ export default function OverviewPage() {
                   <Bar
                     dataKey="count"
                     name="Visitors"
-                    radius={[6, 6, 0, 0]}
-                    isAnimationActive={false}
+                    radius={[10, 10, 0, 0]}
+                    isAnimationActive
+                    animationDuration={850}
                   >
                     {funnelData.map((entry, idx) => (
-                      <Cell key={entry.stage} fill={FUNNEL_COLORS[idx % FUNNEL_COLORS.length]} />
+                      <Cell
+                        key={entry.stage}
+                        fill={FUNNEL_GRADIENTS[idx % FUNNEL_GRADIENTS.length]}
+                      />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
-        </Card>
+        </SpotlightCard>
 
-        <Card>
+        <SpotlightCard spotlightColor="rgba(0, 158, 115, 0.24)" accentBar="emerald">
           <CardHeader>
             <div>
               <CardTitle>Bot vs Organic Traffic</CardTitle>
@@ -223,43 +261,68 @@ export default function OverviewPage() {
             </div>
           </CardHeader>
           <CardContent className="flex flex-col items-center">
-            <div className="relative h-52 w-full">
+            <div className="relative h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  <defs>
+                    <linearGradient id="donutCleanGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#34d399" />
+                      <stop offset="100%" stopColor="#009E73" />
+                    </linearGradient>
+                    <linearGradient id="donutBotGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#fbbf24" />
+                      <stop offset="100%" stopColor="#E69F00" />
+                    </linearGradient>
+                  </defs>
                   <Pie
                     data={donutData}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={54}
-                    outerRadius={80}
-                    paddingAngle={3}
-                    isAnimationActive={false}
+                    innerRadius={56}
+                    outerRadius={84}
+                    paddingAngle={4}
+                    cornerRadius={6}
+                    isAnimationActive
+                    animationDuration={900}
                   >
-                    {donutData.map((slice) => (
-                      <Cell key={slice.name} fill={slice.color} />
+                    {donutData.map((slice, idx) => (
+                      <Cell
+                        key={slice.name}
+                        fill={idx === 0 ? "url(#donutCleanGrad)" : "url(#donutBotGrad)"}
+                      />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Tooltip
+                    contentStyle={DARK_TOOLTIP_STYLE}
+                    labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                    itemStyle={DARK_TOOLTIP_ITEM_STYLE}
+                  />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-6">
-                <span className="text-lg font-bold text-slate-900 tabular-nums">{cleanPct}%</span>
-                <span className="text-[10px] text-slate-500">Clean</span>
+                <span className="text-xl font-extrabold text-slate-900 tabular-nums">
+                  {cleanPct}%
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">
+                  Clean
+                </span>
               </div>
             </div>
           </CardContent>
-        </Card>
+        </SpotlightCard>
       </div>
 
-      {/* Net Profit per Round Line Chart (apples-to-apples net contribution cents/visitor) */}
-      <Card>
+      {/* Net Profit per Round Area Chart (Stripe-style gradient curve + luminous fill) */}
+      <SpotlightCard spotlightColor="rgba(0, 158, 115, 0.22)" accentBar="emerald">
         <CardHeader>
           <div>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#009E73]" />
+              <span className="rounded-lg bg-emerald-50 p-1.5 text-[#009E73]">
+                <TrendingUp className="h-4 w-4" />
+              </span>
               Net Profit per Round
             </CardTitle>
             <CardDescription>
@@ -268,45 +331,66 @@ export default function OverviewPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="h-60 w-full">
+          <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={profitSeries} margin={{ top: 8, right: 14, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <AreaChart data={profitSeries} margin={{ top: 12, right: 16, left: 0, bottom: 8 }}>
+                <defs>
+                  <linearGradient id="profitStrokeGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#0072B2" />
+                    <stop offset="55%" stopColor="#0ea5e9" />
+                    <stop offset="100%" stopColor="#009E73" />
+                  </linearGradient>
+                  <linearGradient id="profitAreaFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#009E73" stopOpacity={0.32} />
+                    <stop offset="55%" stopColor="#0072B2" stopOpacity={0.12} />
+                    <stop offset="100%" stopColor="#0072B2" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
                   dataKey="round"
                   fontSize={11}
                   stroke="#475569"
+                  axisLine={false}
+                  tickLine={false}
                   interval={0}
                   height={30}
                 />
                 <YAxis
                   fontSize={11}
                   stroke="#475569"
+                  axisLine={false}
+                  tickLine={false}
                   tickFormatter={(val: number) => `${val}¢`}
                   domain={["auto", "auto"]}
                 />
                 <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
+                  contentStyle={DARK_TOOLTIP_STYLE}
+                  labelStyle={DARK_TOOLTIP_LABEL_STYLE}
+                  itemStyle={DARK_TOOLTIP_ITEM_STYLE}
                   formatter={(val: number, _name, item) => [
                     `${val}¢ / clean visit`,
                     item?.payload?.source === "experiment" ? "AI Cycle (A/B)" : "Baseline Round",
                   ]}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="netProfitPerVisitorCents"
                   name="Net Profit / Clean Visit (¢)"
-                  stroke="#0072B2"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: "#009E73", stroke: "#ffffff", strokeWidth: 1.5 }}
-                  isAnimationActive={false}
+                  stroke="url(#profitStrokeGrad)"
+                  strokeWidth={3}
+                  fill="url(#profitAreaFill)"
+                  dot={{ r: 4.5, fill: "#009E73", stroke: "#ffffff", strokeWidth: 2 }}
+                  activeDot={{ r: 7, fill: "#009E73", stroke: "#ffffff", strokeWidth: 2.5 }}
+                  isAnimationActive
+                  animationDuration={950}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </CardContent>
-      </Card>
+      </SpotlightCard>
 
       {/* LearnLab Snapshot + Latest AI Cycle */}
       <div className="grid gap-6 lg:grid-cols-2">

@@ -21,9 +21,10 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
       sub: `From ${formatCents(kpis.gross_cents)} gross (${payoutPct}% platform fee)`,
       icon: DollarSign,
       accent: "text-[#009E73] bg-emerald-50",
-      spotlight: "rgba(16, 185, 129, 0.14)",
+      spotlight: "rgba(0, 158, 115, 0.30)",
+      accentBar: "emerald" as const,
       barPct: creatorPct,
-      barColor: "bg-[#009E73]",
+      barColor: "bg-gradient-to-r from-[#009E73] to-emerald-400",
     },
     {
       label: "Protected Payout Hold",
@@ -32,9 +33,10 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
       sub: `${creator_profile.zyrelyx_payout_hold_days}-day Zyrelyx settlement window`,
       icon: ShieldCheck,
       accent: "text-[#0072B2] bg-sky-50",
-      spotlight: "rgba(14, 165, 233, 0.14)",
+      spotlight: "rgba(0, 114, 178, 0.28)",
+      accentBar: "blue" as const,
       barPct: Math.min(100, Math.round((kpis.protected_hold_cents / Math.max(1, kpis.creator_net_payout_cents)) * 100)),
-      barColor: "bg-[#0072B2]",
+      barColor: "bg-gradient-to-r from-[#0072B2] to-sky-400",
     },
     {
       label: "Creator Payout per Visitor",
@@ -42,10 +44,11 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
       formatter: (v: number) => `${formatCents(Math.round(v))}/visit`,
       sub: `${formatPercent(kpis.organic_conversion_rate_pct)} conversion (${kpis.total_conversions} sales)`,
       icon: TrendingUp,
-      accent: "text-[#0072B2] bg-indigo-50",
-      spotlight: "rgba(99, 102, 241, 0.14)",
+      accent: "text-indigo-600 bg-indigo-50",
+      spotlight: "rgba(99, 102, 241, 0.28)",
+      accentBar: "indigo" as const,
       barPct: Math.min(100, Math.round(kpis.organic_conversion_rate_pct * 10)),
-      barColor: "bg-[#56B4E9]",
+      barColor: "bg-gradient-to-r from-indigo-500 to-sky-400",
     },
     {
       label: "Bot Traffic Filtered",
@@ -54,9 +57,10 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
       sub: `${kpis.bot_traffic_pct.toFixed(1)}% synthetic bots · ${cleanPct.toFixed(1)}% real buyers`,
       icon: Users,
       accent: "text-[#E69F00] bg-amber-50",
-      spotlight: "rgba(245, 158, 11, 0.14)",
+      spotlight: "rgba(230, 159, 0, 0.30)",
+      accentBar: "amber" as const,
       barPct: kpis.bot_traffic_pct,
-      barColor: "bg-[#E69F00]",
+      barColor: "bg-gradient-to-r from-[#E69F00] to-amber-400",
     },
   ];
 
@@ -65,7 +69,12 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
       {cards.map((item) => {
         const Icon = item.icon;
         return (
-          <SpotlightCard key={item.label} spotlightColor={item.spotlight}>
+          <SpotlightCard
+            key={item.label}
+            spotlightColor={item.spotlight}
+            accentBar={item.accentBar}
+            tilt
+          >
             <CardContent className="p-5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-600">{item.label}</span>
