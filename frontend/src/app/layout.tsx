@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AmbientBackgroundCanvas } from "@/components/AmbientBackgroundCanvas";
 import { DemoProvider } from "@/components/DemoProvider";
 import { AppShell } from "@/components/AppShell";
 
@@ -16,10 +17,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased bg-slate-50 text-slate-900">
-        <DemoProvider>
-          <AppShell>{children}</AppShell>
-        </DemoProvider>
+      <body className="relative min-h-screen antialiased bg-slate-50 text-slate-900">
+        <AmbientBackgroundCanvas />
+        <div className="relative z-10">
+          <DemoProvider>
+            <AppShell>{children}</AppShell>
+          </DemoProvider>
+        </div>
       </body>
     </html>
   );
