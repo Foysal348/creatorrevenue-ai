@@ -253,3 +253,49 @@ def test_health_ignores_untrusted_real_client_ip_when_gateway_secret_set(test_cl
     finally:
         monkeypatch.delenv("GATEWAY_SECRET", raising=False)
         get_settings.cache_clear()
+
+
+def test_cross_worker_sql_rate_limiter_cache_and_non_ascii_secret(test_client, monkeypatch):
+    from app.core.cache import TTLCache
+    from app.core.config import get_settings
+
+    client, TestingSessionLocal = test_client
+
+    # Two independent worker limiter instances sharing SQL backend share the combined quota
+    w1 = SlidingWindowRateLimiter(
+        max_requests=3, window_seconds=60, bucket_prefix="wtest", session_factory=TestingSessionLocal
+    )
+    w2 = SlidingWindowRateLimiter(
+        max_requests=3, window_seconds=60, bucket_prefix="wtest", session_factory=TestingSessionLocal
+    )
+    w1.reset()
+    assert w1.check("ip_A")[0] is True
+    assert w2.check("ip_A")[0] is True
+    assert w1.check("ip_A")[0] is True
+    allowed, remaining, _ = w2.check("ip_A")
+    assert allowed is False
+    assert remaining == 0
+    w1.reset()
+
+    # Two independent TTLCache worker instances share values across SQL L2 store
+    c1 = TTLCache(default_ttl=60, session_factory=TestingSessionLocal)
+    c2 = TTLCache(default_ttl=60, session_factory=TestingSessionLocal)
+    c1.clear()
+    c1.set("worker_key", {"ok": 42})
+    assert c2.get("worker_key") == {"ok": 42}
+    c1.clear()
+
+    # Non-ASCII gateway secret value should fail cleanly with HTTPException(401) instead of TypeError
+    import pytest
+    from fastapi import HTTPException
+    from app.api.routes import verify_gateway_secret
+
+    monkeypatch.setenv("GATEWAY_SECRET", "top-secret-gw")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(HTTPException) as exc_info:
+            verify_gateway_secret("bad-\u2603")
+        assert exc_info.value.status_code == 401
+    finally:
+        monkeypatch.delenv("GATEWAY_SECRET", raising=False)
+        get_settings.cache_clear()

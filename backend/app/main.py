@@ -6,9 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router
+from app.core.cache import shared_cache
 from app.core.config import get_settings
 from app.core.rate_limit import RateLimitMiddleware, SlidingWindowRateLimiter
-from app.db.database import init_db
+from app.db.database import SessionLocal, init_db
 from app.services.job_service import recover_stuck_jobs
 
 settings = get_settings()
@@ -21,6 +22,9 @@ rate_limiter = SlidingWindowRateLimiter(
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    if not settings.database_url.startswith("sqlite"):
+        rate_limiter.bind_session_factory(SessionLocal)
+        shared_cache.bind_session_factory(SessionLocal)
     recover_stuck_jobs()
     yield
 

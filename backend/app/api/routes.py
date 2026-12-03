@@ -33,6 +33,7 @@ from app.services.demo_service import (
 from app.services.job_service import (
     PolicyViolationError,
     VersionConflictError,
+    _lock_session,
     create_optimization_job,
     decide_on_proposal,
     execute_optimization_job,
@@ -54,7 +55,10 @@ def verify_gateway_secret(x_gateway_secret: str | None = Header(default=None)) -
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Gateway secret must be configured in production.",
         )
-    if expected and not hmac.compare_digest(x_gateway_secret or "", expected):
+    if expected and not hmac.compare_digest(
+        (x_gateway_secret or "").encode("utf-8", errors="surrogatepass"),
+        expected.encode("utf-8", errors="surrogatepass"),
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing gateway secret.",
@@ -188,6 +192,7 @@ def post_run_cycle(
 ):
     """Start an asynchronous multi-agent optimization job and return 202 with job_id."""
     session = ensure_demo_session(db, session_id=body.session_id)
+    _lock_session(db, session.session_id)
     active_session_jobs = (
         db.query(OptimizationJob)
         .filter(

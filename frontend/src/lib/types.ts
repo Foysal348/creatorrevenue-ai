@@ -77,6 +77,8 @@ export interface AuditEvent {
 
 export interface BanditArm {
   arm_id: string;
+  sku?: string | null;
+  base_arm_id?: string;
   label: string;
   action_type: string;
   price_multiplier: number;

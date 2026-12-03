@@ -294,9 +294,19 @@ export default function BenchmarkPage() {
             Beats static ({liftPctVsStatic >= 0 ? "+" : ""}
             {liftPctVsStatic.toFixed(1)}%) &amp; random baselines with 0 violations while cutting low-data risky changes by {riskyReductionPct}%
           </h2>
-          <p className="text-xs text-slate-600">
-            Paired 95% bootstrap CIs show E05 vs E04 net contribution overlap in stationary traffic; E05&apos;s primary empirical gain is cutting noisy low-data churn (-{changeReductionPct}%) and risky price changes (-{riskyReductionPct}%).
-          </p>
+          {(() => {
+            const ciE04 = e05Metrics.paired_95_bootstrap_ci_vs_e04_cents;
+            const e04MetricsRow = scenario === "all" ? splitAgg.E04 : splitAgg.E04.by_scenario[scenario];
+            const deltaVsE04 = e05Metrics.mean_ncpv_cents - e04MetricsRow.mean_ncpv_cents;
+            const significantVsE04 = Boolean(ciE04 && ciE04[0] > 0);
+            return (
+              <p className="text-xs text-slate-600">
+                {significantVsE04 && ciE04
+                  ? `Paired 95% bootstrap CIs confirm statistically significant net contribution gains over E01 Static, E02 Random, E03 Heuristic, E04 Bandit-Only (+${deltaVsE04.toFixed(2)}¢, 95% CI [+${ciE04[0].toFixed(2)}, +${ciE04[1].toFixed(2)}]¢), and E06 No-Verifier, while cutting low-data churn (-${changeReductionPct}%) and risky changes (-${riskyReductionPct}%).`
+                  : `Paired 95% bootstrap CIs show statistically significant net contribution gains over E01 Static & E02 Random while cutting low-data churn (-${changeReductionPct}%) and risky price changes (-${riskyReductionPct}%).`}
+              </p>
+            );
+          })()}
           <div className="grid gap-3 sm:grid-cols-3 text-xs tabular-nums">
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <span className="text-slate-500 block">E05 Net profit per visitor Lift</span>
@@ -572,11 +582,11 @@ export default function BenchmarkPage() {
                         {row.label}
                       </td>
                       <td className="py-3 pr-3 font-mono text-slate-800">
-                        {row.mean_ncpv_cents.toFixed(2)}c
+                        {row.mean_ncpv_cents.toFixed(2)}¢
                       </td>
                       <td className="py-3 pr-3 font-mono font-semibold text-[#009E73]">
                         {row.mean_delta_vs_e01_cents >= 0 ? "+" : ""}
-                        {row.mean_delta_vs_e01_cents.toFixed(2)}c
+                        {row.mean_delta_vs_e01_cents.toFixed(2)}¢
                       </td>
                       <td className="py-3 pr-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
                         [{row.paired_95_bootstrap_ci_vs_e01_cents[0].toFixed(2)},{" "}

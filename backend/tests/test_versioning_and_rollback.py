@@ -142,3 +142,65 @@ def test_stale_expected_version_returns_409_conflict_and_logs_audit(test_client)
     state_after = client.get(f"/api/v1/demo/state?session_id={sid}").json()
     assert state_after["current_version"] == 2
     assert any(ev["event_type"] == "ACTION_STALE_CONFLICT" for ev in state_after["audit_events"])
+
+
+def test_per_sku_bandit_arm_isolation_and_cross_proposal_idempotency_409(test_client):
+    client, _ = test_client
+    sid = "per_sku_and_idem_409"
+
+    state_init = client.get(f"/api/v1/demo/state?session_id={sid}").json()
+    assert len(state_init["bandit_arms"]) == 15
+    assert {arm["sku"] for arm in state_init["bandit_arms"]} == {
+        "LEARN-PY-01",
+        "LEARN-ML-02",
+        "LEARN-INT-03",
+    }
+
+    # Run Cycle 1 specifically targeting LEARN-PY-01
+    cycle1 = client.post(
+        "/api/v1/cycles/run",
+        json={"session_id": sid, "focus_product_sku": "LEARN-PY-01"},
+    ).json()
+    prop1 = client.get(
+        f"/api/v1/jobs/{cycle1['job_id']}", headers={"X-Demo-Session": sid}
+    ).json()["proposal"]
+
+    ok_resp = client.post(
+        f"/api/v1/proposals/{prop1['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
+        json={
+            "decision": "approve",
+            "expected_version": 1,
+            "idempotency_key": "shared_idem_key_test",
+            "visitors_per_arm": 200,
+        },
+    )
+    assert ok_resp.status_code == 200
+    after_state = ok_resp.json()["state"]
+
+    py_pulls = sum(a["pulls"] for a in after_state["bandit_arms"] if a["sku"] == "LEARN-PY-01")
+    ml_pulls = sum(a["pulls"] for a in after_state["bandit_arms"] if a["sku"] == "LEARN-ML-02")
+    int_pulls = sum(a["pulls"] for a in after_state["bandit_arms"] if a["sku"] == "LEARN-INT-03")
+    assert py_pulls == 1
+    assert ml_pulls == 0
+    assert int_pulls == 0
+
+    # Generate Proposal 2 and reuse the same idempotency_key -> must raise 409 Conflict
+    cycle2 = client.post(
+        "/api/v1/cycles/run",
+        json={"session_id": sid, "focus_product_sku": "LEARN-ML-02"},
+    ).json()
+    prop2 = client.get(
+        f"/api/v1/jobs/{cycle2['job_id']}", headers={"X-Demo-Session": sid}
+    ).json()["proposal"]
+    collision = client.post(
+        f"/api/v1/proposals/{prop2['proposal_id']}/decide",
+        headers={"X-Demo-Session": sid},
+        json={
+            "decision": "approve",
+            "expected_version": 2,
+            "idempotency_key": "shared_idem_key_test",
+            "visitors_per_arm": 200,
+        },
+    )
+    assert collision.status_code == 409

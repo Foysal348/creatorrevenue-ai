@@ -26,6 +26,79 @@ from app.simulation.engine import (
 )
 
 
+def make_scoped_arm_id(sku: str, base_arm_id: str) -> str:
+    """Return SKU-scoped bandit arm identifier persisted per session."""
+    return f"{sku}::{base_arm_id}"
+
+
+def parse_scoped_arm_id(raw_arm_id: str) -> tuple[str | None, str]:
+    """Split a persisted arm_id into (sku, base_arm_id)."""
+    if "::" in raw_arm_id:
+        sku, base_id = raw_arm_id.split("::", 1)
+        return sku, base_id
+    return None, raw_arm_id
+
+
+def ensure_per_sku_bandit_arms(
+    db: Session,
+    session_id: str,
+    products: list[StorefrontProduct],
+) -> list[BanditArmState]:
+    """Ensure 5 bandit arms exist per SKU, migrating any legacy session-wide rows cleanly."""
+    rows = (
+        db.query(BanditArmState)
+        .filter(BanditArmState.session_id == session_id)
+        .order_by(BanditArmState.arm_id.asc())
+        .all()
+    )
+    by_id = {row.arm_id: row for row in rows}
+    legacy_rows = [row for row in rows if "::" not in row.arm_id]
+    legacy_by_base = {row.arm_id: row for row in legacy_rows}
+
+    mutated = False
+    for product in products:
+        for arm in DEFAULT_BANDIT_ARMS:
+            scoped_id = make_scoped_arm_id(product.sku, arm["arm_id"])
+            if scoped_id in by_id:
+                continue
+            legacy = legacy_by_base.get(arm["arm_id"])
+            a_mat, b_vec = initial_linucb_matrices()
+            created = BanditArmState(
+                session_id=session_id,
+                arm_id=scoped_id,
+                label=arm["label"],
+                action_type=arm["action_type"],
+                price_multiplier=arm["price_multiplier"],
+                alpha=legacy.alpha if legacy is not None else 2.0,
+                beta=legacy.beta if legacy is not None else 2.0,
+                pulls=legacy.pulls if legacy is not None else 0,
+                total_reward=legacy.total_reward if legacy is not None else 0.0,
+                linucb_a=legacy.linucb_a if legacy is not None else a_mat,
+                linucb_b=legacy.linucb_b if legacy is not None else b_vec,
+            )
+            db.add(created)
+            mutated = True
+
+    if legacy_rows:
+        for row in legacy_rows:
+            db.delete(row)
+        mutated = True
+
+    if mutated:
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+        rows = (
+            db.query(BanditArmState)
+            .filter(BanditArmState.session_id == session_id)
+            .order_by(BanditArmState.arm_id.asc())
+            .all()
+        )
+
+    return [row for row in rows if "::" in row.arm_id] or rows
+
+
 def sanitize_session_id(raw: str | None) -> str:
     if not raw:
         return f"demo_{uuid.uuid4().hex[:10]}"
@@ -110,23 +183,24 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
             )
         )
 
-    for arm in DEFAULT_BANDIT_ARMS:
-        a_mat, b_vec = initial_linucb_matrices()
-        db.add(
-            BanditArmState(
-                session_id=sid,
-                arm_id=arm["arm_id"],
-                label=arm["label"],
-                action_type=arm["action_type"],
-                price_multiplier=arm["price_multiplier"],
-                alpha=2.0,
-                beta=2.0,
-                pulls=0,
-                total_reward=0.0,
-                linucb_a=a_mat,
-                linucb_b=b_vec,
+    for p in sim["products"]:
+        for arm in DEFAULT_BANDIT_ARMS:
+            a_mat, b_vec = initial_linucb_matrices()
+            db.add(
+                BanditArmState(
+                    session_id=sid,
+                    arm_id=make_scoped_arm_id(p["sku"], arm["arm_id"]),
+                    label=arm["label"],
+                    action_type=arm["action_type"],
+                    price_multiplier=arm["price_multiplier"],
+                    alpha=2.0,
+                    beta=2.0,
+                    pulls=0,
+                    total_reward=0.0,
+                    linucb_a=a_mat,
+                    linucb_b=b_vec,
+                )
             )
-        )
 
     db.add(
         StorefrontVersion(
@@ -317,12 +391,7 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
         .limit(30)
         .all()
     )
-    bandit_arms = (
-        db.query(BanditArmState)
-        .filter(BanditArmState.session_id == session.session_id)
-        .order_by(BanditArmState.arm_id.asc())
-        .all()
-    )
+    bandit_arms = ensure_per_sku_bandit_arms(db, session.session_id, products)
     proposals = (
         db.query(Proposal)
         .filter(Proposal.session_id == session.session_id)
@@ -440,6 +509,8 @@ def build_demo_state_payload(db: Session, session: DemoSession) -> dict:
         "bandit_arms": [
             {
                 "arm_id": a.arm_id,
+                "sku": parse_scoped_arm_id(a.arm_id)[0],
+                "base_arm_id": parse_scoped_arm_id(a.arm_id)[1],
                 "label": a.label,
                 "action_type": a.action_type,
                 "price_multiplier": a.price_multiplier,

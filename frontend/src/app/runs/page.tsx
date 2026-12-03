@@ -685,15 +685,28 @@ export default function RunsPage() {
                   ? "rose"
                   : "amber";
 
+                const expProposal =
+                  demoState?.proposals.find((p) => p.proposal_id === latestExperiment.proposal_id) ||
+                  activeProposal;
+                const expProduct =
+                  demoState?.products.find((p) => p.sku === expProposal?.target_sku) ||
+                  targetProduct;
+                const unitCostCents = expProduct?.cost_cents ?? 300;
+                const controlNetContribCents =
+                  latestExperiment.control_gross_cents -
+                  Math.round(latestExperiment.control_gross_cents * 0.1) -
+                  Math.round(latestExperiment.control_gross_cents * 0.02) -
+                  latestExperiment.control_conversions * unitCostCents;
+
                 const abChartData = [
                   {
                     group: "Original",
-                    grossDollars: Number((latestExperiment.control_gross_cents / 100).toFixed(2)),
+                    netDollars: Number((controlNetContribCents / 100).toFixed(2)),
                     color: "#0072B2",
                   },
                   {
                     group: "New Price",
-                    grossDollars: Number((latestExperiment.treatment_gross_cents / 100).toFixed(2)),
+                    netDollars: Number((latestExperiment.net_contribution_cents / 100).toFixed(2)),
                     color: "#009E73",
                   },
                 ];
@@ -702,8 +715,8 @@ export default function RunsPage() {
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900 tabular-nums">
-                        Creator Net Payout (90%):{" "}
-                        {formatCents(latestExperiment.creator_net_payout_cents)}
+                        Creator Net Contribution:{" "}
+                        {formatCents(latestExperiment.net_contribution_cents)}
                       </span>
                       <Badge variant={outcomeVariant}>{outcomeLabel}</Badge>
                     </div>
@@ -730,8 +743,8 @@ export default function RunsPage() {
                             }}
                           />
                           <Bar
-                            dataKey="grossDollars"
-                            name="Gross Revenue ($)"
+                            dataKey="netDollars"
+                            name="Net Contribution ($)"
                             radius={[6, 6, 0, 0]}
                             isAnimationActive={false}
                           >
@@ -750,6 +763,7 @@ export default function RunsPage() {
                           {latestExperiment.control_conversions}/{latestExperiment.visitors_per_arm} sales
                         </span>
                         <span className="text-[11px] text-slate-600 block">
+                          {formatCents(controlNetContribCents)} net ·{" "}
                           {formatCents(latestExperiment.control_gross_cents)} gross
                         </span>
                       </div>
@@ -759,13 +773,14 @@ export default function RunsPage() {
                           {latestExperiment.treatment_conversions}/{latestExperiment.visitors_per_arm} sales
                         </span>
                         <span className="text-[11px] text-slate-600 block">
+                          {formatCents(latestExperiment.net_contribution_cents)} net ·{" "}
                           {formatCents(latestExperiment.treatment_gross_cents)} gross
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
                       <span>
-                        Revenue/visit change: {formatPercent(latestExperiment.rpv_lift_pct, true)} (p=
+                        Net contribution/visit change: {formatPercent(latestExperiment.rpv_lift_pct, true)} (p=
                         {latestExperiment.p_value})
                       </span>
                       <Link

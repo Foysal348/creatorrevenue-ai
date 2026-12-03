@@ -83,6 +83,7 @@ export default function StorefrontPage() {
     useDemo();
   const [rollbackBanner, setRollbackBanner] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [selectedBanditSku, setSelectedBanditSku] = useState<string>("LEARN-PY-01");
 
   if (loadingInitial && !demoState) {
     return slowLoading ? <ColdStartNotice /> : <Card className="h-80 animate-pulse bg-slate-100" />;
@@ -144,7 +145,9 @@ export default function StorefrontPage() {
     (p) => p.current_price_cents !== p.baseline_price_cents
   ).length;
 
-  const banditChartData = demoState.bandit_arms.map((arm) => ({
+  const scopedBanditArms = demoState.bandit_arms.filter((arm) => arm.sku === selectedBanditSku);
+  const activeBanditArms = scopedBanditArms.length > 0 ? scopedBanditArms : demoState.bandit_arms;
+  const banditChartData = activeBanditArms.map((arm) => ({
     label:
       arm.price_multiplier === 1
         ? "Hold 0%"
@@ -506,10 +509,36 @@ export default function StorefrontPage() {
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#0072B2]" />
-                Bandit Strategy Posterior Confidence (%)
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#0072B2]" />
+                  Bandit Strategy Posterior Confidence (%)
+                </h4>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select SKU bandit posteriors">
+                  {[
+                    { sku: "LEARN-PY-01", short: "Python Kit" },
+                    { sku: "LEARN-ML-02", short: "ML Bundle" },
+                    { sku: "LEARN-INT-03", short: "Interview Guide" },
+                  ].map((item) => {
+                    const active = selectedBanditSku === item.sku;
+                    return (
+                      <button
+                        key={item.sku}
+                        type="button"
+                        onClick={() => setSelectedBanditSku(item.sku)}
+                        aria-pressed={active}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? "bg-slate-900 text-white"
+                            : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {item.short}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart

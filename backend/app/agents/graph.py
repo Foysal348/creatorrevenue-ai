@@ -63,11 +63,22 @@ def _deterministic_guardrail_audit(
         and projected_lift < 2.0
     )
     checks["sufficient_sample_support"] = sufficient_support
+    positive_ev_gate = not (
+        str(proposal.get("elasticity_source", "")) == "observed_ridge_refit"
+        and str(proposal.get("action_type", "")) != "NO_CHANGE"
+        and projected_lift < 0.35
+    )
+    checks["positive_expected_lift"] = positive_ev_gate
     if not sufficient_support:
         passed = False
         feedback = (
             f"Safety Policy abstained on low clean sample ({recent_clean} clean visits, "
             f"{projected_lift:+.2f}% projected lift < 2.0% threshold)."
+        )
+    elif not positive_ev_gate:
+        passed = False
+        feedback = (
+            f"Safety Policy abstained on weak observed-Ridge lift ({projected_lift:+.2f}% < +0.35% threshold)."
         )
 
     return VerificationResult(
@@ -205,8 +216,9 @@ def build_optimization_graph(
 
         excluded = set(state.get("excluded_arms") or [])
         sku_history = (state.get("observed_history") or {}).get(target["sku"])
+        sku_arms = (state.get("bandit_arms_by_sku") or {}).get(target["sku"]) or state["bandit_arms"]
         rec = score_and_select_arm(
-            arm_rows=state["bandit_arms"],
+            arm_rows=sku_arms,
             current_price_cents=current_price_cents,
             baseline_price_cents=baseline_price_cents,
             bot_ratio=bot_ratio,
@@ -214,6 +226,8 @@ def build_optimization_graph(
             segment=diagnosis["target_segment"],
             prior_elasticity=float(target["elasticity_prior"]),
             cost_cents=int(target.get("cost_cents", 300)),
+            min_price_cents=int(target.get("min_price_cents", 100)),
+            max_price_cents=int(target.get("max_price_cents", 100000)),
             observed_history=sku_history,
             excluded_arms=excluded,
             seed=int(state.get("seed", 42)) + int(state.get("revision_count", 0)),
@@ -287,6 +301,7 @@ def build_optimization_graph(
                 "projected_rpv_lift_pct": rec.expected_rpv_lift_pct,
                 "projected_net_payout_delta_cents": estimated_net_delta_cents,
                 "confidence": rec.confidence,
+                "elasticity_source": rec.elasticity_source,
             }
         )
 

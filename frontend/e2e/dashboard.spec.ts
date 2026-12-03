@@ -42,8 +42,9 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   await expect(page.getByText("Simulated A/B Outcome")).toBeVisible({ timeout: 20_000 });
   await expect(
     page.getByText(/Winner: (New Price|Original Price)|Inconclusive — not enough evidence/i)
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText("Closed-Loop Agent Recommendation")).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.screenshot({
     path: path.join(ARTIFACT_DIR, "runs_v2.png"),
     fullPage: true,

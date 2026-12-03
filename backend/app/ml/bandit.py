@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from sklearn.linear_model import Ridge
 
-from app.policy.rules import compute_arm_price_cents, compute_platform_fee_cents
+from app.policy.rules import compute_arm_price_cents, compute_platform_fee_cents, evaluate_price_policy
 from app.simulation.engine import (
     DEFAULT_PRODUCTS,
     SEGMENT_PROFILES,
@@ -113,14 +113,15 @@ def estimate_price_elasticity(
     observed_history: list[dict[str, Any]] | None = None,
     seed: int = 42,
     segment_sensitivity: float = 1.0,
+    current_price_cents: int | None = None,
 ) -> float:
-    """Fit a visit-weighted Scikit-learn Ridge log-log elasticity model from observed history."""
+    """Fit a locally-weighted Scikit-learn Ridge log-log elasticity model from observed history."""
     _ = seed  # Preserved for deterministic interface compatibility
     effective_prior = float(prior_elasticity) * float(segment_sensitivity)
-    clamped_prior = round(min(-0.4, max(-2.5, effective_prior)), 3)
+    clamped_prior = round(min(-0.4, max(-3.0, effective_prior)), 3)
     valid_points = _valid_observed_points(observed_history)
     distinct_prices = {int(h["offered_price_cents"]) for h in valid_points}
-    if len(distinct_prices) < 3:
+    if len(distinct_prices) < 2:
         return clamped_prior
 
     X = np.array(
@@ -138,12 +139,20 @@ def estimate_price_elasticity(
         ],
         dtype=float,
     )
-    weights = np.array([max(1.0, float(h["clean_visits"])) for h in valid_points], dtype=float)
+    ref_price = current_price_cents if (current_price_cents and current_price_cents > 0) else baseline_price_cents
+    curr_x = math.log(ref_price / max(1, baseline_price_cents))
+    weights = np.array(
+        [
+            math.exp(-3.5 * abs(x_row[0] - curr_x)) * max(1.0, float(h["clean_visits"]))
+            for x_row, h in zip(X, valid_points)
+        ],
+        dtype=float,
+    )
     y_centered = y - effective_prior * X[:, 0]
-    model = Ridge(alpha=0.05)
+    model = Ridge(alpha=0.08)
     model.fit(X, y_centered, sample_weight=weights / np.mean(weights))
     slope = effective_prior + float(model.coef_[0])
-    return round(min(-0.4, max(-2.5, slope)), 3)
+    return round(min(-0.4, max(-3.0, slope)), 3)
 
 
 def build_context_vector(
@@ -178,17 +187,19 @@ def score_and_select_arm(
     segment: str,
     prior_elasticity: float,
     cost_cents: int = 300,
+    min_price_cents: int | None = None,
+    max_price_cents: int | None = None,
     observed_history: list[dict[str, Any]] | None = None,
     excluded_arms: set[str] | None = None,
     seed: int = 42,
     alpha_ucb: float = 0.45,
 ) -> ArmRecommendation:
-    """Combine Scikit-learn elasticity + LinUCB + Thompson Sampling to select best arm."""
+    """Combine locally-weighted Scikit-learn elasticity + LinUCB + Thompson Sampling."""
     seg_info = SEGMENT_PROFILES.get(segment, SEGMENT_PROFILES["youtube_tech_learners"])
     valid_points = _valid_observed_points(observed_history)
     elasticity_source = (
         "observed_ridge_refit"
-        if len({int(h["offered_price_cents"]) for h in valid_points}) >= 3
+        if len({int(h["offered_price_cents"]) for h in valid_points}) >= 2
         else "catalog_prior"
     )
     estimated_elasticity = estimate_price_elasticity(
@@ -197,6 +208,7 @@ def score_and_select_arm(
         observed_history=observed_history,
         seed=seed,
         segment_sensitivity=seg_info["price_sensitivity"] if elasticity_source == "observed_ridge_refit" else 1.0,
+        current_price_cents=current_price_cents,
     )
     x = build_context_vector(
         current_price_cents=current_price_cents,
@@ -207,7 +219,9 @@ def score_and_select_arm(
         prior_elasticity=prior_elasticity,
     )
 
-    rng = random.Random(seed + sum(int(a.get("pulls", 0)) for a in arm_rows))
+    total_pulls = sum(int(a.get("pulls", 0)) for a in arm_rows)
+    decay = 1.0 / math.sqrt(1.0 + 0.35 * total_pulls)
+    rng = random.Random(seed + total_pulls)
     excluded = excluded_arms or set()
     candidates = [a for a in arm_rows if a["arm_id"] not in excluded] or arm_rows
 
@@ -227,18 +241,26 @@ def score_and_select_arm(
         a_mat, b_vec = _coerce_linucb_state(arm.get("linucb_a"), arm.get("linucb_b"))
         a_inv = np.linalg.inv(a_mat)
         theta = a_inv @ b_vec
-        ucb = float(theta @ x + alpha_ucb * math.sqrt(max(1e-6, float(x @ a_inv @ x))))
+        ucb = float(theta @ x + (alpha_ucb * decay) * math.sqrt(max(1e-6, float(x @ a_inv @ x))))
 
-        ts_sample = rng.betavariate(max(1.0, float(arm["alpha"])), max(1.0, float(arm["beta"])))
+        a_post = max(1.0, float(arm["alpha"]))
+        b_post = max(1.0, float(arm["beta"]))
+        ts_raw = rng.betavariate(a_post, b_post)
+        ts_mean = a_post / (a_post + b_post)
+        ts_sample = ts_mean + decay * (ts_raw - ts_mean)
 
         mult = float(arm["price_multiplier"])
         proposed_price_cents = compute_arm_price_cents(current_price_cents, mult)
         actual_mult = proposed_price_cents / max(1, current_price_cents)
         delta_pct = round(((proposed_price_cents - current_price_cents) / max(1, current_price_cents)) * 100.0, 2)
-        effective_elasticity = (
-            estimated_elasticity
-            if elasticity_source == "observed_ridge_refit"
-            else estimated_elasticity * seg_info["price_sensitivity"]
+        effective_elasticity = min(
+            -0.4,
+            max(
+                -3.0,
+                estimated_elasticity
+                if elasticity_source == "observed_ridge_refit"
+                else estimated_elasticity * seg_info["price_sensitivity"],
+            ),
         )
         expected_cvr_ratio = actual_mult ** effective_elasticity
         prop_unit_net = max(
@@ -251,11 +273,29 @@ def score_and_select_arm(
         predicted_net_ratio = (prop_unit_net / curr_unit_net) * expected_cvr_ratio
         expected_lift_pct = round((predicted_net_ratio - 1.0) * 100.0, 2)
 
-        combined_score = (
-            (0.45 * ucb)
-            + (0.35 * ts_sample)
-            + (0.20 * max(-0.2, min(0.4, expected_lift_pct / 50.0)))
-        )
+        pol_ok = evaluate_price_policy(
+            baseline_price_cents=baseline_price_cents,
+            current_price_cents=current_price_cents,
+            proposed_price_cents=proposed_price_cents,
+            cost_cents=cost_cents,
+            min_price_cents=min_price_cents if min_price_cents is not None else 1,
+            max_price_cents=max_price_cents if max_price_cents is not None else 10_000_000,
+        ).passed
+
+        if elasticity_source == "observed_ridge_refit":
+            combined_score = (
+                (0.30 * ucb)
+                + (0.20 * ts_sample)
+                + (0.50 * max(-0.35, min(0.50, expected_lift_pct / 12.0)))
+            )
+        else:
+            prior_damp = math.exp(-4.0 * abs(math.log(max(1, proposed_price_cents) / max(1, baseline_price_cents))))
+            combined_score = (
+                (0.50 * ucb)
+                + (0.35 * ts_sample)
+                + (0.15 * max(-0.35, min(0.50, (expected_lift_pct * prior_damp) / 50.0)))
+            )
+        score_for_pick = combined_score if pol_ok else (combined_score - 100.0)
         evaluated_candidates.append(
             {
                 "arm_id": arm["arm_id"],
@@ -270,8 +310,8 @@ def score_and_select_arm(
                 "selected": False,
             }
         )
-        if combined_score > best_combined_score:
-            best_combined_score = combined_score
+        if score_for_pick > best_combined_score:
+            best_combined_score = score_for_pick
             confidence = round(
                 min(0.95, max(0.58, 0.62 + 0.25 * ts_sample + min(0.1, arm["pulls"] * 0.02))),
                 2,

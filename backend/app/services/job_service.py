@@ -27,7 +27,13 @@ from app.db.models import (
 from app.llm.adapter import BudgetedLLMAdapter, LLMAdapter, get_llm_adapter
 from app.ml.bandit import build_context_vector, update_arm_posterior
 from app.policy.rules import compute_platform_fee_cents, evaluate_price_policy
-from app.services.demo_service import ensure_demo_session, snapshot_products
+from app.services.demo_service import (
+    ensure_demo_session,
+    ensure_per_sku_bandit_arms,
+    make_scoped_arm_id,
+    parse_scoped_arm_id,
+    snapshot_products,
+)
 from app.simulation.engine import DEFAULT_PRODUCTS, SEGMENT_PROFILES, run_ab_experiment
 
 logger = logging.getLogger(__name__)
@@ -142,11 +148,7 @@ def execute_optimization_job(
             .filter(StorefrontProduct.session_id == session_id_val)
             .all()
         )
-        bandit_arms = (
-            db.query(BanditArmState)
-            .filter(BanditArmState.session_id == session_id_val)
-            .all()
-        )
+        bandit_arms = ensure_per_sku_bandit_arms(db, session_id_val, products)
 
         product_dicts = [
             {
@@ -167,9 +169,13 @@ def execute_optimization_job(
             }
             for p in products
         ]
-        arm_dicts = [
-            {
-                "arm_id": a.arm_id,
+        bandit_arms_by_sku: dict[str, list[dict]] = {p.sku: [] for p in products}
+        arm_dicts = []
+        for a in bandit_arms:
+            sku_scope, base_arm_id = parse_scoped_arm_id(a.arm_id)
+            arm_entry = {
+                "arm_id": base_arm_id,
+                "scoped_arm_id": a.arm_id,
                 "label": a.label,
                 "action_type": a.action_type,
                 "price_multiplier": a.price_multiplier,
@@ -180,8 +186,12 @@ def execute_optimization_job(
                 "linucb_a": a.linucb_a,
                 "linucb_b": a.linucb_b,
             }
-            for a in bandit_arms
-        ]
+            if sku_scope and sku_scope in bandit_arms_by_sku:
+                bandit_arms_by_sku[sku_scope].append(arm_entry)
+            else:
+                arm_dicts.append(arm_entry)
+        if not arm_dicts and product_dicts:
+            arm_dicts = list(bandit_arms_by_sku.get(product_dicts[0]["sku"], []))
 
         observed_history: dict[str, list[dict]] = {}
         for p in products:
@@ -266,6 +276,7 @@ def execute_optimization_job(
             "products": product_dicts,
             "telemetry_snapshot": telemetry_val,
             "bandit_arms": arm_dicts,
+            "bandit_arms_by_sku": bandit_arms_by_sku,
             "observed_history": observed_history,
             "excluded_arms": [],
             "revision_count": 0,
@@ -534,7 +545,9 @@ def decide_on_proposal(
     demo_session.gross_cents += ab.treatment_gross_cents
     demo_session.platform_fee_cents = compute_platform_fee_cents(demo_session.gross_cents)
     demo_session.creator_net_cents = demo_session.gross_cents - demo_session.platform_fee_cents
-    demo_session.protected_hold_cents += ab.creator_net_payout_cents
+    demo_session.protected_hold_cents += compute_platform_fee_cents(
+        ab.creator_net_payout_cents, fee_bps=3500
+    )
 
     snapshot = snapshot_products(all_products)
     db.add(
@@ -579,14 +592,24 @@ def decide_on_proposal(
         )
     )
 
+    scoped_arm_id = make_scoped_arm_id(proposal.target_sku, proposal.arm_id)
     arm = (
         db.query(BanditArmState)
         .filter(
             BanditArmState.session_id == proposal.session_id,
-            BanditArmState.arm_id == proposal.arm_id,
+            BanditArmState.arm_id == scoped_arm_id,
         )
         .first()
     )
+    if arm is None:
+        arm = (
+            db.query(BanditArmState)
+            .filter(
+                BanditArmState.session_id == proposal.session_id,
+                BanditArmState.arm_id == proposal.arm_id,
+            )
+            .first()
+        )
     if arm is not None:
         seg_sens = SEGMENT_PROFILES.get(
             proposal.target_segment, SEGMENT_PROFILES["youtube_tech_learners"]
@@ -662,6 +685,10 @@ def decide_on_proposal(
             .first()
         )
         if existing_action is not None:
+            if existing_action.proposal_id != proposal.proposal_id:
+                raise VersionConflictError(
+                    "Idempotency key already used for a different proposal"
+                )
             existing_exp = (
                 db.query(ExperimentRun)
                 .filter(ExperimentRun.proposal_id == proposal.proposal_id)

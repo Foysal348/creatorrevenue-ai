@@ -1,4 +1,4 @@
-"""Tests for §10 / 02b #11-12 benchmark suite, zero oracle leakage, and identical hyperparameters."""
+"""Tests for reproducible E01..E06 benchmark suite, zero oracle leakage, and shared hyperparameters."""
 
 import json
 from pathlib import Path

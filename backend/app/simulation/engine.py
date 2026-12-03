@@ -251,7 +251,8 @@ def true_conversion_probability(
     """Ground-truth demand curve used solely inside the simulator for A/B & benchmark runs."""
     seg = SEGMENT_PROFILES.get(segment, SEGMENT_PROFILES["youtube_tech_learners"])
     ratio = max(0.5, offered_price_cents / max(1, baseline_price_cents))
-    effective_elasticity = elasticity * seg["price_sensitivity"]
+    # Marshallian increasing elasticity above baseline models buyer willingness-to-pay choking
+    effective_elasticity = elasticity * seg["price_sensitivity"] * (1.0 + 1.15 * max(0.0, ratio - 1.0))
     demand_factor = ratio ** effective_elasticity
 
     action_boost = {

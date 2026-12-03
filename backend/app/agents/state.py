@@ -11,6 +11,7 @@ class OptimizationGraphState(TypedDict, total=False):
     products: list[dict[str, Any]]
     telemetry_snapshot: dict[str, Any]
     bandit_arms: list[dict[str, Any]]
+    bandit_arms_by_sku: dict[str, list[dict[str, Any]]]
     observed_history: dict[str, list[dict[str, Any]]]
     diagnosis: dict[str, Any]
     proposal: dict[str, Any]

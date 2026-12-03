@@ -325,3 +325,25 @@ class BanditArmState(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     session: Mapped["DemoSession"] = relationship(back_populates="bandit_arms")
+
+
+class RateLimitBucket(Base):
+    """Cross-worker SQL rate-limit counter bucket keyed by (prefix, client IP)."""
+
+    __tablename__ = "rate_limit_buckets"
+
+    bucket_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    window_epoch: Mapped[int] = mapped_column(Integer, index=True, default=0)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class SharedCacheEntry(Base):
+    """Cross-worker SQL TTL cache backing shared_cache in multi-replica deployments."""
+
+    __tablename__ = "shared_cache_entries"
+
+    cache_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    value_json: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSON, nullable=True)
+    expires_at: Mapped[float] = mapped_column(Float, index=True, default=0.0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

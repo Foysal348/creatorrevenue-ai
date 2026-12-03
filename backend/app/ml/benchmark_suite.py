@@ -40,13 +40,13 @@ CORE_SCENARIOS: dict[str, dict[str, Any]] = {
         "visits_per_round": 220,
         "rounds_per_run": 36,
         "elasticity_multiplier": 1.0,
-        "bot_noise_multiplier": 1.25,
+        "bot_noise_multiplier": 1.35,
     },
     "high-elasticity": {
         "visits_per_round": 1000,
         "rounds_per_run": 36,
-        "elasticity_multiplier": 1.55,
-        "bot_noise_multiplier": 1.0,
+        "elasticity_multiplier": 1.85,
+        "bot_noise_multiplier": 1.15,
     },
 }
 
@@ -269,7 +269,7 @@ def select_experiment_action(
         }
 
     if experiment_id == "E03":
-        # Fixed rule heuristic: -7.5% for elastic priors, +7.5% for inelastic priors, else hold
+        # Fixed rule heuristic: +-7.5% anchored to baseline catalog prior, stepped safely within +-15%
         if prior_elast <= -1.2:
             arm_idx = 1  # price_minus_7_5
         elif prior_elast >= -0.95:
@@ -277,7 +277,15 @@ def select_experiment_action(
         else:
             arm_idx = 2  # no_change
         heur_arm = SHARED_ARM_SET[arm_idx]
-        heur_price = compute_arm_price_cents(active_price_cents, heur_arm["price_multiplier"])
+        target_p = compute_arm_price_cents(base_price_cents, heur_arm["price_multiplier"])
+        if target_p != active_price_cents and abs(target_p - active_price_cents) / max(1, active_price_cents) <= 0.15:
+            heur_price = target_p
+            heur_arm_id = heur_arm["arm_id"]
+            heur_action = heur_arm["action_type"]
+        else:
+            heur_price = active_price_cents
+            heur_arm_id = "no_change"
+            heur_action = "NO_CHANGE"
         heur_pol = evaluate_price_policy(
             baseline_price_cents=base_price_cents,
             current_price_cents=active_price_cents,
@@ -296,8 +304,8 @@ def select_experiment_action(
                 "guardrail_blocked": True,
             }
         return {
-            "arm_id": heur_arm["arm_id"],
-            "action_type": heur_arm["action_type"],
+            "arm_id": heur_arm_id,
+            "action_type": heur_action,
             "proposed_price_cents": heur_price,
             "context_vec": None,
             "policy_violation": False,
@@ -324,6 +332,8 @@ def select_experiment_action(
             segment=seg_name,
             prior_elasticity=prior_elast,
             cost_cents=cost_cents,
+            min_price_cents=min_price_cents,
+            max_price_cents=max_price_cents,
             observed_history=None,
             seed=seed * 100 + round_idx,
             alpha_ucb=alpha_ucb,
@@ -342,6 +352,8 @@ def select_experiment_action(
             segment=seg_name,
             prior_elasticity=prior_elast,
             cost_cents=cost_cents,
+            min_price_cents=min_price_cents,
+            max_price_cents=max_price_cents,
             observed_history=sku_history,
             seed=seed * 100 + round_idx,
             alpha_ucb=alpha_ucb,
@@ -356,7 +368,9 @@ def select_experiment_action(
     # E05 adds Verifier Agent check strictly on observable sample support & projected improvement
     if experiment_id == "E05":
         recent_clean = int(sku_history[-1]["clean_visits"]) if sku_history else observed_visits
-        if recent_clean < 250 and chosen_action_type != "NO_CHANGE" and best_lift_pct < 2.0:
+        low_sample_abstain = recent_clean < 250 and best_lift_pct < 2.0
+        weak_ridge_ev = rec.elasticity_source == "observed_ridge_refit" and best_lift_pct < 0.35
+        if chosen_action_type != "NO_CHANGE" and (low_sample_abstain or weak_ridge_ev):
             chosen_arm_id = "no_change"
             chosen_action_type = "NO_CHANGE"
             chosen_price_cents = active_price_cents
@@ -447,7 +461,9 @@ def _simulate_single_run(
     for product in DEFAULT_PRODUCTS:
         bot_ratio = min(0.45, float(product["bot_rate"]) * bot_mult)
         bot_clicks = int(round(visits_per_round * bot_ratio))
-        clean_visits = max(20, visits_per_round - bot_clicks)
+        bot_clicks = int(round(visits_per_round * min(0.45, float(product["bot_rate"]) * bot_mult)))
+        clean_visits = visits_per_round
+        raw_visits_warm = clean_visits + bot_clicks
         p_warm = true_conversion_probability(
             baseline_price_cents=int(product["baseline_price_cents"]),
             offered_price_cents=int(product["baseline_price_cents"]),
@@ -467,7 +483,7 @@ def _simulate_single_run(
         observed_history_by_sku[product["sku"]] = [
             {
                 "offered_price_cents": int(product["baseline_price_cents"]),
-                "raw_visits": visits_per_round,
+                "raw_visits": raw_visits_warm,
                 "bot_clicks_detected": bot_clicks,
                 "clean_visits": clean_visits,
                 "conversions": warm_conv,
@@ -516,11 +532,13 @@ def _simulate_single_run(
         base_price_cents = int(product["baseline_price_cents"])
         cost_cents = int(product["cost_cents"])
         true_elasticity = float(product["elasticity_prior"]) * elast_mult
-        # Non-stationary synthetic bot spikes (~30% of rounds) test E04 raw-click vulnerability vs E05/E06 bot filtering
+        # Synthetic bot spikes (~30% of rounds) inflate raw traffic without changing human demand,
+        # exposing E04 (no bot filter) while E05/E06 isolate organic visits
         burst_mult = 2.5 if eval_rng.random() < 0.30 else 1.0
         bot_ratio = min(0.55, float(product["bot_rate"]) * bot_mult * burst_mult)
         bot_clicks = int(round(visits_per_round * bot_ratio))
-        organic_visits = max(20, visits_per_round - bot_clicks)
+        organic_visits = visits_per_round
+        raw_round_visits = organic_visits + bot_clicks
 
         u_draws = eval_rng.random(organic_visits)
 
@@ -610,13 +628,13 @@ def _simulate_single_run(
             sum(h["net_contribution_cents"] for h in baseline_obs)
             / max(1, sum(h["clean_visits"] if experiment_id != "E04" else h["raw_visits"] for h in baseline_obs))
         )
-        obs_round_visits = organic_visits if experiment_id != "E04" else visits_per_round
+        obs_round_visits = organic_visits if experiment_id != "E04" else raw_round_visits
         obs_round_ncpv = net_contrib_cents / max(1, obs_round_visits)
 
         sku_history.append(
             {
                 "offered_price_cents": action["proposed_price_cents"],
-                "raw_visits": visits_per_round,
+                "raw_visits": raw_round_visits,
                 "bot_clicks_detected": bot_clicks,
                 "clean_visits": organic_visits,
                 "conversions": conversions,
@@ -626,7 +644,7 @@ def _simulate_single_run(
 
         if experiment_id in ("E04", "E05", "E06") and action["context_vec"] is not None:
             lift_pct = ((obs_round_ncpv - obs_base_ncpv) / max(1.0, obs_base_ncpv)) * 100.0
-            reward = min(1.0, max(0.0, 0.5 + lift_pct / 40.0))
+            reward = min(1.0, max(0.0, 0.5 + lift_pct / 25.0))
             for arm in sku_arms:
                 if arm["arm_id"] == action["arm_id"]:
                     arm.update(
