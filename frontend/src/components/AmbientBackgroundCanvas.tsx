@@ -48,17 +48,17 @@ export function AmbientBackgroundCanvas() {
     const initNodes = () => {
       nodes.length = 0;
       pulses.length = 0;
-      const targetCount = width < 640 ? 22 : width < 1024 ? 36 : 52;
+      const targetCount = width < 640 ? 38 : width < 1024 ? 65 : 95;
       for (let i = 0; i < targetCount; i++) {
         const swatch = NODE_PALETTE[i % NODE_PALETTE.length];
         const angle = (i * 2.39996) % (Math.PI * 2);
-        const speed = 0.18 + (i % 5) * 0.06;
+        const speed = 0.22 + (i % 5) * 0.07;
         nodes.push({
           x: Math.random() * width,
           y: Math.random() * height,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          r: 1.7 + (i % 3) * 0.55,
+          r: 6.8 + (i % 3) * 2.2,
           color: swatch.color,
           rgb: swatch.rgb,
           phase: Math.random() * Math.PI * 2,
@@ -123,8 +123,8 @@ export function AmbientBackgroundCanvas() {
       }
 
       // 2. Update particle positions with gentle cursor interaction
-      const linkDist = width < 640 ? 115 : 155;
-      const pointerDist = 190;
+      const linkDist = width < 640 ? 155 : 220;
+      const pointerDist = 240;
 
       if (animate) {
         for (const n of nodes) {
@@ -172,15 +172,15 @@ export function AmbientBackgroundCanvas() {
           const distSq = dx * dx + dy * dy;
           if (distSq < linkDist * linkDist) {
             const dist = Math.sqrt(distSq);
-            const alpha = (1 - dist / linkDist) * 0.2;
+            const alpha = (1 - dist / linkDist) * 0.28;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
             ctx.strokeStyle = `rgba(${a.rgb}, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 3;
             ctx.stroke();
 
-            if (animate && candidateEdges.length < 18 && dist > 45) {
+            if (animate && candidateEdges.length < 28 && dist > 55) {
               candidateEdges.push([i, j]);
             }
           }
@@ -193,26 +193,26 @@ export function AmbientBackgroundCanvas() {
           const pDistSq = pdx * pdx + pdy * pdy;
           if (pDistSq < pointerDist * pointerDist) {
             const pDist = Math.sqrt(pDistSq);
-            const pAlpha = (1 - pDist / pointerDist) * 0.28;
+            const pAlpha = (1 - pDist / pointerDist) * 0.36;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(pointer.x, pointer.y);
             ctx.strokeStyle = `rgba(${a.rgb}, ${pAlpha.toFixed(3)})`;
-            ctx.lineWidth = 1.1;
+            ctx.lineWidth = 3.3;
             ctx.stroke();
           }
         }
       }
 
       // Spawn glowing micro-packets along connected edges
-      if (animate && frameCount % 38 === 0 && pulses.length < 8 && candidateEdges.length > 0) {
+      if (animate && frameCount % 24 === 0 && pulses.length < 14 && candidateEdges.length > 0) {
         const [fromIdx, toIdx] =
           candidateEdges[Math.floor(Math.random() * candidateEdges.length)];
         pulses.push({
           fromIdx,
           toIdx,
           t: 0,
-          speed: 0.014 + Math.random() * 0.012,
+          speed: 0.015 + Math.random() * 0.012,
           color: nodes[fromIdx].color,
         });
       }
@@ -230,9 +230,9 @@ export function AmbientBackgroundCanvas() {
         const py = a.y + (b.y - a.y) * pulse.t;
 
         ctx.beginPath();
-        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+        ctx.arc(px, py, 5.2, 0, Math.PI * 2);
         ctx.fillStyle = pulse.color;
-        ctx.globalAlpha = Math.sin(pulse.t * Math.PI) * 0.75;
+        ctx.globalAlpha = Math.sin(pulse.t * Math.PI) * 0.85;
         ctx.fill();
         ctx.globalAlpha = 1;
 
@@ -249,14 +249,14 @@ export function AmbientBackgroundCanvas() {
         const breathe = 0.55 + 0.35 * Math.sin(time * 1.4 + n.phase);
         // Subtle outer halo
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r * 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${n.rgb}, ${(breathe * 0.14).toFixed(3)})`;
+        ctx.arc(n.x, n.y, n.r * 1.9, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${n.rgb}, ${(breathe * 0.16).toFixed(3)})`;
         ctx.fill();
 
         // Crisp core dot
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${n.rgb}, ${(0.35 + breathe * 0.35).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${n.rgb}, ${(0.42 + breathe * 0.36).toFixed(3)})`;
         ctx.fill();
       }
     };
