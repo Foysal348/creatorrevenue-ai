@@ -58,7 +58,7 @@ export function AmbientBackgroundCanvas() {
           y: Math.random() * height,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          r: 6.8 + (i % 3) * 2.2,
+          r: 3.4 + (i % 3) * 1.1,
           color: swatch.color,
           rgb: swatch.rgb,
           phase: Math.random() * Math.PI * 2,
@@ -230,7 +230,7 @@ export function AmbientBackgroundCanvas() {
         const py = a.y + (b.y - a.y) * pulse.t;
 
         ctx.beginPath();
-        ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+        ctx.arc(px, py, 3.0, 0, Math.PI * 2);
         ctx.fillStyle = pulse.color;
         ctx.globalAlpha = Math.sin(pulse.t * Math.PI) * 0.85;
         ctx.fill();
