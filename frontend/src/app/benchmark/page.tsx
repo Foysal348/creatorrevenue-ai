@@ -121,17 +121,11 @@ export default function BenchmarkPage() {
 
   const splitAgg = artifact.aggregates[split];
   const e01Metrics = scenario === "all" ? splitAgg.E01 : splitAgg.E01.by_scenario[scenario];
-  const e04Metrics = scenario === "all" ? splitAgg.E04 : splitAgg.E04.by_scenario[scenario];
   const e05Metrics = scenario === "all" ? splitAgg.E05 : splitAgg.E05.by_scenario[scenario];
 
   const liftPctVsStatic =
     e01Metrics.mean_ncpv_cents > 0
       ? ((e05Metrics.mean_ncpv_cents - e01Metrics.mean_ncpv_cents) / e01Metrics.mean_ncpv_cents) *
-        100
-      : 0;
-  const e04LiftPct =
-    e01Metrics.mean_ncpv_cents > 0
-      ? ((e04Metrics.mean_ncpv_cents - e01Metrics.mean_ncpv_cents) / e01Metrics.mean_ncpv_cents) *
         100
       : 0;
 
@@ -297,16 +291,18 @@ export default function BenchmarkPage() {
             <Badge variant="emerald">Key Finding · Computed from Artifact</Badge>
           </div>
           <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug">
-            Outperforms static &amp; random baselines ({liftPctVsStatic >= 0 ? "+" : ""}
-            {liftPctVsStatic.toFixed(1)}% vs {e04LiftPct >= 0 ? "+" : ""}
-            {e04LiftPct.toFixed(1)}% bandit-only), while cutting risky changes by {riskyReductionPct}% in low-data regimes
+            Beats static ({liftPctVsStatic >= 0 ? "+" : ""}
+            {liftPctVsStatic.toFixed(1)}%) &amp; random baselines with 0 violations while cutting low-data risky changes by {riskyReductionPct}%
           </h2>
+          <p className="text-xs text-slate-600">
+            Paired 95% bootstrap CIs show E05 vs E04 net contribution overlap in stationary traffic; E05&apos;s primary empirical gain is cutting noisy low-data churn (-{changeReductionPct}%) and risky price changes (-{riskyReductionPct}%).
+          </p>
           <div className="grid gap-3 sm:grid-cols-3 text-xs tabular-nums">
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <span className="text-slate-500 block">E05 Net profit per visitor Lift</span>
               <span className="text-base font-bold text-[#009E73]">
                 {e05Metrics.mean_delta_vs_e01_cents >= 0 ? "+" : ""}
-                {e05Metrics.mean_delta_vs_e01_cents.toFixed(2)}c ({liftPctVsStatic >= 0 ? "+" : ""}
+                {e05Metrics.mean_delta_vs_e01_cents.toFixed(2)}¢ ({liftPctVsStatic >= 0 ? "+" : ""}
                 {liftPctVsStatic.toFixed(1)}%)
               </span>
             </div>
@@ -445,12 +441,12 @@ export default function BenchmarkPage() {
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="shortName" fontSize={10} stroke="#475569" interval={0} height={34} />
-                  <YAxis fontSize={11} stroke="#475569" tickFormatter={(val: number) => `${val}c`} />
+                  <YAxis fontSize={11} stroke="#475569" tickFormatter={(val: number) => `${val}¢`} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <ReferenceLine y={0} stroke="#0f172a" strokeDasharray="3 3" />
                   <Bar
                     dataKey="meanDelta"
-                    name="Δ Net profit/visit (c)"
+                    name="Δ Net profit/visit (¢)"
                     radius={[6, 6, 0, 0]}
                     isAnimationActive={false}
                   >
@@ -481,7 +477,7 @@ export default function BenchmarkPage() {
               Low-Data Volatility &amp; Risky-Change Reduction
             </CardTitle>
             <CardDescription>
-              Mean price changes and risky counterfactual changes per 36-round run in noisy low-data traffic (lower is safer)
+              Mean price changes and risky counterfactual changes per {rawCurve.length || 36}-round run in noisy low-data traffic (lower is safer)
             </CardDescription>
           </div>
         </CardHeader>

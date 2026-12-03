@@ -1,4 +1,4 @@
-"""LangGraph StateGraph orchestrating Audience -> Pricing -> Verifier (with §06 policy gate)."""
+"""LangGraph StateGraph orchestrating Audience -> Pricing -> Verifier (with Safety Policy gate)."""
 
 from __future__ import annotations
 

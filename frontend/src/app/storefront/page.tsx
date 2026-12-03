@@ -218,7 +218,7 @@ export default function StorefrontPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-slate-700">
-                <span className="h-2 w-2 rounded-full bg-[#009E73] ring-1 ring-slate-900" />
+                <span className="h-2.5 w-2.5 rounded-full bg-white ring-2 ring-slate-900" />
                 Applied Change
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-slate-700">

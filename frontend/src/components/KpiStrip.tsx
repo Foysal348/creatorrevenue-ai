@@ -31,7 +31,7 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
       barColor: "bg-[#0072B2]",
     },
     {
-      label: "Net Profit per Visitor",
+      label: "Creator Payout per Visitor",
       value: `${formatCents(kpis.net_rpv_cents)}/visit`,
       sub: `${formatPercent(kpis.organic_conversion_rate_pct)} conversion (${kpis.total_conversions} sales)`,
       icon: TrendingUp,
@@ -66,7 +66,7 @@ export function KpiStrip({ state }: { state: DemoStateResponse }) {
               <div className="text-xl font-bold tracking-tight text-slate-900 tabular-nums">
                 {item.value}
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                 <div
                   className={`h-full rounded-full ${item.barColor} transition-all duration-500`}
                   style={{ width: `${Math.max(4, Math.min(100, item.barPct))}%` }}

@@ -160,7 +160,10 @@ def ensure_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSes
 def reset_demo_session(db: Session, session_id: str, seed: int = 42) -> DemoSession:
     """Reset only the specified demo session without affecting other judges/users."""
     sid = sanitize_session_id(session_id)
-    existing = db.get(DemoSession, sid)
+    query = db.query(DemoSession).filter(DemoSession.session_id == sid)
+    if db.bind is not None and db.bind.dialect.name != "sqlite":
+        query = query.with_for_update()
+    existing = query.first()
     if existing is not None:
         db.delete(existing)
         db.commit()

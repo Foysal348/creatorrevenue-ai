@@ -70,6 +70,7 @@ class ArmRecommendation:
     confidence: float
     elasticity_source: str = "catalog_prior"
     candidates: list[dict[str, Any]] = field(default_factory=list)
+    context_vec: list[float] = field(default_factory=list)
 
 
 def initial_linucb_matrices() -> tuple[list[list[float]], list[float]]:
@@ -111,10 +112,12 @@ def estimate_price_elasticity(
     prior_elasticity: float,
     observed_history: list[dict[str, Any]] | None = None,
     seed: int = 42,
+    segment_sensitivity: float = 1.0,
 ) -> float:
     """Fit a visit-weighted Scikit-learn Ridge log-log elasticity model from observed history."""
     _ = seed  # Preserved for deterministic interface compatibility
-    clamped_prior = round(min(-0.4, max(-2.5, float(prior_elasticity))), 3)
+    effective_prior = float(prior_elasticity) * float(segment_sensitivity)
+    clamped_prior = round(min(-0.4, max(-2.5, effective_prior)), 3)
     valid_points = _valid_observed_points(observed_history)
     distinct_prices = {int(h["offered_price_cents"]) for h in valid_points}
     if len(distinct_prices) < 3:
@@ -136,10 +139,10 @@ def estimate_price_elasticity(
         dtype=float,
     )
     weights = np.array([max(1.0, float(h["clean_visits"])) for h in valid_points], dtype=float)
-    y_centered = y - float(prior_elasticity) * X[:, 0]
+    y_centered = y - effective_prior * X[:, 0]
     model = Ridge(alpha=0.05)
     model.fit(X, y_centered, sample_weight=weights / np.mean(weights))
-    slope = float(prior_elasticity) + float(model.coef_[0])
+    slope = effective_prior + float(model.coef_[0])
     return round(min(-0.4, max(-2.5, slope)), 3)
 
 
@@ -193,6 +196,7 @@ def score_and_select_arm(
         prior_elasticity,
         observed_history=observed_history,
         seed=seed,
+        segment_sensitivity=seg_info["price_sensitivity"] if elasticity_source == "observed_ridge_refit" else 1.0,
     )
     x = build_context_vector(
         current_price_cents=current_price_cents,
@@ -231,7 +235,12 @@ def score_and_select_arm(
         proposed_price_cents = compute_arm_price_cents(current_price_cents, mult)
         actual_mult = proposed_price_cents / max(1, current_price_cents)
         delta_pct = round(((proposed_price_cents - current_price_cents) / max(1, current_price_cents)) * 100.0, 2)
-        expected_cvr_ratio = actual_mult ** (estimated_elasticity * seg_info["price_sensitivity"])
+        effective_elasticity = (
+            estimated_elasticity
+            if elasticity_source == "observed_ridge_refit"
+            else estimated_elasticity * seg_info["price_sensitivity"]
+        )
+        expected_cvr_ratio = actual_mult ** effective_elasticity
         prop_unit_net = max(
             0,
             proposed_price_cents
@@ -286,6 +295,7 @@ def score_and_select_arm(
     for item in sorted_candidates:
         item["selected"] = item["arm_id"] == best_rec.arm_id
     best_rec.candidates = sorted_candidates
+    best_rec.context_vec = x.tolist()
     return best_rec
 
 
@@ -365,7 +375,12 @@ def run_reproducible_benchmark(rounds: int = 30, seed: int = 42) -> dict[str, An
         )
         static_conv = sum(1 for _ in range(visitors_per_round) if rng.random() < p_static)
         static_gross = static_conv * baseline_price_cents
-        static_net = static_gross - compute_platform_fee_cents(static_gross)
+        static_net = (
+            static_gross
+            - compute_platform_fee_cents(static_gross)
+            - compute_platform_fee_cents(static_gross, fee_bps=200)
+            - static_conv * int(product["cost_cents"])
+        )
 
         heur_price_cents = compute_arm_price_cents(baseline_price_cents, 0.925)
         p_heur = true_conversion_probability(
@@ -379,7 +394,12 @@ def run_reproducible_benchmark(rounds: int = 30, seed: int = 42) -> dict[str, An
         )
         heur_conv = sum(1 for _ in range(visitors_per_round) if rng.random() < p_heur)
         heur_gross = heur_conv * heur_price_cents
-        heur_net = heur_gross - compute_platform_fee_cents(heur_gross)
+        heur_net = (
+            heur_gross
+            - compute_platform_fee_cents(heur_gross)
+            - compute_platform_fee_cents(heur_gross, fee_bps=200)
+            - heur_conv * int(product["cost_cents"])
+        )
 
         rec = score_and_select_arm(
             arm_rows=bandit_arms,
@@ -403,7 +423,12 @@ def run_reproducible_benchmark(rounds: int = 30, seed: int = 42) -> dict[str, An
         )
         bandit_conv = sum(1 for _ in range(visitors_per_round) if rng.random() < p_bandit)
         bandit_gross = bandit_conv * rec.proposed_price_cents
-        bandit_net = bandit_gross - compute_platform_fee_cents(bandit_gross)
+        bandit_net = (
+            bandit_gross
+            - compute_platform_fee_cents(bandit_gross)
+            - compute_platform_fee_cents(bandit_gross, fee_bps=200)
+            - bandit_conv * int(product["cost_cents"])
+        )
 
         rpv_lift_vs_static = ((bandit_net - static_net) / max(1, static_net)) * 100.0
         reward = min(1.0, max(0.0, 0.5 + rpv_lift_vs_static / 40.0))

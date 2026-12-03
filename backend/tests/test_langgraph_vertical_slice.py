@@ -6,7 +6,7 @@ from app.simulation.engine import generate_initial_storefront
 
 
 def test_verifier_guardrail_triggers_revision_loop():
-    """Force an unsafe +50% arm so §06 policy rejects and loops back to Pricing."""
+    """Force an unsafe +50% arm so Safety Policy rejects and loops back to Pricing."""
     sim = generate_initial_storefront(seed=42)
     arms = []
     for arm in DEFAULT_BANDIT_ARMS:

@@ -1,4 +1,4 @@
-"""Integer-cent deterministic policy gate enforcing §06 and 02b #8 bounds."""
+"""Integer-cent deterministic Safety Policy gate enforcing bounded price & margin bounds."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def compute_arm_price_cents(current_price_cents: int, multiplier: str | float | 
 
 @dataclass
 class PolicyEvaluation:
-    """Result of deterministic §06 policy check."""
+    """Result of deterministic Safety Policy check."""
 
     passed: bool
     checks: dict[str, bool]

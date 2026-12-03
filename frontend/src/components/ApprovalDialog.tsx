@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Check, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -35,8 +35,11 @@ export function ApprovalDialog({
   onClose,
   onConfirm,
 }: ApprovalDialogProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    panelRef.current?.focus();
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key === "Escape" && !submitting) {
         onClose();
@@ -71,7 +74,9 @@ export function ApprovalDialog({
       }}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none"
         onClick={(ev) => ev.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

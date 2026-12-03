@@ -672,10 +672,8 @@ export default function RunsPage() {
             ) : (
               (() => {
                 const isSig = latestExperiment.p_value < 0.05;
-                const treatmentWon =
-                  isSig && latestExperiment.treatment_gross_cents > latestExperiment.control_gross_cents;
-                const controlWon =
-                  isSig && latestExperiment.control_gross_cents > latestExperiment.treatment_gross_cents;
+                const treatmentWon = latestExperiment.winner === "treatment";
+                const controlWon = latestExperiment.winner === "control";
                 const outcomeLabel = treatmentWon
                   ? "Winner: New Price"
                   : controlWon
@@ -780,9 +778,8 @@ export default function RunsPage() {
 
                     {(() => {
                       const belowControl =
-                        latestExperiment.treatment_gross_cents <=
-                          latestExperiment.control_gross_cents ||
-                        (latestExperiment.p_value >= 0.05 && latestExperiment.rpv_lift_pct <= 0);
+                        latestExperiment.winner === "control" ||
+                        latestExperiment.rpv_lift_pct <= 0;
 
                       const expAction =
                         demoState?.actions.find(
@@ -844,7 +841,7 @@ export default function RunsPage() {
                               </Button>
                             )}
                           </div>
-                          {!belowControl && (
+                          {!alreadyRolledBack && !belowControl && (
                             <p className="text-[11px] text-emerald-900">
                               {isSig
                                 ? "Statistically clear lift confirmed; pricing posterior reinforced."

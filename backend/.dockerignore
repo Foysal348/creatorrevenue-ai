@@ -3,7 +3,7 @@
 !.env.example
 .venv
 venv
-*.db
+*.db*
 *.sqlite
 *.sqlite3
 __pycache__

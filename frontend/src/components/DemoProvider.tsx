@@ -29,7 +29,11 @@ function getOrCreateSessionId(): string {
   if (existing) {
     return existing;
   }
-  const generated = `demo_${Math.random().toString(36).slice(2, 10)}`;
+  const suffix =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+      : Math.random().toString(36).slice(2, 10);
+  const generated = `demo_${suffix}`;
   window.localStorage.setItem(SESSION_STORAGE_KEY, generated);
   return generated;
 }

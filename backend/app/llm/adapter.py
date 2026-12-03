@@ -8,8 +8,9 @@ import hashlib
 import json
 import logging
 import random
+import threading
 import time
-from typing import Callable, Type, TypeVar
+from typing import Any, Callable, Type, TypeVar
 
 from pydantic import BaseModel
 
@@ -18,6 +19,9 @@ from app.core.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
+
+_GENAI_CLIENT_CACHE: dict[tuple[str, int], Any] = {}
+_GENAI_CLIENT_LOCK = threading.Lock()
 
 
 @dataclass
@@ -108,14 +112,23 @@ class GeminiLLMAdapter(LLMAdapter):
             return self._client_factory(self.api_key)
         if self._cached_client is not None:
             return self._cached_client
-        from google import genai
-        from google.genai import types
+        timeout_ms = max(1000, int(self.timeout_seconds) * 1000)
+        cache_key = (self.api_key, timeout_ms)
+        with _GENAI_CLIENT_LOCK:
+            cached = _GENAI_CLIENT_CACHE.get(cache_key)
+            if cached is not None:
+                self._cached_client = cached
+                return cached
+            from google import genai
+            from google.genai import types
 
-        self._cached_client = genai.Client(
-            api_key=self.api_key,
-            http_options=types.HttpOptions(timeout=max(1000, int(self.timeout_seconds) * 1000)),
-        )
-        return self._cached_client
+            client = genai.Client(
+                api_key=self.api_key,
+                http_options=types.HttpOptions(timeout=timeout_ms),
+            )
+            _GENAI_CLIENT_CACHE[cache_key] = client
+            self._cached_client = client
+            return client
 
     def _invoke_model(self, model_name: str, prompt: str, schema_model: Type[T]) -> T:
         from google.genai import types
@@ -195,6 +208,17 @@ class GeminiLLMAdapter(LLMAdapter):
                             if candidate not in models_to_try:
                                 models_to_try.append(candidate)
                         break
+                    if idx >= 1 and (
+                        "429" in err_text
+                        or "503" in err_text
+                        or "UNAVAILABLE" in err_text
+                        or "RESOURCE_EXHAUSTED" in err_text
+                    ):
+                        if (
+                            "gemini-3.6-flash" in self.DEPRECATED_MODEL_FALLBACKS
+                            and "gemini-3.6-flash" not in models_to_try
+                        ):
+                            models_to_try.append("gemini-3.6-flash")
                     if attempt + 1 < attempts and self.backoff_seconds > 0:
                         time.sleep(self.backoff_seconds * random.uniform(0.6, 1.4))
             idx += 1

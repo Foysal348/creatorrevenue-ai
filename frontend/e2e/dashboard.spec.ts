@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import path from "path";
 
 const ARTIFACT_DIR =
-  "C:\\Users\\hp\\.gemini\\antigravity\\brain\\a6fa2093-bd14-40f6-8d73-51feb36d1336";
+  process.env.PLAYWRIGHT_ARTIFACT_DIR || path.resolve(__dirname, "..", "test-results");
 
 test("Full visual-first judge journey, 390px mobile check, and screenshots", async ({ page }) => {
   test.setTimeout(180_000);
@@ -17,6 +17,10 @@ test("Full visual-first judge journey, 390px mobile check, and screenshots", asy
   });
   await expect(page.getByText("Bot vs Organic Traffic")).toBeVisible();
   await expect(page.getByText("Net Profit per Round")).toBeVisible();
+  await page.screenshot({
+    path: path.join(ARTIFACT_DIR, "overview_v2.png"),
+    fullPage: true,
+  });
 
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
 

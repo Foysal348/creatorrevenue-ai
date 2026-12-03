@@ -1,4 +1,4 @@
-"""Tests for integer-cent DB schema and §06 / 02b #8 deterministic policy enforcement."""
+"""Tests for integer-cent DB schema and deterministic Safety Policy enforcement."""
 
 from sqlalchemy import Integer
 

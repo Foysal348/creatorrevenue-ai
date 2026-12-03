@@ -191,3 +191,33 @@ def test_apply_policy_violation_returns_422_and_writes_audit_event(test_client):
         assert len(events) == 1
     finally:
         db.close()
+
+
+def test_active_session_job_cap_and_benchmark_semaphore_return_429(test_client, monkeypatch):
+    from app.api import routes as routes_mod
+    from app.db.models import OptimizationJob
+
+    client, TestingSessionLocal = test_client
+    sid = "job_cap_429"
+    client.get(f"/api/v1/demo/state?session_id={sid}")
+
+    db = TestingSessionLocal()
+    try:
+        db.add(OptimizationJob(session_id=sid, status="running", current_step="audience_agent"))
+        db.commit()
+    finally:
+        db.close()
+
+    resp = client.post("/api/v1/cycles/run", json={"session_id": sid})
+    assert resp.status_code == 429
+
+    class _BusySemaphore:
+        def acquire(self, blocking: bool = False) -> bool:
+            return False
+
+        def release(self) -> None:
+            pass
+
+    monkeypatch.setattr(routes_mod, "_BENCHMARK_RUN_SEM", _BusySemaphore())
+    bench_resp = client.post("/api/v1/benchmarks/run", json={"rounds": 10, "seed": 99999})
+    assert bench_resp.status_code == 429

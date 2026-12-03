@@ -1,10 +1,9 @@
-"""CORE §10 / 02b #11-12 Reproducible Benchmark Suite with strict zero-oracle-leakage guard."""
+"""Reproducible E01..E06 Benchmark Suite with strict zero-oracle-leakage guard."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
 import platform
 import random
@@ -16,9 +15,8 @@ import numpy as np
 
 from app.ml.bandit import (
     DEFAULT_BANDIT_ARMS,
-    build_context_vector,
-    estimate_price_elasticity,
     initial_linucb_matrices,
+    score_and_select_arm,
     update_arm_posterior,
 )
 from app.policy.rules import (
@@ -317,62 +315,43 @@ def select_experiment_action(
         observed_visits = max(1, total_raw_visits)
         observed_bot_ratio = 0.0
         observed_cvr = total_conversions / observed_visits
-        elasticity_est = prior_elast
+        rec = score_and_select_arm(
+            arm_rows=bandit_arms,
+            current_price_cents=active_price_cents,
+            baseline_price_cents=base_price_cents,
+            bot_ratio=observed_bot_ratio,
+            organic_cvr=observed_cvr,
+            segment=seg_name,
+            prior_elasticity=prior_elast,
+            cost_cents=cost_cents,
+            observed_history=None,
+            seed=seed * 100 + round_idx,
+            alpha_ucb=alpha_ucb,
+        )
     else:
         # E05 & E06: Audience bot filter ON + production observed-history Ridge refit ON
         observed_visits = max(1, total_raw_visits - total_bots)
         observed_bot_ratio = total_bots / max(1, total_raw_visits)
         observed_cvr = total_conversions / observed_visits
-        elasticity_est = estimate_price_elasticity(
+        rec = score_and_select_arm(
+            arm_rows=bandit_arms,
+            current_price_cents=active_price_cents,
             baseline_price_cents=base_price_cents,
+            bot_ratio=observed_bot_ratio,
+            organic_cvr=observed_cvr,
+            segment=seg_name,
             prior_elasticity=prior_elast,
+            cost_cents=cost_cents,
             observed_history=sku_history,
+            seed=seed * 100 + round_idx,
+            alpha_ucb=alpha_ucb,
         )
 
-    x = build_context_vector(
-        current_price_cents=active_price_cents,
-        baseline_price_cents=base_price_cents,
-        bot_ratio=observed_bot_ratio,
-        organic_cvr=observed_cvr,
-        segment_sensitivity=seg_sens,
-        prior_elasticity=prior_elast,
-    )
-
-    curr_unit_net = max(1, _unit_net_cents(active_price_cents, cost_cents))
-    best_arm = None
-    best_score = -1e12
-    best_lift_pct = 0.0
-    best_price_cents = active_price_cents
-
-    for arm in bandit_arms:
-        a_mat = np.array(arm["linucb_a"], dtype=float)
-        b_vec = np.array(arm["linucb_b"], dtype=float)
-        a_inv = np.linalg.inv(a_mat)
-        theta = a_inv @ b_vec
-        ucb = float(theta @ x + alpha_ucb * math.sqrt(max(1e-6, float(x @ a_inv @ x))))
-        ts_sample = rng.betavariate(max(1.0, float(arm["alpha"])), max(1.0, float(arm["beta"])))
-
-        proposed_price_cents = compute_arm_price_cents(active_price_cents, arm["price_multiplier"])
-        actual_mult = proposed_price_cents / max(1, active_price_cents)
-        expected_cvr_ratio = actual_mult ** (elasticity_est * seg_sens)
-        prop_unit_net = max(0, _unit_net_cents(proposed_price_cents, cost_cents))
-        expected_lift_pct = (((prop_unit_net / curr_unit_net) * expected_cvr_ratio) - 1.0) * 100.0
-
-        combined = (
-            (0.45 * ucb)
-            + (0.35 * ts_sample)
-            + (0.20 * max(-0.2, min(0.4, expected_lift_pct / 50.0)))
-        )
-        if combined > best_score:
-            best_score = combined
-            best_arm = arm
-            best_lift_pct = expected_lift_pct
-            best_price_cents = proposed_price_cents
-
-    assert best_arm is not None
-    chosen_arm_id = best_arm["arm_id"]
-    chosen_action_type = best_arm["action_type"]
-    chosen_price_cents = best_price_cents
+    chosen_arm_id = rec.arm_id
+    chosen_action_type = rec.action_type
+    chosen_price_cents = rec.proposed_price_cents
+    best_lift_pct = rec.expected_rpv_lift_pct
+    x = np.asarray(rec.context_vec, dtype=float)
 
     # E05 adds Verifier Agent check strictly on observable sample support & projected improvement
     if experiment_id == "E05":
@@ -502,6 +481,7 @@ def _simulate_single_run(
     total_net_contrib_cents = 0
     total_oracle_contrib_cents = 0
     policy_violations = 0
+    guardrail_blocked_count = 0
     price_changes_count = 0
     abs_price_change_pcts: list[float] = []
     risky_changes_count = 0
@@ -528,6 +508,8 @@ def _simulate_single_run(
         )
         if action["policy_violation"]:
             policy_violations += 1
+        if action.get("guardrail_blocked"):
+            guardrail_blocked_count += 1
 
         # Hidden simulator generates outcomes (never visible to optimizer)
         segment = product["top_segment"]
@@ -690,6 +672,7 @@ def _simulate_single_run(
         "net_contribution_per_visitor_cents": ncpv_cents,
         "cumulative_regret_cents": regret_cents,
         "applied_policy_violation_rate": violation_rate,
+        "guardrail_blocked_rate": round(guardrail_blocked_count / max(1, rounds), 4),
         "price_changes_count": price_changes_count,
         "mean_abs_price_change_pct": mean_abs_price_change_pct,
         "risky_changes_count": risky_changes_count,
@@ -709,7 +692,7 @@ def run_core_benchmark_suite(
     rounds_override: int | None = None,
     output_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute §10 / 02b #11-12 CORE benchmarks and optionally write JSON artifact."""
+    """Execute reproducible E01..E06 benchmarks and optionally write JSON artifact."""
     dev = list(dev_seeds if dev_seeds is not None else DEV_SEEDS)
     held_out = list(held_out_seeds if held_out_seeds is not None else HELD_OUT_SEEDS)
 
@@ -820,6 +803,9 @@ def run_core_benchmark_suite(
                     "applied_policy_violation_rate": max(
                         r["applied_policy_violation_rate"] for r in sc_rows
                     ),
+                    "mean_guardrail_blocked_rate": round(
+                        float(np.mean([r["guardrail_blocked_rate"] for r in sc_rows])), 4
+                    ),
                     "mean_price_changes_per_run": round(
                         float(np.mean([r["price_changes_count"] for r in sc_rows])), 4
                     ),
@@ -881,6 +867,9 @@ def run_core_benchmark_suite(
                 ),
                 "applied_policy_violation_rate": max(
                     r["applied_policy_violation_rate"] for r in rows
+                ),
+                "mean_guardrail_blocked_rate": round(
+                    float(np.mean([r["guardrail_blocked_rate"] for r in rows])), 4
                 ),
                 "mean_price_changes_per_run": round(
                     float(np.mean([r["price_changes_count"] for r in rows])), 4

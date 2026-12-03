@@ -1,6 +1,7 @@
 """Sliding-window per-client rate limiter middleware."""
 
 from collections import defaultdict, deque
+import hmac
 from threading import Lock
 import time
 from typing import Callable
@@ -8,6 +9,8 @@ from typing import Callable
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.core.config import get_settings
 
 
 class SlidingWindowRateLimiter:
@@ -63,10 +66,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.health_limiter = SlidingWindowRateLimiter(max_requests=180, window_seconds=60, max_keys=2000)
 
     def _resolve_client_ip(self, request: Request) -> str:
-        # Prefer trusted proxy header from Vercel BFF; ignore spoofable leftmost X-Forwarded-For
-        trusted_ip = request.headers.get("x-real-client-ip")
-        if trusted_ip and trusted_ip.strip() and trusted_ip.strip().lower() != "unknown":
-            return trusted_ip.strip()
+        # Trust x-real-client-ip only when gateway secret is unconfigured (dev/tests) or matches
+        expected_secret = get_settings().gateway_secret
+        provided_secret = request.headers.get("x-gateway-secret") or ""
+        trusted_caller = (not expected_secret) or hmac.compare_digest(provided_secret, expected_secret)
+        if trusted_caller:
+            trusted_ip = request.headers.get("x-real-client-ip")
+            if trusted_ip and trusted_ip.strip() and trusted_ip.strip().lower() != "unknown":
+                return trusted_ip.strip()
         return request.client.host if request.client else "unknown"
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:

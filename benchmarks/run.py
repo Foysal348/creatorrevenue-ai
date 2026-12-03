@@ -1,4 +1,4 @@
-"""CLI runner generating §10 / 02b #11-12 SIMULATION benchmark artifact."""
+"""CLI runner generating the reproducible E01..E06 SIMULATION benchmark artifact."""
 
 from pathlib import Path
 import shutil
@@ -21,7 +21,7 @@ def main() -> None:
     held = artifact["aggregates"]["held_out"]
     print(f"SIMULATION benchmark complete -> {out_file} (synced -> {bundled_copy})")
     print(f"Total runs: {len(artifact['runs'])} (dev 1-5 + held-out 101-120 across 3 scenarios)")
-    for exp_id in ("E01", "E04", "E05", "E06"):
+    for exp_id in ("E01", "E02", "E03", "E04", "E05", "E06"):
         row = held[exp_id]
         ld = row["by_scenario"]["low-data"]
         print(

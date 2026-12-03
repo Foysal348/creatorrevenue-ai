@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 from datetime import datetime, timezone
 import logging
 
@@ -257,22 +258,27 @@ def execute_optimization_job(
             max_calls=get_settings().max_llm_calls_per_run,
         )
         graph = build_optimization_graph(llm_adapter=budgeted_adapter, trace_callback=persist_trace)
-        final_state = graph.invoke(
-            {
-                "session_id": session_id_val,
-                "job_id": job_id,
-                "seed": seed_val + cycle_count_val,
-                "focus_sku": focus_sku_val,
-                "products": product_dicts,
-                "telemetry_snapshot": telemetry_val,
-                "bandit_arms": arm_dicts,
-                "observed_history": observed_history,
-                "excluded_arms": [],
-                "revision_count": 0,
-                "max_revisions": 2,
-                "traces": [],
-            }
-        )
+        graph_input = {
+            "session_id": session_id_val,
+            "job_id": job_id,
+            "seed": seed_val + cycle_count_val,
+            "focus_sku": focus_sku_val,
+            "products": product_dicts,
+            "telemetry_snapshot": telemetry_val,
+            "bandit_arms": arm_dicts,
+            "observed_history": observed_history,
+            "excluded_arms": [],
+            "revision_count": 0,
+            "max_revisions": 2,
+            "traces": [],
+        }
+        job_timeout = max(1, int(get_settings().job_timeout_seconds))
+        executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
+            future = executor.submit(graph.invoke, graph_input)
+            final_state = future.result(timeout=job_timeout)
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
 
         proposal_data = final_state.get("proposal") or {}
         verification_data = final_state.get("verification") or {}
@@ -373,6 +379,10 @@ def decide_on_proposal(
             .first()
         )
         if existing_action is not None:
+            if existing_action.proposal_id != proposal.proposal_id:
+                raise VersionConflictError(
+                    "Idempotency key already used for a different proposal"
+                )
             existing_exp = (
                 db.query(ExperimentRun)
                 .filter(ExperimentRun.proposal_id == proposal.proposal_id)

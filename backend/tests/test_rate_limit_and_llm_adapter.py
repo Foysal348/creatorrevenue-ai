@@ -149,3 +149,107 @@ def test_agent_schemas_have_no_exclusive_minimum():
         schema_text = json.dumps(model_cls.model_json_schema())
         assert "exclusiveMinimum" not in schema_text
         assert "exclusiveMaximum" not in schema_text
+
+
+def test_gemini_client_cached_across_adapter_instances_and_3rd_tier_failover(monkeypatch):
+    import sys
+    import types as py_types
+    from app.llm import adapter as adapter_mod
+
+    shared_cache.clear()
+    adapter_mod._GENAI_CLIENT_CACHE.clear()
+    created: list[tuple[str, int]] = []
+
+    fake_google = py_types.ModuleType("google")
+    fake_genai = py_types.ModuleType("google.genai")
+    fake_types = py_types.ModuleType("google.genai.types")
+
+    class _FakeHttpOptions:
+        def __init__(self, timeout: int):
+            self.timeout = timeout
+
+    class _FakeClient:
+        def __init__(self, api_key: str, http_options):
+            created.append((api_key, http_options.timeout))
+
+    fake_types.HttpOptions = _FakeHttpOptions
+    fake_genai.Client = _FakeClient
+    fake_google.genai = fake_genai
+    monkeypatch.setitem(sys.modules, "google", fake_google)
+    monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", fake_types)
+
+    a1 = GeminiLLMAdapter(api_key="shared-key", timeout_seconds=12)
+    a2 = GeminiLLMAdapter(api_key="shared-key", timeout_seconds=12)
+    c1 = a1._get_client()
+    c2 = a2._get_client()
+    assert c1 is c2
+    assert created == [("shared-key", 12000)]
+
+    # Verify 3rd-tier quota fallback reaches gemini-3.6-flash when primary & fallback hit 503
+    called: list[str] = []
+
+    def fake_invoke_quota(model_name: str, prompt: str, schema_model):
+        called.append(model_name)
+        if model_name in ("gemini-3.8-flash", "gemini-3.5-flash-lite"):
+            raise RuntimeError("503 UNAVAILABLE")
+        return SampleSchema(message="ok from 3.6", score=0.88)
+
+    monkeypatch.setattr(a2, "_invoke_model", fake_invoke_quota)
+    res = a2.generate_structured(
+        prompt="quota failover",
+        schema_model=SampleSchema,
+        fallback_factory=lambda: SampleSchema(message="det", score=0.5),
+    )
+    assert called == [
+        "gemini-3.8-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+    ]
+    assert res.model == "gemini-3.6-flash"
+    adapter_mod._GENAI_CLIENT_CACHE.clear()
+
+
+def test_health_ignores_untrusted_real_client_ip_when_gateway_secret_set(test_client, monkeypatch):
+    from starlette.requests import Request
+    from app.core.config import get_settings
+    from app.main import app, rate_limiter
+    from app.core.rate_limit import RateLimitMiddleware
+
+    client, _ = test_client
+    rate_limiter.reset()
+    monkeypatch.setenv("GATEWAY_SECRET", "top-secret-gw")
+    get_settings.cache_clear()
+    try:
+        mw = RateLimitMiddleware(app, rate_limiter)
+        untrusted_req = Request(
+            {
+                "type": "http",
+                "method": "GET",
+                "path": "/health",
+                "headers": [(b"x-real-client-ip", b"1.2.3.4")],
+                "client": ("10.0.0.99", 12345),
+            }
+        )
+        assert mw._resolve_client_ip(untrusted_req) == "10.0.0.99"
+
+        trusted_req = Request(
+            {
+                "type": "http",
+                "method": "GET",
+                "path": "/health",
+                "headers": [
+                    (b"x-real-client-ip", b"203.0.113.5"),
+                    (b"x-gateway-secret", b"top-secret-gw"),
+                ],
+                "client": ("10.0.0.99", 12345),
+            }
+        )
+        assert mw._resolve_client_ip(trusted_req) == "203.0.113.5"
+
+        resp = client.get("/health")
+        assert resp.status_code == 200
+    finally:
+        monkeypatch.delenv("GATEWAY_SECRET", raising=False)
+        get_settings.cache_clear()
