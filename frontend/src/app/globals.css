@@ -51,6 +51,25 @@ body {
   animation: energyBeam 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes pipelineShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.pipeline-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: pipelineShimmer 2.2s ease-in-out infinite;
+}
+
 @keyframes fadeUp {
   from {
     opacity: 0;
@@ -69,6 +88,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .circuit-dash,
   .energy-beam-pulse,
+  .pipeline-shimmer,
   .animate-fade-up {
     animation: none !important;
   }

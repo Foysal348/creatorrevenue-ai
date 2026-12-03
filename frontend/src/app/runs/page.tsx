@@ -3,16 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
-  Bot,
   Check,
-  CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
-  Clock,
-  Cpu,
   Play,
   RotateCcw,
   ShieldAlert,
@@ -29,6 +23,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  AnimatedDecisionPipeline,
+  type PipelineNode,
+  type StageKey,
+  type StageStatus,
+} from "@/components/AnimatedDecisionPipeline";
 import { ApprovalDialog } from "@/components/ApprovalDialog";
 import { ColdStartNotice } from "@/components/ColdStartNotice";
 import { useDemo } from "@/components/DemoProvider";
@@ -36,37 +36,8 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import type { AgentTrace, FailureCaseResult, PricingCandidate } from "@/lib/types";
+import type { FailureCaseResult, PricingCandidate } from "@/lib/types";
 import { formatCents, formatPercent } from "@/lib/utils";
-
-type StageKey = "observe" | "diagnose" | "propose" | "verify" | "approve" | "apply" | "measure";
-type StageStatus = "pending" | "running" | "done" | "failed" | "fallback";
-
-interface PipelineNode {
-  key: StageKey;
-  label: string;
-  shortDesc: string;
-  status: StageStatus;
-  headline: string;
-  trace?: AgentTrace;
-}
-
-const STATUS_STYLES: Record<StageStatus, string> = {
-  done: "border-[#009E73] bg-emerald-50/70 text-slate-900",
-  running: "border-[#0072B2] bg-sky-50 text-slate-900 ring-2 ring-[#0072B2]/20",
-  fallback: "border-[#E69F00] bg-amber-50 text-slate-900",
-  failed: "border-[#D55E00] bg-rose-50 text-slate-900",
-  pending: "border-slate-200 bg-slate-50 text-slate-500",
-};
-
-const STATUS_BADGE: Record<StageStatus, "emerald" | "sky" | "amber" | "rose" | "default"> = {
-  done: "emerald",
-  running: "sky",
-  fallback: "amber",
-  failed: "rose",
-  pending: "default",
-};
 
 const CHECK_LABELS: Record<string, string> = {
   positive_and_within_configured_bounds: "Positive & within product bounds",
@@ -350,235 +321,98 @@ export default function RunsPage() {
         </CardContent>
       </Card>
 
-      {/* Hero Visual: 7-Stage Horizontal Pipeline Diagram */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-[#0072B2]" />
-                Closed-Loop Decision Pipeline
-              </CardTitle>
-              <CardDescription>
-                Live progress across all 7 stages ({completedNodesCount}/7 stages completed)
-              </CardDescription>
-            </div>
-            {displayedJob && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant={isOfflineFallback ? "amber" : "emerald"}>
-                  <Bot className="h-3 w-3" />
-                  {isLiveGemini ? `Live Gemini · ${providerLabel}` : `${providerLabel} · deterministic policy`}
-                </Badge>
-              </div>
-            )}
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <Progress value={progressValue} className="flex-1 min-w-[160px]" />
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#009E73]" /> Done
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#0072B2]" /> Running
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#E69F00]" /> Fallback
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#D55E00]" /> Failed
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-slate-300" /> Pending
-              </span>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto pb-2">
-            <div className="flex items-stretch gap-2 min-w-[780px] pt-1">
-              {nodes.map((node, idx) => {
-                const isSelected = node.key === selectedStage;
-                return (
-                  <div key={node.key} className="flex items-center gap-1.5 flex-1">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedStage(node.key)}
-                      className={`w-full text-left rounded-xl border-2 p-3 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 ${
-                        STATUS_STYLES[node.status]
-                      } ${isSelected ? "ring-2 ring-slate-900 shadow-sm" : "hover:shadow-xs"}`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-bold">{node.label}</span>
-                        {node.status === "done" ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#009E73] shrink-0" />
-                        ) : node.status === "running" ? (
-                          <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0072B2] opacity-60" />
-                            <Clock className="relative h-3 w-3 text-[#0072B2]" />
-                          </span>
-                        ) : node.status === "fallback" ? (
-                          <AlertTriangle className="h-3.5 w-3.5 text-[#E69F00] shrink-0" />
-                        ) : node.status === "failed" ? (
-                          <X className="h-3.5 w-3.5 text-[#D55E00] shrink-0" />
-                        ) : (
-                          <span className="h-2.5 w-2.5 rounded-full bg-slate-300 shrink-0" />
-                        )}
-                      </div>
-                      <p className="mt-1 text-[11px] font-medium truncate tabular-nums">
-                        {node.shortDesc}
-                      </p>
-                      <Badge variant={STATUS_BADGE[node.status]} className="mt-2">
-                        {node.status}
-                      </Badge>
-                    </button>
-                    {idx < nodes.length - 1 && (
-                      <div className="flex items-center shrink-0" aria-hidden="true">
-                        <div className="relative h-0.5 w-4 overflow-hidden rounded-full bg-slate-200">
-                          {(node.status === "done" || node.status === "running") && (
-                            <span
-                              className={`energy-beam-pulse absolute inset-y-0 left-0 w-2.5 rounded-full ${
-                                node.status === "running" ? "bg-[#0072B2]" : "bg-[#009E73]"
-                              }`}
-                            />
-                          )}
-                        </div>
-                        <ChevronRight
-                          className={`-ml-1 h-3.5 w-3.5 ${
-                            node.status === "done"
-                              ? "text-[#009E73]"
-                              : node.status === "running"
-                              ? "text-[#0072B2]"
-                              : "text-slate-400"
-                          }`}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {displayedJob?.error_message && (
-            <Alert variant="error">
-              <ShieldAlert className="h-4 w-4 inline mr-1.5" />
-              {displayedJob.error_message}
-            </Alert>
-          )}
-
-          {/* Selected Stage Focused Summary + Collapsible Technical Evidence */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Selected Stage · {activeNode.label}
-                </span>
-                <p className="text-sm font-semibold text-slate-900">{activeNode.headline}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {activeNode.key === "approve" && activeProposal?.status === "awaiting_approval" && (
-                  <Button variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
-                    Open Approval Modal
-                  </Button>
-                )}
-                {activeNode.trace && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-expanded={showTechnicalDetails}
-                    onClick={() => setShowTechnicalDetails((v) => !v)}
-                  >
-                    {showTechnicalDetails ? (
-                      <>
-                        <ChevronUp className="h-3.5 w-3.5" />
-                        Hide Evidence
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="h-3.5 w-3.5" />
-                        Inspect Evidence
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {showTechnicalDetails && activeNode.trace && (
-              <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-3">
-                <p className="text-slate-600">{activeNode.trace.summary}</p>
-                {activeNode.key === "propose" &&
-                  Array.isArray(pricingPayload.candidates) &&
-                  pricingPayload.candidates.length > 0 && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-[11px]">
-                        <thead>
-                          <tr className="border-b border-slate-200 text-slate-500">
-                            <th className="py-1.5 pr-2 font-medium">Strategy</th>
-                            <th className="py-1.5 pr-2 font-medium">Price</th>
-                            <th className="py-1.5 pr-2 font-medium">Change</th>
-                            <th className="py-1.5 pr-2 font-medium">Projected Lift</th>
-                            <th className="py-1.5 pr-2 font-medium">UCB</th>
-                            <th className="py-1.5 font-medium">TS</th>
+      {/* Hero Visual: Animated 7-Stage Closed-Loop Pipeline Stage */}
+      <AnimatedDecisionPipeline
+        nodes={nodes}
+        selectedStage={selectedStage}
+        onSelectStage={setSelectedStage}
+        completedNodesCount={completedNodesCount}
+        progressValue={progressValue}
+        displayedJobExists={Boolean(displayedJob)}
+        isLiveGemini={isLiveGemini}
+        isOfflineFallback={isOfflineFallback}
+        providerLabel={providerLabel}
+        errorMessage={displayedJob?.error_message}
+        showApproveButton={
+          activeNode.key === "approve" &&
+          activeProposal?.status === "awaiting_approval"
+        }
+        onOpenApprovalModal={() => setDialogOpen(true)}
+        showTechnicalDetails={showTechnicalDetails}
+        onToggleTechnicalDetails={() => setShowTechnicalDetails((v) => !v)}
+        technicalEvidenceContent={
+          activeNode.trace ? (
+            <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-3 text-slate-900">
+              <p className="text-slate-600">{activeNode.trace.summary}</p>
+              {activeNode.key === "propose" &&
+                Array.isArray(pricingPayload.candidates) &&
+                pricingPayload.candidates.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px]">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-1.5 pr-2 font-medium">Strategy</th>
+                          <th className="py-1.5 pr-2 font-medium">Price</th>
+                          <th className="py-1.5 pr-2 font-medium">Change</th>
+                          <th className="py-1.5 pr-2 font-medium">Projected Lift</th>
+                          <th className="py-1.5 pr-2 font-medium">UCB</th>
+                          <th className="py-1.5 font-medium">TS</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(pricingPayload.candidates as PricingCandidate[]).map((cand) => (
+                          <tr
+                            key={cand.arm_id}
+                            className={cand.selected ? "bg-emerald-50 font-semibold" : ""}
+                          >
+                            <td className="py-1.5 pr-2 whitespace-nowrap">
+                              {cand.label}
+                              {cand.selected ? " ✓" : ""}
+                            </td>
+                            <td className="py-1.5 pr-2 font-mono">
+                              {formatCents(cand.proposed_price_cents)}
+                            </td>
+                            <td className="py-1.5 pr-2 font-mono">
+                              {formatPercent(cand.price_delta_pct, true)}
+                            </td>
+                            <td className="py-1.5 pr-2 font-mono">
+                              {formatPercent(cand.expected_rpv_lift_pct, true)}
+                            </td>
+                            <td className="py-1.5 pr-2 font-mono">{cand.ucb_score.toFixed(3)}</td>
+                            <td className="py-1.5 font-mono">{cand.thompson_sample.toFixed(3)}</td>
                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {(pricingPayload.candidates as PricingCandidate[]).map((cand) => (
-                            <tr
-                              key={cand.arm_id}
-                              className={cand.selected ? "bg-emerald-50 font-semibold" : ""}
-                            >
-                              <td className="py-1.5 pr-2 whitespace-nowrap">
-                                {cand.label}
-                                {cand.selected ? " ✓" : ""}
-                              </td>
-                              <td className="py-1.5 pr-2 font-mono">
-                                {formatCents(cand.proposed_price_cents)}
-                              </td>
-                              <td className="py-1.5 pr-2 font-mono">
-                                {formatPercent(cand.price_delta_pct, true)}
-                              </td>
-                              <td className="py-1.5 pr-2 font-mono">
-                                {formatPercent(cand.expected_rpv_lift_pct, true)}
-                              </td>
-                              <td className="py-1.5 pr-2 font-mono">{cand.ucb_score.toFixed(3)}</td>
-                              <td className="py-1.5 font-mono">{cand.thompson_sample.toFixed(3)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                {activeNode.key === "verify" && Boolean(verifierPayload.checks) && (
-                  <div className="grid gap-1.5 sm:grid-cols-2 text-[11px]">
-                    {Object.entries(verifierPayload.checks as Record<string, boolean>).map(
-                      ([key, ok]) => (
-                        <div key={key} className="flex items-center gap-1.5">
-                          {ok ? (
-                            <Check className="h-3.5 w-3.5 text-[#009E73] shrink-0" />
-                          ) : (
-                            <X className="h-3.5 w-3.5 text-[#D55E00] shrink-0" />
-                          )}
-                          <span>{CHECK_LABELS[key] || key.replaceAll("_", " ")}</span>
-                        </div>
-                      )
-                    )}
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
 
-                {activeNode.key !== "propose" && activeNode.key !== "verify" && (
-                  <pre className="overflow-x-auto text-[10px] text-slate-600">
-                    {JSON.stringify(activeNode.trace.payload, null, 2)}
-                  </pre>
-                )}
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+              {activeNode.key === "verify" && Boolean(verifierPayload.checks) && (
+                <div className="grid gap-1.5 sm:grid-cols-2 text-[11px]">
+                  {Object.entries(verifierPayload.checks as Record<string, boolean>).map(
+                    ([key, ok]) => (
+                      <div key={key} className="flex items-center gap-1.5">
+                        {ok ? (
+                          <Check className="h-3.5 w-3.5 text-[#009E73] shrink-0" />
+                        ) : (
+                          <X className="h-3.5 w-3.5 text-[#D55E00] shrink-0" />
+                        )}
+                        <span>{CHECK_LABELS[key] || key.replaceAll("_", " ")}</span>
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+
+              {activeNode.key !== "propose" && activeNode.key !== "verify" && (
+                <pre className="overflow-x-auto text-[10px] text-slate-600">
+                  {JSON.stringify(activeNode.trace.payload, null, 2)}
+                </pre>
+              )}
+            </div>
+          ) : null
+        }
+      />
 
       {/* Decision Action + A/B Outcome Summary */}
       <div className="grid gap-6 lg:grid-cols-2">

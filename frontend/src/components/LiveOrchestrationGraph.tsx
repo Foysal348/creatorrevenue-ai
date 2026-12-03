@@ -208,17 +208,17 @@ export function LiveOrchestrationGraph() {
               className="circuit-dash"
             />
 
-            {/* Traveling Glowing Data Packets */}
+            {/* Traveling Glowing Data Packets (negative begin ensures live motion on frame 0) */}
             {[
-              { href: "#pathTopLeft", color: "#818cf8", dur: "2.8s", begin: "0s" },
-              { href: "#pathTopRight", color: "#34d399", dur: "3.1s", begin: "0.7s" },
-              { href: "#pathLeftTop", color: "#38bdf8", dur: "2.4s", begin: "0.3s" },
-              { href: "#pathLeftBot", color: "#34d399", dur: "2.6s", begin: "1.1s" },
-              { href: "#pathRightTop", color: "#fbbf24", dur: "2.5s", begin: "0.5s" },
-              { href: "#pathRightBot", color: "#34d399", dur: "2.7s", begin: "1.3s" },
-              { href: "#pathDownLeft", color: "#38bdf8", dur: "2.9s", begin: "0.2s" },
-              { href: "#pathDownCenter", color: "#a78bfa", dur: "2.2s", begin: "0.9s" },
-              { href: "#pathDownRight", color: "#2dd4bf", dur: "3.0s", begin: "1.5s" },
+              { href: "#pathTopLeft", color: "#818cf8", dur: "2.8s", begin: "-0.1s" },
+              { href: "#pathTopRight", color: "#34d399", dur: "3.1s", begin: "-0.7s" },
+              { href: "#pathLeftTop", color: "#38bdf8", dur: "2.4s", begin: "-0.3s" },
+              { href: "#pathLeftBot", color: "#34d399", dur: "2.6s", begin: "-1.1s" },
+              { href: "#pathRightTop", color: "#fbbf24", dur: "2.5s", begin: "-0.5s" },
+              { href: "#pathRightBot", color: "#34d399", dur: "2.7s", begin: "-1.3s" },
+              { href: "#pathDownLeft", color: "#38bdf8", dur: "2.9s", begin: "-0.2s" },
+              { href: "#pathDownCenter", color: "#a78bfa", dur: "2.2s", begin: "-0.9s" },
+              { href: "#pathDownRight", color: "#2dd4bf", dur: "3.0s", begin: "-1.5s" },
             ].map((pkt, i) => (
               <circle key={i} r="3.6" fill={pkt.color} filter="url(#glowPacket)">
                 <animateMotion dur={pkt.dur} repeatCount="indefinite" begin={pkt.begin}>
