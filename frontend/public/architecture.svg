@@ -4,8 +4,18 @@
       <stop offset="0%" stop-color="#f8fafc" />
       <stop offset="100%" stop-color="#f1f5f9" />
     </linearGradient>
+    <pattern id="dotGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#cbd5e1" opacity="0.45" />
+    </pattern>
     <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
       <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.07" />
+    </filter>
+    <filter id="pktGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
     </filter>
     <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#0072B2" />
@@ -27,17 +37,56 @@
       .boxSub { font-size: 11.5px; fill: #475569; }
       .pill { font-size: 10.5px; font-weight: 700; fill: #ffffff; }
       .sectionLabel { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; fill: #0072B2; text-transform: uppercase; }
+
+      @keyframes dashFlow {
+        to { stroke-dashoffset: -18; }
+      }
+      @keyframes livePulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+      @keyframes nodeWave {
+        0%, 24%, 100% { stroke-width: 1.5; filter: none; }
+        10% { stroke-width: 2.8; filter: drop-shadow(0 0 6px rgba(0, 158, 115, 0.35)); }
+      }
+      @keyframes nodeWaveBlue {
+        0%, 24%, 100% { stroke-width: 1.5; filter: none; }
+        10% { stroke-width: 2.8; filter: drop-shadow(0 0 6px rgba(0, 114, 178, 0.35)); }
+      }
+      @keyframes nodeWaveAmber {
+        0%, 24%, 100% { stroke-width: 1.5; filter: none; }
+        10% { stroke-width: 2.8; filter: drop-shadow(0 0 6px rgba(230, 159, 0, 0.4)); }
+      }
+
+      .flow-line { stroke-dasharray: 5 4; animation: dashFlow 1.2s linear infinite; }
+      .flow-line-slow { stroke-dasharray: 5 4; animation: dashFlow 1.8s linear infinite; }
+      .live-dot { animation: livePulse 1.8s ease-in-out infinite; }
+
+      .node-1 { animation: nodeWave 6s ease-in-out infinite 0s; }
+      .node-2 { animation: nodeWaveBlue 6s ease-in-out infinite 1.2s; }
+      .node-3 { animation: nodeWaveAmber 6s ease-in-out infinite 2.4s; }
+      .node-4 { animation: nodeWaveBlue 6s ease-in-out infinite 3.6s; }
+      .node-5 { animation: nodeWave 6s ease-in-out infinite 4.8s; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flow-line, .flow-line-slow, .live-dot,
+        .node-1, .node-2, .node-3, .node-4, .node-5 {
+          animation: none !important;
+        }
+      }
     </style>
   </defs>
 
-  <!-- Canvas -->
+  <!-- Canvas + Subtle Engineering Dot Grid -->
   <rect width="1200" height="620" rx="20" fill="url(#bgGrad)" />
+  <rect width="1200" height="620" rx="20" fill="url(#dotGrid)" />
 
   <!-- Header -->
   <text x="44" y="44" class="title">CreatorRevenue AI — System Architecture</text>
   <text x="44" y="66" class="subtitle">Same-Origin Edge Gateway · Closed-Loop LangGraph Agents · Deterministic Safety Policy · Neon PostgreSQL &amp; Gemini Failover</text>
   <rect x="946" y="26" width="210" height="28" rx="14" fill="#E69F00" />
-  <text x="1051" y="44" text-anchor="middle" class="pill">ISOLATED DEMO · SIMULATION</text>
+  <circle cx="962" cy="40" r="3.5" fill="#ffffff" class="live-dot" />
+  <text x="1057" y="44" text-anchor="middle" class="pill">ISOLATED DEMO · SIMULATION</text>
 
   <!-- Row 1: Request & Security Boundary -->
   <rect x="44" y="96" width="290" height="96" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
@@ -47,8 +96,12 @@
   <text x="58" y="168" class="boxSub">Overview · AI Runs · Storefront · Benchmark</text>
   <text x="58" y="183" class="boxSub">Sends X-Demo-Session (No client secrets)</text>
 
-  <line x1="334" y1="144" x2="418" y2="144" stroke="#0072B2" stroke-width="2.5" marker-end="url(#arrowBlue)" />
-  <text x="376" y="135" text-anchor="middle" class="boxSub">/api/v1/*</text>
+  <!-- Animated Link: Browser -> Vercel Proxy -->
+  <line x1="334" y1="144" x2="418" y2="144" stroke="#0072B2" stroke-width="2.2" class="flow-line" marker-end="url(#arrowBlue)" />
+  <circle r="4" fill="#0072B2" filter="url(#pktGlow)">
+    <animateMotion dur="1.7s" begin="-0.3s" repeatCount="indefinite" path="M 334 144 L 414 144" />
+  </circle>
+  <text x="376" y="133" text-anchor="middle" class="boxSub">/api/v1/*</text>
 
   <rect x="424" y="96" width="330" height="96" rx="14" fill="#ffffff" stroke="#0072B2" stroke-width="2" filter="url(#cardShadow)" />
   <rect x="438" y="108" width="210" height="20" rx="10" fill="#0072B2" />
@@ -57,8 +110,12 @@
   <text x="438" y="168" class="boxSub">Injects server-side X-Gateway-Secret</text>
   <text x="438" y="183" class="boxSub">Origin check · Cold-start GET retries · identity encoding</text>
 
-  <line x1="754" y1="144" x2="834" y2="144" stroke="#0072B2" stroke-width="2.5" marker-end="url(#arrowBlue)" />
-  <text x="794" y="135" text-anchor="middle" class="boxSub">HTTPS</text>
+  <!-- Animated Link: Vercel Proxy -> Render FastAPI -->
+  <line x1="754" y1="144" x2="834" y2="144" stroke="#0072B2" stroke-width="2.2" class="flow-line" marker-end="url(#arrowBlue)" />
+  <circle r="4" fill="#0072B2" filter="url(#pktGlow)">
+    <animateMotion dur="1.7s" begin="-1.0s" repeatCount="indefinite" path="M 754 144 L 830 144" />
+  </circle>
+  <text x="794" y="133" text-anchor="middle" class="boxSub">HTTPS</text>
 
   <rect x="840" y="96" width="316" height="96" rx="14" fill="#ffffff" stroke="#0072B2" stroke-width="2" filter="url(#cardShadow)" />
   <rect x="854" y="108" width="176" height="20" rx="10" fill="#0072B2" />
@@ -67,69 +124,99 @@
   <text x="854" y="168" class="boxSub">X-Demo-Session 401/404 isolation · Rate limiter</text>
   <text x="854" y="183" class="boxSub">Async 202 jobs + Startup recover_stuck_jobs()</text>
 
-  <!-- Arrow Down to LangGraph -->
-  <line x1="600" y1="192" x2="600" y2="230" stroke="#009E73" stroke-width="2.5" marker-end="url(#arrowTeal)" />
+  <!-- Animated Arrow Down to LangGraph -->
+  <line x1="600" y1="192" x2="600" y2="230" stroke="#009E73" stroke-width="2.4" class="flow-line" marker-end="url(#arrowTeal)" />
+  <circle r="4" fill="#009E73" filter="url(#pktGlow)">
+    <animateMotion dur="1.4s" begin="-0.5s" repeatCount="indefinite" path="M 600 192 L 600 227" />
+  </circle>
 
   <!-- Row 2: LangGraph Closed-Loop Orchestrator -->
   <rect x="44" y="236" width="1112" height="176" rx="16" fill="#ffffff" stroke="#009E73" stroke-width="2" filter="url(#cardShadow)" />
-  <text x="64" y="260" class="sectionLabel">LangGraph Closed-Loop StateGraph Orchestrator</text>
+  <circle cx="71" cy="256" r="4" fill="#009E73" class="live-dot" />
+  <text x="82" y="260" class="sectionLabel">LangGraph Closed-Loop StateGraph Orchestrator</text>
 
   <!-- Node 1: Audience -->
-  <rect x="64" y="276" width="194" height="106" rx="12" fill="#f0fdf4" stroke="#009E73" stroke-width="1.5" />
+  <rect x="64" y="276" width="194" height="106" rx="12" fill="#f0fdf4" stroke="#009E73" stroke-width="1.5" class="node-1" />
   <text x="78" y="298" class="boxTitle">1. Audience Agent</text>
   <text x="78" y="318" class="boxSub">Observe &amp; Diagnose</text>
   <text x="78" y="336" class="boxSub">Excludes synthetic bot clicks</text>
   <text x="78" y="354" class="boxSub">Picks bottleneck product</text>
   <text x="78" y="372" class="boxSub">Structured AudienceDiagnosis</text>
 
-  <line x1="258" y1="329" x2="292" y2="329" stroke="#009E73" stroke-width="2" marker-end="url(#arrowTeal)" />
+  <line x1="258" y1="329" x2="292" y2="329" stroke="#009E73" stroke-width="2" class="flow-line" marker-end="url(#arrowTeal)" />
+  <circle r="3.6" fill="#009E73" filter="url(#pktGlow)">
+    <animateMotion dur="1.3s" begin="-0.1s" repeatCount="indefinite" path="M 258 329 L 289 329" />
+  </circle>
 
   <!-- Node 2: Pricing -->
-  <rect x="298" y="276" width="204" height="106" rx="12" fill="#f0f9ff" stroke="#0072B2" stroke-width="1.5" />
+  <rect x="298" y="276" width="204" height="106" rx="12" fill="#f0f9ff" stroke="#0072B2" stroke-width="1.5" class="node-2" />
   <text x="312" y="298" class="boxTitle">2. Pricing Agent</text>
   <text x="312" y="318" class="boxSub">Propose Bounded Action</text>
   <text x="312" y="336" class="boxSub">LinUCB + Thompson Sampling</text>
   <text x="312" y="354" class="boxSub">Observed Ridge elasticity</text>
   <text x="312" y="372" class="boxSub">Ranks 5 discrete safe arms</text>
 
-  <line x1="502" y1="329" x2="536" y2="329" stroke="#0072B2" stroke-width="2" marker-end="url(#arrowBlue)" />
+  <line x1="502" y1="329" x2="536" y2="329" stroke="#0072B2" stroke-width="2" class="flow-line" marker-end="url(#arrowBlue)" />
+  <circle r="3.6" fill="#0072B2" filter="url(#pktGlow)">
+    <animateMotion dur="1.3s" begin="-0.45s" repeatCount="indefinite" path="M 502 329 L 533 329" />
+  </circle>
 
   <!-- Node 3: Verifier -->
-  <rect x="542" y="276" width="198" height="106" rx="12" fill="#fffbeb" stroke="#E69F00" stroke-width="1.5" />
+  <rect x="542" y="276" width="198" height="106" rx="12" fill="#fffbeb" stroke="#E69F00" stroke-width="1.5" class="node-3" />
   <text x="556" y="298" class="boxTitle">3. Verifier Agent</text>
   <text x="556" y="318" class="boxSub">Deterministic Safety Policy</text>
   <text x="556" y="336" class="boxSub">±15% step · ≤20% discount</text>
   <text x="556" y="354" class="boxSub">≥20% margin after 10% fee</text>
   <text x="556" y="372" class="boxSub">Blocks prompt injections</text>
 
-  <!-- Revision loop arrow -->
-  <path d="M 640 382 L 640 400 L 400 400 L 400 386" fill="none" stroke="#E69F00" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowAmber)" />
-  <text x="520" y="396" text-anchor="middle" class="boxSub">If blocked: revise (max 2)</text>
+  <!-- Animated Revision Loop Arrow -->
+  <path d="M 640 382 L 640 400 L 400 400 L 400 386" fill="none" stroke="#E69F00" stroke-width="1.8" class="flow-line-slow" marker-end="url(#arrowAmber)" />
+  <circle r="3.6" fill="#E69F00" filter="url(#pktGlow)">
+    <animateMotion dur="2.6s" begin="-0.9s" repeatCount="indefinite" path="M 640 382 L 640 400 L 400 400 L 400 386" />
+  </circle>
+  <text x="520" y="395" text-anchor="middle" class="boxSub">If blocked: revise (max 2)</text>
 
-  <line x1="740" y1="329" x2="774" y2="329" stroke="#009E73" stroke-width="2" marker-end="url(#arrowTeal)" />
+  <line x1="740" y1="329" x2="774" y2="329" stroke="#009E73" stroke-width="2" class="flow-line" marker-end="url(#arrowTeal)" />
+  <circle r="3.6" fill="#009E73" filter="url(#pktGlow)">
+    <animateMotion dur="1.3s" begin="-0.8s" repeatCount="indefinite" path="M 740 329 L 771 329" />
+  </circle>
 
   <!-- Node 4: Human Gate -->
-  <rect x="780" y="276" width="154" height="106" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" />
+  <rect x="780" y="276" width="154" height="106" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" class="node-4" />
   <text x="794" y="298" class="boxTitle">4. Human Gate</text>
   <text x="794" y="318" class="boxSub">Creator Approval</text>
   <text x="794" y="336" class="boxSub">expected_version</text>
   <text x="794" y="354" class="boxSub">409 on stale state</text>
   <text x="794" y="372" class="boxSub">Idempotency keys</text>
 
-  <line x1="934" y1="329" x2="962" y2="329" stroke="#009E73" stroke-width="2" marker-end="url(#arrowTeal)" />
+  <line x1="934" y1="329" x2="962" y2="329" stroke="#009E73" stroke-width="2" class="flow-line" marker-end="url(#arrowTeal)" />
+  <circle r="3.6" fill="#009E73" filter="url(#pktGlow)">
+    <animateMotion dur="1.3s" begin="-1.1s" repeatCount="indefinite" path="M 934 329 L 959 329" />
+  </circle>
 
   <!-- Node 5: Execution & Feedback -->
-  <rect x="968" y="276" width="168" height="106" rx="12" fill="#f0fdf4" stroke="#009E73" stroke-width="1.5" />
+  <rect x="968" y="276" width="168" height="106" rx="12" fill="#f0fdf4" stroke="#009E73" stroke-width="1.5" class="node-5" />
   <text x="982" y="298" class="boxTitle">5. Apply &amp; Learn</text>
   <text x="982" y="318" class="boxSub">Sandbox A/B + Log</text>
   <text x="982" y="336" class="boxSub">Version snapshot v+1</text>
   <text x="982" y="354" class="boxSub">One-click Rollback</text>
   <text x="982" y="372" class="boxSub">Posterior update</text>
 
-  <!-- Row 3: Intelligence, Data & Evaluation -->
-  <line x1="250" y1="412" x2="250" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
-  <line x1="600" y1="412" x2="600" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
-  <line x1="950" y1="412" x2="950" y2="452" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)" />
+  <!-- Row 3: Animated Links to Intelligence, Data & Evaluation -->
+  <line x1="250" y1="412" x2="250" y2="452" stroke="#475569" stroke-width="2" class="flow-line-slow" marker-end="url(#arrowSlate)" />
+  <circle r="3.6" fill="#56B4E9" filter="url(#pktGlow)">
+    <animateMotion dur="1.8s" begin="-0.2s" repeatCount="indefinite" path="M 250 412 L 250 449" />
+  </circle>
+
+  <line x1="600" y1="412" x2="600" y2="452" stroke="#475569" stroke-width="2" class="flow-line-slow" marker-end="url(#arrowSlate)" />
+  <circle r="3.6" fill="#009E73" filter="url(#pktGlow)">
+    <animateMotion dur="1.8s" begin="-0.8s" repeatCount="indefinite" path="M 600 412 L 600 449" />
+  </circle>
+
+  <line x1="950" y1="412" x2="950" y2="452" stroke="#475569" stroke-width="2" class="flow-line-slow" marker-end="url(#arrowSlate)" />
+  <circle r="3.6" fill="#0f172a" filter="url(#pktGlow)">
+    <animateMotion dur="1.8s" begin="-1.4s" repeatCount="indefinite" path="M 950 412 L 950 449" />
+  </circle>
 
   <rect x="44" y="458" width="350" height="118" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
   <rect x="58" y="470" width="186" height="20" rx="10" fill="#56B4E9" />
