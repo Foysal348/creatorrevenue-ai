@@ -13,7 +13,14 @@ Last updated: 2026-12-05 ~21:30 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
   - After the push: 3 fresh API runs finished in 33s / 29s / 13s (all `awaiting_approval`), and the full live E2E gave **`1 passed` (55.7s)**.
   - **Unconfirmed:** whether Render auto-deployed `244ba24`. Health stayed up the whole time, and Gemini returned 429/503 (not 504) during the tests, so the new code path wasn't exercised. Check the Render dashboard (service `srv-dc81hu6k1f9s73biondg`) for the deployed commit. If it is still `b33acfd`, click "Manual Deploy → Deploy latest commit".
   - Gemini quota note: during testing the primary model often returned `429 RESOURCE_EXHAUSTED`, so most live runs use `gemini-3.5-flash-lite` (the UI shows this honestly).
-- Not done yet: `DEVPOST_SUBMISSION.md`, `DEMO_SCRIPT.md` (see `NEXT_AGENT_PROMPT.md`). Use **49** pytest in the text, not 48.
+- **Written (Dec 5, late):** [`DEVPOST_SUBMISSION.md`](DEVPOST_SUBMISSION.md) and [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md). All numbers come from `docs/BENCHMARK.md` and `benchmarks/results/core_benchmark_latest.json` (commit `b33acfd`).
+  - The old caveat "E03 +5.65¢ vs E05 +3.22¢" in §4 does **not** match the current artifact, so it was not used. The submission uses the per-scenario held-out means computed from the JSON instead: normal E03 +1.51 / E05 +0.49 / E06 +0.54; low-data E03 +1.36 / E05 +0.59 / E06 −2.03; high-elasticity E03 +2.69 / E05 +10.31 / E06 +11.21 (¢ vs E01).
+  - README links checked: all local targets exist, and the live, health and GitHub URLs return 200.
+- Remaining for the user:
+  - Confirm on Render that `244ba24` (or later) is deployed.
+  - Record the video using `DEMO_SCRIPT.md` and upload it as Public or Unlisted.
+  - Paste the YouTube link into `DEVPOST_SUBMISSION.md` and onto Devpost.
+  - Publish on Devpost before Dec 7, 11:00 GMT+6.
 
 ## 1. Project snapshot
 - Repo: `d:\DevPost\Zyrelyx Global AI Hackathon` · GitHub `https://github.com/Foysal348/creatorrevenue-ai` (branch `main`)
@@ -32,7 +39,7 @@ Last updated: 2026-12-05 ~21:30 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
 ## 3. Immediate next steps (in order)
 1. ~~Push + verify footer~~ (done Dec 5, see §0).
 2. ~~Fix the Gemini job timeout~~ (done in `244ba24`). Only open item: confirm on Render that `244ba24` is deployed.
-3. Write the Devpost submission text + 3-minute YouTube demo script (`NEXT_AGENT_PROMPT.md` tasks 2–3).
+3. ~~Write the Devpost submission text + demo script~~ (done: `DEVPOST_SUBMISSION.md`, `DEMO_SCRIPT.md`).
 4. Re-run the full live E2E. Expected `1 passed` once the AI run stops timing out (before recording, warm the backend with `/health` and do one manual run).
 
 ## 4. Known notes / possible polish
