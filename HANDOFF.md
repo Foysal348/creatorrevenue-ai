@@ -1,6 +1,13 @@
 # HANDOFF — CreatorRevenue AI (Zyrelyx Global AI Hackathon)
 
-Last updated: 2026-12-03 ~18:12 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
+Last updated: 2026-12-05 ~21:30 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
+
+## 0. Latest session (Dec 5, evening) — read first
+- Footer commit `d4709dc` + this file are **pushed** (`eac925a..e50d992`) and live on Vercel.
+- Footer verified live on all 5 pages at 1280px and 390px: readable, "System Online · postgresql" pulse works, **no horizontal overflow**. Screenshots: `*_footer_desk.png`, `*_footer_m390.png` in the artifact dir (§5).
+- **Network quirk (this PC only):** Vercel's DNS answer `216.198.79.195` is unreachable from this ISP, but the Vercel edge IP `76.76.21.21` works. Playwright workaround: a temp config with `launchOptions.args: ["--host-resolver-rules=MAP creatorrevenue-ai.vercel.app 76.76.21.21"]`; for curl use `--resolve creatorrevenue-ai.vercel.app:443:76.76.21.21`. Judges are not affected.
+- **Open issue: live "Run AI Optimization" fails intermittently** with `TimeoutError: optimization failed.` Measured cause: primary model `gemini-3.8-flash` returns `504 DEADLINE_EXCEEDED` twice (12s LLM timeout each), then falls back to `gemini-3.5-flash-lite`. One cold run took **42s**, which is right at `job_timeout_seconds = 45` (`backend/app/services/job_service.py`, `backend/app/core/config.py`), so slower runs exceed it and the job is marked failed. Cached runs finish in ~4s. The full E2E (`dashboard.spec.ts`) failed 3/3 times at the "Review & Approve Change" step because of this. The fix would be backend-only (for example raise `job_timeout_seconds`, or cut primary-model retries to 1) plus a Render redeploy. **That breaks the "don't touch backend" rule, so ask the user first.**
+- Not done yet: `DEVPOST_SUBMISSION.md`, `DEMO_SCRIPT.md` (see `NEXT_AGENT_PROMPT.md`).
 
 ## 1. Project snapshot
 - Repo: `d:\DevPost\Zyrelyx Global AI Hackathon` · GitHub `https://github.com/Foysal348/creatorrevenue-ai` (branch `main`)
@@ -14,13 +21,13 @@ Last updated: 2026-12-03 ~18:12 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
 - Judge audit score went 56.5 → 84.75 → 95.25 → 98.25 / 100 (4 rounds).
 - Frontend visual upgrade (Stripe/Vercel/Raycast "wow" style) — all pushed & verified live **except the last commit**:
   - `RevenueWaveCanvas` (3D silk wave hero), `LiveOrchestrationGraph` (Architecture), `AnimatedDecisionPipeline` (AI Runs, with Replay Flow), `SpotlightCard` (deep hover glow + tilt + accent bar), `AnimatedNumber`, `AmbientBackgroundCanvas` (full-page constellation), `lib/chartTheme.ts` (dark-glass tooltips), gradient/area charts, animated `public/architecture.svg` (+ copy in `docs/architecture.svg`).
-- **UNPUSHED:** commit `d4709dc` "Midnight Navy footer" (in `frontend/src/components/AppShell.tsx` + one E2E selector tweak). Lint/tsc/build passed locally (0 errors). It has NOT been pushed, deployed, or visually verified.
+- Commit `d4709dc` "Midnight Navy footer" (`frontend/src/components/AppShell.tsx` + one E2E selector tweak): pushed, live, and verified on Dec 5 (see §0).
 
 ## 3. Immediate next steps (in order)
-1. `git push origin main` (needs network; in this Windows sandbox it must run with sandbox bypass).
-2. Wait ~75s for Vercel, then run live E2E (see §5) and read the screenshots — especially check the new footer at the bottom of every page, plus 390px mobile (no horizontal overflow).
-3. Verify footer contrast/readability over the constellation canvas; the E2E test now uses `getByRole("banner").getByText("CreatorRevenue AI")` because the footer repeats the brand text.
-4. Then offer/produce: Devpost submission text + 3-minute YouTube demo script.
+1. ~~Push + verify footer~~ (done Dec 5, see §0).
+2. Ask the user whether to fix the Gemini job-timeout issue in §0 (backend change + Render redeploy).
+3. Write the Devpost submission text + 3-minute YouTube demo script (`NEXT_AGENT_PROMPT.md` tasks 2–3).
+4. Re-run the full live E2E. Expected `1 passed` once the AI run stops timing out (before recording, warm the backend with `/health` and do one manual run).
 
 ## 4. Known notes / possible polish
 - Ambient constellation was tuned by user feedback: nodes `r=3.4–5.6`, links `3px`, ~95 nodes desktop, link distance 220px. User said "first too small → 4x bigger → too big → half". Don't resize again without asking.
