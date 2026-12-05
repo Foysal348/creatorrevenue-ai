@@ -23,6 +23,43 @@ T = TypeVar("T", bound=BaseModel)
 _GENAI_CLIENT_CACHE: dict[tuple[str, int], Any] = {}
 _GENAI_CLIENT_LOCK = threading.Lock()
 
+# Models that recently timed out are skipped for a short cooldown so one slow
+# model cannot stack 12s timeouts across every agent call in a run.
+MODEL_TIMEOUT_COOLDOWN_SECONDS = 90.0
+_MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
+_MODEL_COOLDOWN_LOCK = threading.Lock()
+
+_TIMEOUT_MARKERS = ("504", "deadline_exceeded", "deadline expired", "timed out", "timeout")
+
+
+def _is_timeout_error(exc: Exception) -> bool:
+    if isinstance(exc, TimeoutError):
+        return True
+    text = f"{type(exc).__name__} {exc}".lower()
+    return any(marker in text for marker in _TIMEOUT_MARKERS)
+
+
+def _mark_model_cooldown(model_name: str) -> None:
+    with _MODEL_COOLDOWN_LOCK:
+        _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + MODEL_TIMEOUT_COOLDOWN_SECONDS
+
+
+def _model_in_cooldown(model_name: str) -> bool:
+    with _MODEL_COOLDOWN_LOCK:
+        until = _MODEL_COOLDOWN_UNTIL.get(model_name)
+        if until is None:
+            return False
+        if time.monotonic() >= until:
+            _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
+            return False
+        return True
+
+
+def reset_model_cooldowns() -> None:
+    """Clear timeout cooldowns (used by tests)."""
+    with _MODEL_COOLDOWN_LOCK:
+        _MODEL_COOLDOWN_UNTIL.clear()
+
 
 @dataclass
 class LLMCallResult:
@@ -174,11 +211,18 @@ class GeminiLLMAdapter(LLMAdapter):
             models_to_try.append(self.fallback_model)
 
         last_error: str | None = None
+        # Skip models that just timed out, unless every configured model is cooling down
+        if any(not _model_in_cooldown(m) for m in models_to_try):
+            skipped = [m for m in models_to_try if _model_in_cooldown(m)]
+            if skipped:
+                models_to_try = [m for m in models_to_try if m not in skipped]
+                last_error = f"{', '.join(skipped)} skipped (timeout cooldown)"
+
         idx = 0
         while idx < len(models_to_try):
             model_name = models_to_try[idx]
             # Retry primary once on transient errors before failing over
-            attempts = 2 if idx == 0 else 1
+            attempts = 2 if idx == 0 and model_name == self.primary_model else 1
             for attempt in range(attempts):
                 try:
                     parsed = self._invoke_model(model_name, prompt, schema_model)
@@ -191,14 +235,18 @@ class GeminiLLMAdapter(LLMAdapter):
                         data=parsed,
                         provider="gemini",
                         model=model_name,
-                        fallback_used=idx > 0,
+                        fallback_used=model_name != self.primary_model,
                         cached=False,
-                        reason=last_error if idx > 0 else "primary_ok",
+                        reason=last_error if model_name != self.primary_model else "primary_ok",
                     )
                 except Exception as exc:
                     err_text = str(exc)
                     last_error = f"{model_name} attempt {attempt + 1} failed: {exc}"
                     logger.warning(last_error)
+                    if _is_timeout_error(exc):
+                        # A timed-out call already burned the full timeout; fail over now
+                        _mark_model_cooldown(model_name)
+                        break
                     if (
                         "404" in err_text
                         or "NOT_FOUND" in err_text

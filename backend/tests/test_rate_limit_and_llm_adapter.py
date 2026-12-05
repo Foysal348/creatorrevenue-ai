@@ -299,3 +299,42 @@ def test_cross_worker_sql_rate_limiter_cache_and_non_ascii_secret(test_client, m
     finally:
         monkeypatch.delenv("GATEWAY_SECRET", raising=False)
         get_settings.cache_clear()
+
+
+def test_gemini_adapter_timeout_fails_over_without_retry_and_cools_down(monkeypatch):
+    shared_cache.clear()
+    calls: list[str] = []
+
+    adapter = GeminiLLMAdapter(
+        api_key="fake-key",
+        primary_model="gemini-2.5-flash",
+        fallback_model="gemini-2.5-flash-lite",
+    )
+
+    def fake_invoke(model_name: str, prompt: str, schema_model):
+        calls.append(model_name)
+        if model_name == "gemini-2.5-flash":
+            raise RuntimeError("504 DEADLINE_EXCEEDED. Deadline expired before operation could complete.")
+        return SampleSchema(message="ok from flash-lite", score=0.9)
+
+    monkeypatch.setattr(adapter, "_invoke_model", fake_invoke)
+
+    first = adapter.generate_structured(
+        prompt="timeout call 1",
+        schema_model=SampleSchema,
+        fallback_factory=lambda: SampleSchema(message="deterministic", score=0.5),
+    )
+    # Timed-out primary is not retried: one primary attempt, then flash-lite
+    assert calls == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    assert first.model == "gemini-2.5-flash-lite"
+
+    second = adapter.generate_structured(
+        prompt="timeout call 2",
+        schema_model=SampleSchema,
+        fallback_factory=lambda: SampleSchema(message="deterministic", score=0.5),
+    )
+    # Primary is in cooldown, so the next agent call goes straight to flash-lite
+    assert calls == ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash-lite"]
+    assert second.model == "gemini-2.5-flash-lite"
+    assert second.fallback_used is True
+    assert "cooldown" in (second.reason or "")

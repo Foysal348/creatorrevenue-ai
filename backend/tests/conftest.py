@@ -14,6 +14,15 @@ if str(BACKEND_ROOT) not in sys.path:
 from app.core.cache import shared_cache
 from app.db.database import Base, build_engine, get_db, init_db
 from app.main import app, rate_limiter
+from app.llm.adapter import reset_model_cooldowns
+
+
+@pytest.fixture(autouse=True)
+def _clear_llm_model_cooldowns():
+    """Keep per-process LLM timeout cooldowns from leaking between tests."""
+    reset_model_cooldowns()
+    yield
+    reset_model_cooldowns()
 
 
 @pytest.fixture()

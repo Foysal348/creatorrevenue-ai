@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     # Reliability, caching, rate limiting & gateway security
     job_execution_mode: str = "async"  # "async" (HF Spaces/local) or "inline" (Vercel Functions)
-    job_timeout_seconds: int = 45
+    job_timeout_seconds: int = 60  # must stay below the frontend's ~67s polling window
     rate_limit_requests_per_minute: int = 60
     cache_ttl_seconds: int = 120
     gateway_secret: str | None = None
