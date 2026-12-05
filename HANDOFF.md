@@ -6,8 +6,14 @@ Last updated: 2026-12-05 ~21:30 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
 - Footer commit `d4709dc` + this file are **pushed** (`eac925a..e50d992`) and live on Vercel.
 - Footer verified live on all 5 pages at 1280px and 390px: readable, "System Online · postgresql" pulse works, **no horizontal overflow**. Screenshots: `*_footer_desk.png`, `*_footer_m390.png` in the artifact dir (§5).
 - **Network quirk (this PC only):** Vercel's DNS answer `216.198.79.195` is unreachable from this ISP, but the Vercel edge IP `76.76.21.21` works. Playwright workaround: a temp config with `launchOptions.args: ["--host-resolver-rules=MAP creatorrevenue-ai.vercel.app 76.76.21.21"]`; for curl use `--resolve creatorrevenue-ai.vercel.app:443:76.76.21.21`. Judges are not affected.
-- **Open issue: live "Run AI Optimization" fails intermittently** with `TimeoutError: optimization failed.` Measured cause: primary model `gemini-3.8-flash` returns `504 DEADLINE_EXCEEDED` twice (12s LLM timeout each), then falls back to `gemini-3.5-flash-lite`. One cold run took **42s**, which is right at `job_timeout_seconds = 45` (`backend/app/services/job_service.py`, `backend/app/core/config.py`), so slower runs exceed it and the job is marked failed. Cached runs finish in ~4s. The full E2E (`dashboard.spec.ts`) failed 3/3 times at the "Review & Approve Change" step because of this. The fix would be backend-only (for example raise `job_timeout_seconds`, or cut primary-model retries to 1) plus a Render redeploy. **That breaks the "don't touch backend" rule, so ask the user first.**
-- Not done yet: `DEVPOST_SUBMISSION.md`, `DEMO_SCRIPT.md` (see `NEXT_AGENT_PROMPT.md`).
+- **AI-run timeout: fixed (user approved the backend change), commit `244ba24`.** Cause: `gemini-3.8-flash` returned `504 DEADLINE_EXCEEDED` twice per agent call (12s each), so a run took ~42s against a 45s job limit and often failed with `TimeoutError: optimization failed.` (full E2E failed 3/3 times before the fix).
+  - `backend/app/llm/adapter.py`: a timeout (504 / DEADLINE_EXCEEDED / timeout) now fails over to the fallback model immediately with no retry, and puts the model in a 90s cooldown so the next agent call skips it. `fallback_used`/`reason` metadata is now correct when the primary is skipped.
+  - `backend/app/core/config.py`: `job_timeout_seconds` 45 → 60 (the frontend polls ~67s).
+  - Tests: new `test_gemini_adapter_timeout_fails_over_without_retry_and_cools_down`; autouse cooldown reset in `tests/conftest.py`. **49 pytest passing** (was 48).
+  - After the push: 3 fresh API runs finished in 33s / 29s / 13s (all `awaiting_approval`), and the full live E2E gave **`1 passed` (55.7s)**.
+  - **Unconfirmed:** whether Render auto-deployed `244ba24`. Health stayed up the whole time, and Gemini returned 429/503 (not 504) during the tests, so the new code path wasn't exercised. Check the Render dashboard (service `srv-dc81hu6k1f9s73biondg`) for the deployed commit. If it is still `b33acfd`, click "Manual Deploy → Deploy latest commit".
+  - Gemini quota note: during testing the primary model often returned `429 RESOURCE_EXHAUSTED`, so most live runs use `gemini-3.5-flash-lite` (the UI shows this honestly).
+- Not done yet: `DEVPOST_SUBMISSION.md`, `DEMO_SCRIPT.md` (see `NEXT_AGENT_PROMPT.md`). Use **49** pytest in the text, not 48.
 
 ## 1. Project snapshot
 - Repo: `d:\DevPost\Zyrelyx Global AI Hackathon` · GitHub `https://github.com/Foysal348/creatorrevenue-ai` (branch `main`)
@@ -17,7 +23,7 @@ Last updated: 2026-12-05 ~21:30 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
 - Stack: Next.js 15.5 + React 19 + Tailwind v4 + Recharts (frontend); FastAPI + LangGraph + Gemini + Neon PostgreSQL (backend).
 
 ## 2. State of the work
-- Backend: 48 pytest passing; benchmark (450 runs, 0 policy violations): E05 ranks #1 (held_out +3.80¢ vs E01, -78% risky changes, -76% churn). **Do not touch backend** unless asked.
+- Backend: 49 pytest passing (48 + 1 timeout-failover test added Dec 5); benchmark (450 runs, 0 policy violations): E05 ranks #1 (held_out +3.80¢ vs E01, -78% risky changes, -76% churn). **Do not touch backend** unless asked.
 - Judge audit score went 56.5 → 84.75 → 95.25 → 98.25 / 100 (4 rounds).
 - Frontend visual upgrade (Stripe/Vercel/Raycast "wow" style) — all pushed & verified live **except the last commit**:
   - `RevenueWaveCanvas` (3D silk wave hero), `LiveOrchestrationGraph` (Architecture), `AnimatedDecisionPipeline` (AI Runs, with Replay Flow), `SpotlightCard` (deep hover glow + tilt + accent bar), `AnimatedNumber`, `AmbientBackgroundCanvas` (full-page constellation), `lib/chartTheme.ts` (dark-glass tooltips), gradient/area charts, animated `public/architecture.svg` (+ copy in `docs/architecture.svg`).
@@ -25,7 +31,7 @@ Last updated: 2026-12-05 ~21:30 (GMT+6). Deadline: **Dec 7, 11:00 AM GMT+6**.
 
 ## 3. Immediate next steps (in order)
 1. ~~Push + verify footer~~ (done Dec 5, see §0).
-2. Ask the user whether to fix the Gemini job-timeout issue in §0 (backend change + Render redeploy).
+2. ~~Fix the Gemini job timeout~~ (done in `244ba24`). Only open item: confirm on Render that `244ba24` is deployed.
 3. Write the Devpost submission text + 3-minute YouTube demo script (`NEXT_AGENT_PROMPT.md` tasks 2–3).
 4. Re-run the full live E2E. Expected `1 passed` once the AI run stops timing out (before recording, warm the backend with `/health` and do one manual run).
 

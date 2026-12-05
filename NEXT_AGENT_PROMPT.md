@@ -7,14 +7,14 @@ You are continuing work on **CreatorRevenue AI** in this folder (`d:\DevPost\Zyr
 ## Current state
 - Live frontend: https://creatorrevenue-ai.vercel.app (Vercel auto-deploys from `main`). Backend on Render is final: **do not touch the backend.**
 - The footer is pushed, live, and verified (desktop + 390px, no overflow). Read `HANDOFF.md` §0 first.
-- **Open issue:** the live "Run AI Optimization" sometimes fails with `TimeoutError` (Gemini primary model 504 → fallback → job exceeds the 45s backend timeout). Fixing it means a backend change + Render redeploy, so **ask the user before touching the backend**.
+- The AI-run `TimeoutError` is fixed in backend commit `244ba24` (49 pytest passing, full live E2E `1 passed`). It is not confirmed that Render deployed `244ba24` (HANDOFF §0). Apart from that, the backend is final again: **don't touch it** without the user's permission.
 - On this PC, `creatorrevenue-ai.vercel.app` only works through edge IP `76.76.21.21` (workaround in `HANDOFF.md` §0).
 
 ## Your tasks, in order
-1. **Ask the user** whether to fix the AI-run timeout (HANDOFF §0). If they say yes, make the smallest backend change, run the 48 pytest tests, redeploy, then re-run the full live E2E (expected `1 passed`).
+1. Ask the user to check the deployed commit in the Render dashboard. It should be `244ba24` or later; if not, "Manual Deploy → Deploy latest commit".
 2. **Write the Devpost submission text** (English), saved as `DEVPOST_SUBMISSION.md`.
    - Cover: problem, solution, how it works (LangGraph 4 agents, 5D LinUCB, deterministic safety policy, human approval, rollback), tech stack, benchmark results, challenges, what's next, and links.
-   - Use only measured numbers: held_out E05 +3.80¢ vs E01, -78% risky changes, -76% churn, 0 policy violations, 450 runs, 48 pytest passing.
+   - Use only measured numbers: held_out E05 +3.80¢ vs E01, -78% risky changes, -76% churn, 0 policy violations, 450 runs, 49 pytest passing.
    - Include the honest caveats from `HANDOFF.md` §4.
 3. **Write a 3-minute YouTube demo script** (`DEMO_SCRIPT.md`) with a timestamped shot list:
    - Overview, then AI Runs (Run, Approve, Apply, Measure, Rollback), Storefront, Benchmark, Architecture.
